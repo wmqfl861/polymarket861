@@ -487,10 +487,31 @@ def clob_settings(market, fee):
     if data.get("ao") is False:
         raise Closed("CLOB_not_accepting_orders")
     require(data.get("ao") is True, "CLOB_order_status_unknown")
-    require(
-        data.get("sd") == market["seconds_delay"],
-        "CLOB_and_Gamma_execution_delays_differ",
-    )
+    delay = data.get("sd")
+    delay_proof = {}
+    if delay is None:
+        # The compact endpoint can omit a zero delay. Verify the full native contract.
+        full_reply = market_provider.get(
+            market_provider.CLOB + "/markets/" + market["condition_id"],
+            {"observation": time.time_ns()}, timeout=12,
+        )
+        require(market_provider.fresh_observation(full_reply), "stale_CLOB_contract_HTTP_receipt")
+        full = json.loads(full_reply.body)
+        require(
+            full["condition_id"] == market["condition_id"]
+            and full["accepting_orders"] is True and full["enable_order_book"] is True
+            and full["active"] is True and full["closed"] is False
+            and {(t["token_id"], t["outcome"]) for t in full["tokens"]}
+                == {(t["token_id"], t["outcome"]) for t in market["tokens"]}
+            and len(market["game_times"]) == 1
+            and store.instant(full["game_start_time"]) == store.instant(market["game_times"][0]),
+            "CLOB_detailed_contract_changed",
+        )
+        delay = full["seconds_delay"]
+        delay_proof = {"delay_source_sha256": hashlib.sha256(full_reply.body).hexdigest(),
+                       "delay_received_at": full_reply.received_at}
+    require(type(delay) is int and delay >= 0 and delay == market["seconds_delay"],
+            "CLOB_and_Gamma_execution_delays_differ")
     params = data.get("fd") or {}
     if fee["enabled"]:
         require(
@@ -510,6 +531,7 @@ def clob_settings(market, fee):
         "taker_fee": params,
         "minimum_order_size": data.get("mos"),
         "tick": data.get("mts"),
+        **delay_proof,
     }
 
 

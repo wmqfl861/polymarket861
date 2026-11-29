@@ -22,7 +22,7 @@ v3 暂停全场大 2.5、小 2.5 及主队胜合约的 No 方向进入新候选�
 
 拟合样本不能同时作为此次校正的独立验证集。候选的 `research` 同时保留原模型概率、新闻估值、校正后无新闻概率、拟合参数和报告摘要。外部赔率及双份盘口仍为独立的必要条件。需要在随后比赛周积累赛前候选和赛果才能检验带新闻、扣费后的前瞻结果。[拟合探针和可复现输入](../../../../docs/review-evidence/code-review-0.5.0a4-nba-plan-2026-11-27/) · [历史基线研究](../../../../reports/five-leagues-0.5.0a2/baseline-study.json)
 
-## 通知接口
+## 候选数据接口
 
 `schema_version` 为 `1`，正式规则的 `policy_id` 为 `verified-football-recommendations-v3`。UTC 时间戳均以 `Z` 结尾，价格和金额使用十进制字符串。
 
@@ -31,7 +31,7 @@ v3 暂停全场大 2.5、小 2.5 及主队胜合约的 No 方向进入新候选�
 | `status` | `ok` 为已完成且没有发现来源缺口，`partial` 为部分来源有缺口，`unavailable` 为本轮无法完成可比较的研究。后者返回空建议。 |
 | `started_at`、`checked_at`、`window_end` | 本轮开始、完成和七天窗口的结束时间。 |
 | `valid_until` | 全部本轮建议仍有效的最早截止时间。每条另有自己的截止时间。 |
-| `recommendations[].id` | `condition_id:token_id`。通知可以按完整 ID 或 `token_id` 去重。 |
+| `recommendations[].id` | `condition_id:token_id`。使用方可按完整 ID 或 `token_id` 去重。 |
 | `fixture`、`league`、`kickoff`、`display`、`market_url` | Gamma 比赛标识、联赛代码、比赛时间、主客队及选择、Polymarket 市场网址。`fixture_id` 是生产模型的稳定比赛标识。 |
 | `best_ask`、`worst_best_ask`、`limit_price` | 后一次最低卖价、两次中较高的最低卖价、仍符合规则的最高买入价。 |
 | `checked_at`、`valid_until` | 该方向的验证时间、失效时间。失效取首次盘口接收后 15 分钟与开球时间中的较早者。每 10 分钟扫描一次时通常留有约五分钟重叠，临近开球以实际截止为准。 |
@@ -41,4 +41,4 @@ v3 暂停全场大 2.5、小 2.5 及主队胜合约的 No 方向进入新候选�
 | `coverage.gaps` | 联赛、比赛、未完成的阶段及原因。`partial` 仍可包含其他比赛独立验证通过的建议。 |
 | `coverage.directions_pending_prospective_evidence` | 目前暂停进入新候选的方向。仅剩这些合约可比时，逐场缺口附上具体方向。 |
 
-文件发布使用单进程锁和原子替换。通知端按每条的有效期消费，缺少新证据时应保留历史及其真实时间，停止推送过期报价。
+文件发布使用单进程锁和原子替换。使用方按每条的有效期消费，缺少新证据时应保留历史及其真实时间，跳过过期报价。

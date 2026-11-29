@@ -6,7 +6,7 @@
 
 **NBA 开发版 `0.6.0a2+providers.1`** 提供赛前胜负、全场与主客单队大小分研究，独立安装和存储。本补丁对接 Big Balls 伤停查询和 DunkAPI 的 REST 回执。Polymarket 只读采集可先于免费赛程账户启动。操作、历史回放结果与待验项见 [NBA 使用与审核交接](docs/nba-plan/OPERATIONS-0.6.0a2.md) 和 [审核后开发计划](docs/nba-plan/REVIEWED-DEVELOPMENT.md)。
 
-五大联赛共享模拟账户。七天扫描提供研究候选，微信只推送账户实际新建的模拟仓位。运行代码、定时任务和本机验收见[部署交接](docs/five-leagues-0.5/PAPER-AUTOMATION-HANDOFF.md)。
+五大联赛共享模拟账户。七天扫描提供研究候选，账本记录已成交的模拟仓位。可按需运行未来 24 小时的只读筛选。[研究筛选](deploy/paper-automation/research/) · [部署交接](docs/five-leagues-0.5/PAPER-AUTOMATION-HANDOFF.md)。
 
 英超 SQLite 热修复将赛程原件的耗时核验移到 SQLite 写事务之外，使心跳和预测任务能在核验期间续租。[故障、修复、验收与回退交接](docs/EPL-SQLITE-HOTFIX-HANDOFF.md)
 

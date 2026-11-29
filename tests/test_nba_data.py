@@ -80,6 +80,32 @@ class NbaData(unittest.TestCase):
             self.root, day, day, fetch=fetch, clock=self.clock, sleep=self.advance
         )
 
+    def test_repeated_nba_sync_preserves_football_account_and_feed(self):
+        football = self.root.parent / "football"
+        paper = football / "paper-10000"
+        feed = football / "five-automation" / "recommendation-feed"
+        paper.mkdir(parents=True)
+        feed.mkdir(parents=True)
+        account = {"cash": "310.50", "decisions": [{"id": "fixture-order", "outcome": "filled"}],
+                   "positions": [{"id": "fixture-order", "fill": {"net_shares": "10"}}]}
+        (paper / "account-status.json").write_text(json.dumps(account))
+        (feed / "feed.json").write_text(json.dumps({"recommendations": [{"fixture": "fixture-match"}]}))
+
+        def football_files():
+            return {p.relative_to(football): p.read_bytes() for p in football.rglob("*") if p.is_file()}
+
+        before = football_files()
+        self.at += timedelta(days=1)  # Observe the final after the scheduled tip-off.
+        fixture = game(status_state="final", status="Final", period=4,
+                       home_team_score=110, visitor_team_score=105)
+        for new_versions in (1, 0):
+            result = self.sync(page([fixture]))
+            self.assertEqual(result["state"], "ok")
+            self.assertEqual(result["new_versions"], new_versions)
+            self.assertEqual(football_files(), before)
+            self.advance(60)
+        self.assertEqual(len(data.games_as_of(self.root)), 1)
+
     def test_phase_score_and_ambiguous_time(self):
         self.assertEqual(data.normalize_bdl(game())["stage"], "unknown")
         for cup, expected in (

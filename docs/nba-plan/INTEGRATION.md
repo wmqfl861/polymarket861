@@ -65,8 +65,12 @@
 上线顺序为历史回放、仅采集、成对影子预测、只读看板与逐周测评，最后才评审 NBA 独立模拟账的执行资格。软件可安装、数据来源具备授权、新闻提升预测、模拟账户能按真实报价成交，四者分别记录证据。[足球版本治理](../model-release-governance.md) · [系统服务及回退基线](../five-leagues-0.5/DEPLOY-0.5.0a4.md)
 
 
-## 对现役足球模拟账户与通知的隔离验收
+## NBA 与现役足球模拟账户的隔离验收
 
-在本轮调研期间合入的 `60c1a2d` 包含五大联赛七天推荐列表、10,000 模拟美元共享账本、仅新开仓通知的 Hermes 微信任务。足球推荐用 `verified-football-recommendations-v1` 和足球留出季校准。账户服务有成功运行后的通知触发器。通知器依据账本里同时标记为 filled 的仓位与决策筛选，联赛名映射未识别时仍可显示原字符串。仅添加一个“篮球”标签不足以防止误通知。[部署交接](../five-leagues-0.5/PAPER-AUTOMATION-HANDOFF.md) · [推荐账户契约](../../deploy/paper-automation/five-automation/recommendation-feed/README.md) · [足球账户单元](../../deploy/paper-automation/systemd/system/pm861-paper-10000.service) · [开仓通知过滤](../../deploy/paper-automation/five-automation/weixin-recommendations/notify.py)
+五大联赛的七天推荐列表由足球扫描器发布。10,000 模拟美元共享账户凭足球账本中的成交回执认定仓位。NBA 采集服务使用独立的服务身份和数据目录，赛前封存、盘口及评分写入 NBA 数据库。部署端可分别读取足球候选、足球账本和 NBA 研究导出，也可以将三份数据交给赛前筛选工具。[足球部署交接](../five-leagues-0.5/PAPER-AUTOMATION-HANDOFF.md) · [足球候选格式](../../deploy/paper-automation/five-automation/recommendation-feed/README.md) · [研究导出与筛选](../../deploy/paper-automation/research/README.md)
 
-给 NBA 分配独立的研究资金、账户标识、文件路径、策略校准及进程身份。NBA 服务不生产足球的 feed、positions 或 decisions，不调用足球服务的 ExecStartPost。共存测试使用生产布局的临时副本及本地发送计数替身：提前记录足球现金、决策、推荐及通知去重表的摘要，模拟 NBA 一笔成交、重启、兑付各一次，验证上述摘要无差异、发送次数为零。同一测试再给足球账户一笔满足现行条件的新仓，发送替身应恰好收到一次，验证计数确实生效。若将来另行启用篮球通知，还须显式指定账户和接收配置，按运动、账户、仓位与实际成交回执去重。
+在仓库根目录运行以下隔离回归。测试在临时目录内连续两次同步同一份 NBA 赛程和完赛比分。首次入库一个版本，再次同步后版本总数仍为一。每次同步都逐字节复核足球现金、决策、仓位及推荐列表。
+
+```bash
+PYTHONPATH=src:tests python -m unittest test_nba_data.NbaData.test_repeated_nba_sync_preserves_football_account_and_feed
+```
