@@ -84,16 +84,13 @@ def nba(data, now):
 
 def shortlist(ordered, now):
     games = set()
-    counts = {"football": 0, "nba": 0}
     result = []
     for row in ordered:
-        sport = row["sport"]
-        game = (sport, row["game_id"])
+        game = (row["sport"], row["game_id"])
         expiry = min(rules.instant(row["until"]), rules.instant(row["kickoff"]), row["quoted"] + BOOK_TTL)
-        if now >= expiry or game in games or counts[sport] >= 2:
+        if now >= expiry or game in games:
             continue
         games.add(game)
-        counts[sport] += 1
         result.append(dict(row, highest_reference_price=row["price"], valid_until=expiry))
     return result
 

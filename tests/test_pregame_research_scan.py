@@ -105,9 +105,13 @@ class PregameResearch(unittest.TestCase):
         account["decisions"][0]["cost_including_cash_fees"] = "9"
         self.assertEqual(scan.verified_positions(account), [])
 
-    def test_shortlist_expiry_one_per_game_and_two_per_sport(self):
-        row = dict(sport="nba", game_id="a", until=self.end, kickoff=self.end, quoted=self.now, price=D(".52"))
-        ordered = [dict(row, game_id="expired", quoted=self.now-timedelta(seconds=90)), row, row,
-                   dict(row, game_id="b"), dict(row, game_id="c"), dict(row, sport="football")]
+    def test_shortlist_keeps_every_qualifying_game_in_rank_order(self):
+        row = dict(until=self.end, kickoff=self.end, quoted=self.now, price=D(".52"), token="first")
+        games = [dict(row, sport=sport, game_id=game) for game in ("a", "b", "c", "d")
+                 for sport in ("nba", "football")]
+        ordered = [dict(games[0], quoted=self.now-timedelta(seconds=90)),
+                   games[0], dict(games[0], token="second"), *games[1:]]
         result = scan.shortlist(ordered, self.now)
-        self.assertEqual([(r["sport"], r["game_id"]) for r in result], [("nba","a"), ("nba","b"), ("football","a")])
+        self.assertEqual([(r["sport"], r["game_id"], r["token"]) for r in result],
+                         [(r["sport"], r["game_id"], "first") for r in games])
+        self.assertEqual(result[0]["valid_until"], self.now + timedelta(seconds=90))
