@@ -1,0 +1,1790 @@
+{
+ "fixtures_used": 4000,
+ "fixtures_available": 13155,
+ "matches_per_season": {
+  "葡超": 306,
+  "MLS": 510,
+  "巴甲": 380,
+  "荷甲": 306,
+  "苏超": 228,
+  "比甲": 306,
+  "挪超": 240,
+  "日本 J1": 380,
+  "丹超": 192,
+  "澳超": 156,
+  "韩国 K1": 228
+ },
+ "matches_per_season_all_eleven": 3232,
+ "plan_example": {
+  "sd": 0.12,
+  "effect": 0.01,
+  "matches": 1130.2386817462682,
+  "matches_holm_11": 1949.2770484307218
+ },
+ "scenarios": [
+  {
+   "share_of_matches_with_news": 0.1,
+   "rate_change": 0.05,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.015488687378523476,
+   "result": {
+    "mean_gain_per_match": 7.045572165163208e-05,
+    "sd_of_paired_difference": 0.011861032177575217,
+    "matches_for_80pct_power": 222443.69864873833,
+    "matches_for_80pct_power_holm_11": 383639.6712896853,
+    "matches_for_80pct_power_holm_44": 475482.57109309937
+   },
+   "total": {
+    "mean_gain_per_match": 5.958295465706041e-05,
+    "sd_of_paired_difference": 0.010929407205874285,
+    "matches_for_80pct_power": 264092.955951323,
+    "matches_for_80pct_power_holm_11": 455470.46478073637,
+    "matches_for_80pct_power_holm_44": 564509.5746299484
+   },
+   "home": {
+    "mean_gain_per_match": 6.531711748983841e-05,
+    "sd_of_paired_difference": 0.011425795873919179,
+    "matches_for_80pct_power": 240174.3230293723,
+    "matches_for_80pct_power_holm_11": 414218.9637149953,
+    "matches_for_80pct_power_holm_44": 513382.5112523513
+   },
+   "away": {
+    "mean_gain_per_match": 5.2735431923395795e-05,
+    "sd_of_paired_difference": 0.010225114191151682,
+    "matches_for_80pct_power": 295079.469061941,
+    "matches_for_80pct_power_holm_11": 508911.6536136143,
+    "matches_for_80pct_power_holm_44": 630744.5231249942
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 2.5704499045602727e-05,
+     "sd_of_paired_difference": 0.0003165193005260672,
+     "matches_for_80pct_power": 1190.1173335538172,
+     "matches_for_80pct_power_holm_11": 2052.547343054767
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 2.5704499045602727e-05,
+     "sd_of_paired_difference": 0.000514483490014372,
+     "matches_for_80pct_power": 3144.3600601175744,
+     "matches_for_80pct_power_holm_11": 5422.950918402037
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 2.5704499045602727e-05,
+     "sd_of_paired_difference": 0.0008158942619045503,
+     "matches_for_80pct_power": 7907.82670611673,
+     "matches_for_80pct_power_holm_11": 13638.309633311
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.1,
+   "rate_change": 0.1,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.031402292649134834,
+   "result": {
+    "mean_gain_per_match": 0.0002897862611137046,
+    "sd_of_paired_difference": 0.02402810025650322,
+    "matches_for_80pct_power": 53962.36339124666,
+    "matches_for_80pct_power_holm_11": 93066.71071911634,
+    "matches_for_80pct_power_holm_44": 115346.77513183687
+   },
+   "total": {
+    "mean_gain_per_match": 0.0002436285857069199,
+    "sd_of_paired_difference": 0.022119362325539047,
+    "matches_for_80pct_power": 64698.82473030471,
+    "matches_for_80pct_power_holm_11": 111583.45236633586,
+    "matches_for_80pct_power_holm_44": 138296.40361287695
+   },
+   "home": {
+    "mean_gain_per_match": 0.00027012869232934697,
+    "sd_of_paired_difference": 0.023213624949686085,
+    "matches_for_80pct_power": 57963.175364633214,
+    "matches_for_80pct_power_holm_11": 99966.74969385742,
+    "matches_for_80pct_power_holm_44": 123898.67556831473
+   },
+   "away": {
+    "mean_gain_per_match": 0.00021581187891342205,
+    "sd_of_paired_difference": 0.020579316474751676,
+    "matches_for_80pct_power": 71370.52226316086,
+    "matches_for_80pct_power_holm_11": 123089.85989326202,
+    "matches_for_80pct_power_holm_44": 152557.43197982243
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.00010583059177774605,
+     "sd_of_paired_difference": 0.000715127577274554,
+     "matches_for_80pct_power": 358.387024305428,
+     "matches_for_80pct_power_holm_11": 618.0956396348012
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.00010583059177774605,
+     "sd_of_paired_difference": 0.0010902858520388807,
+     "matches_for_80pct_power": 833.040236160538,
+     "matches_for_80pct_power_holm_11": 1436.7108815088177
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.00010583059177774605,
+     "sd_of_paired_difference": 0.001685135149146497,
+     "matches_for_80pct_power": 1990.0074400573683,
+     "matches_for_80pct_power_holm_11": 3432.0855335767324
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.1,
+   "rate_change": 0.2,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.06452029520516285,
+   "result": {
+    "mean_gain_per_match": 0.001226671612131877,
+    "sd_of_paired_difference": 0.049273175863149846,
+    "matches_for_80pct_power": 12664.03655403979,
+    "matches_for_80pct_power_holm_11": 21841.15284139536,
+    "matches_for_80pct_power_holm_44": 27069.899923937395
+   },
+   "total": {
+    "mean_gain_per_match": 0.0010166622856410464,
+    "sd_of_paired_difference": 0.04521124816378317,
+    "matches_for_80pct_power": 15521.984382458262,
+    "matches_for_80pct_power_holm_11": 26770.140140733954,
+    "matches_for_80pct_power_holm_44": 33178.8811617121
+   },
+   "home": {
+    "mean_gain_per_match": 0.0011531656508556082,
+    "sd_of_paired_difference": 0.04776395540415701,
+    "matches_for_80pct_power": 13465.573278720987,
+    "matches_for_80pct_power_holm_11": 23223.53088784604,
+    "matches_for_80pct_power_holm_44": 28783.217698242075
+   },
+   "away": {
+    "mean_gain_per_match": 0.0009017709576796353,
+    "sd_of_paired_difference": 0.04152784271902862,
+    "matches_for_80pct_power": 16645.38819321304,
+    "matches_for_80pct_power_holm_11": 28707.62936295781,
+    "matches_for_80pct_power_holm_44": 35580.203094220335
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0004483629875970802,
+     "sd_of_paired_difference": 0.0019963922507965325,
+     "matches_for_80pct_power": 155.61086496653377,
+     "matches_for_80pct_power_holm_11": 268.3757797928668
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0004483629875970802,
+     "sd_of_paired_difference": 0.0026182255708135154,
+     "matches_for_80pct_power": 267.646942183897,
+     "matches_for_80pct_power_holm_11": 461.59988143005125
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0004483629875970802,
+     "sd_of_paired_difference": 0.0037215007384355315,
+     "matches_for_80pct_power": 540.7348804012198,
+     "matches_for_80pct_power_holm_11": 932.5836291706883
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.1,
+   "rate_change": 0.3,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.09937604498759371,
+   "result": {
+    "mean_gain_per_match": 0.002924806167395591,
+    "sd_of_paired_difference": 0.07569986828549889,
+    "matches_for_80pct_power": 5257.796132546352,
+    "matches_for_80pct_power_holm_11": 9067.908833792007,
+    "matches_for_80pct_power_holm_44": 11238.755867543086
+   },
+   "total": {
+    "mean_gain_per_match": 0.0023803520000435716,
+    "sd_of_paired_difference": 0.06909779988623219,
+    "matches_for_80pct_power": 6613.840926127738,
+    "matches_for_80pct_power_holm_11": 11406.624571859073,
+    "matches_for_80pct_power_holm_44": 14137.357486227982
+   },
+   "home": {
+    "mean_gain_per_match": 0.002761037543888673,
+    "sd_of_paired_difference": 0.07332647485867073,
+    "matches_for_80pct_power": 5535.8544662908935,
+    "matches_for_80pct_power_holm_11": 9547.464822139258,
+    "matches_for_80pct_power_holm_44": 11833.117012614199
+   },
+   "away": {
+    "mean_gain_per_match": 0.0021124303494721927,
+    "sd_of_paired_difference": 0.06246730507073212,
+    "matches_for_80pct_power": 6863.543939133183,
+    "matches_for_80pct_power_holm_11": 11837.277282686026,
+    "matches_for_80pct_power_holm_44": 14671.107964909821
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0010679105454949685,
+     "sd_of_paired_difference": 0.004183057518675083,
+     "matches_for_80pct_power": 120.42747954306108,
+     "matches_for_80pct_power_holm_11": 207.69641462894865
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0010679105454949685,
+     "sd_of_paired_difference": 0.004932808297077026,
+     "matches_for_80pct_power": 167.4659047292752,
+     "matches_for_80pct_power_holm_11": 288.82168851193615
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0010679105454949685,
+     "sd_of_paired_difference": 0.006402499684141613,
+     "matches_for_80pct_power": 282.122066120672,
+     "matches_for_80pct_power_holm_11": 486.564543601718
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.25,
+   "rate_change": 0.05,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.015488687378523476,
+   "result": {
+    "mean_gain_per_match": 0.0001761393041290802,
+    "sd_of_paired_difference": 0.01875344223765363,
+    "matches_for_80pct_power": 88972.77013165472,
+    "matches_for_80pct_power_holm_11": 153447.7465281723,
+    "matches_for_80pct_power_holm_44": 190182.96205494448
+   },
+   "total": {
+    "mean_gain_per_match": 0.00014895738664265102,
+    "sd_of_paired_difference": 0.017280524925410122,
+    "matches_for_80pct_power": 105632.47305268857,
+    "matches_for_80pct_power_holm_11": 182180.06392459272,
+    "matches_for_80pct_power_holm_44": 225793.76346968403
+   },
+   "home": {
+    "mean_gain_per_match": 0.00016329279372459603,
+    "sd_of_paired_difference": 0.018065326724398922,
+    "matches_for_80pct_power": 96065.0198839083,
+    "matches_for_80pct_power_holm_11": 165679.46349829633,
+    "matches_for_80pct_power_holm_44": 205342.93811864522
+   },
+   "away": {
+    "mean_gain_per_match": 0.00013183857980848948,
+    "sd_of_paired_difference": 0.016167002557943545,
+    "matches_for_80pct_power": 118027.0782969358,
+    "matches_for_80pct_power_holm_11": 203556.5394577439,
+    "matches_for_80pct_power_holm_44": 252287.74286770244
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 6.426124761400681e-05,
+     "sd_of_paired_difference": 0.0004979793813470914,
+     "matches_for_80pct_power": 471.3376055809174,
+     "matches_for_80pct_power_holm_11": 812.8969495201122
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 6.426124761400681e-05,
+     "sd_of_paired_difference": 0.0008119454716768089,
+     "matches_for_80pct_power": 1253.0346962064202,
+     "matches_for_80pct_power_holm_11": 2161.0583796590204
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 6.426124761400681e-05,
+     "sd_of_paired_difference": 0.0012890814216933628,
+     "matches_for_80pct_power": 3158.421354606083,
+     "matches_for_80pct_power_holm_11": 5447.2018656226055
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.25,
+   "rate_change": 0.1,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.031402292649134834,
+   "result": {
+    "mean_gain_per_match": 0.0007244656527842615,
+    "sd_of_paired_difference": 0.037987617647757106,
+    "matches_for_80pct_power": 21580.23602865805,
+    "matches_for_80pct_power_holm_11": 37218.56229994473,
+    "matches_for_80pct_power_holm_44": 46128.643670439465
+   },
+   "total": {
+    "mean_gain_per_match": 0.0006090714642672997,
+    "sd_of_paired_difference": 0.0349706004150921,
+    "matches_for_80pct_power": 25874.82056428127,
+    "matches_for_80pct_power_holm_11": 44625.25895883255,
+    "matches_for_80pct_power_holm_44": 55308.4950628555
+   },
+   "home": {
+    "mean_gain_per_match": 0.0006753217308233674,
+    "sd_of_paired_difference": 0.03670023600193393,
+    "matches_for_80pct_power": 23180.560818012673,
+    "matches_for_80pct_power_holm_11": 39978.57788984117,
+    "matches_for_80pct_power_holm_44": 49549.40384503061
+   },
+   "away": {
+    "mean_gain_per_match": 0.0005395296972835551,
+    "sd_of_paired_difference": 0.032536072458786626,
+    "matches_for_80pct_power": 28543.499577423732,
+    "matches_for_80pct_power_holm_11": 49227.821969603014,
+    "matches_for_80pct_power_holm_44": 61012.9064096337
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0002645764794443651,
+     "sd_of_paired_difference": 0.0011119883998321782,
+     "matches_for_80pct_power": 138.64548188156178,
+     "matches_for_80pct_power_holm_11": 239.1162681521258
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0002645764794443651,
+     "sd_of_paired_difference": 0.0017116680956906526,
+     "matches_for_80pct_power": 328.50676662360576,
+     "matches_for_80pct_power_holm_11": 566.5623649017325
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0002645764794443651,
+     "sd_of_paired_difference": 0.00265653924291311,
+     "matches_for_80pct_power": 791.2936481823381,
+     "matches_for_80pct_power_holm_11": 1364.7122257288986
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.25,
+   "rate_change": 0.2,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.06452029520516285,
+   "result": {
+    "mean_gain_per_match": 0.0030666790303296924,
+    "sd_of_paired_difference": 0.07787150914767989,
+    "matches_for_80pct_power": 5060.905293775307,
+    "matches_for_80pct_power_holm_11": 8728.33914885635,
+    "matches_for_80pct_power_holm_44": 10817.893587279683
+   },
+   "total": {
+    "mean_gain_per_match": 0.002541655714102616,
+    "sd_of_paired_difference": 0.07145814434378037,
+    "matches_for_80pct_power": 6204.084425142695,
+    "matches_for_80pct_power_holm_11": 10699.934068591787,
+    "matches_for_80pct_power_holm_44": 13261.486082389569
+   },
+   "home": {
+    "mean_gain_per_match": 0.0028829141271390205,
+    "sd_of_paired_difference": 0.07548842211430223,
+    "matches_for_80pct_power": 5381.519983647787,
+    "matches_for_80pct_power_holm_11": 9281.290367436623,
+    "matches_for_80pct_power_holm_44": 11503.220697001556
+   },
+   "away": {
+    "mean_gain_per_match": 0.002254427394199088,
+    "sd_of_paired_difference": 0.06563805935976105,
+    "matches_for_80pct_power": 6653.445949444606,
+    "matches_for_80pct_power_holm_11": 11474.929757481332,
+    "matches_for_80pct_power_holm_44": 14222.014855392863
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0011209074689927003,
+     "sd_of_paired_difference": 0.00303481381886516,
+     "matches_for_80pct_power": 57.535018146004056,
+     "matches_for_80pct_power_holm_11": 99.22832421535205
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0011209074689927003,
+     "sd_of_paired_difference": 0.004047703387938427,
+     "matches_for_80pct_power": 102.34944903294935,
+     "matches_for_80pct_power_holm_11": 176.51796487022585
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0011209074689927003,
+     "sd_of_paired_difference": 0.005819798899705585,
+     "matches_for_80pct_power": 211.58462431987854,
+     "matches_for_80pct_power_holm_11": 364.91146396648065
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.25,
+   "rate_change": 0.3,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.09937604498759371,
+   "result": {
+    "mean_gain_per_match": 0.007312015418488978,
+    "sd_of_paired_difference": 0.11955791820041269,
+    "matches_for_80pct_power": 2098.409125177932,
+    "matches_for_80pct_power_holm_11": 3619.0415458150087,
+    "matches_for_80pct_power_holm_44": 4485.43596472196
+   },
+   "total": {
+    "mean_gain_per_match": 0.005950880000108929,
+    "sd_of_paired_difference": 0.10915593016015691,
+    "matches_for_80pct_power": 2640.827042610485,
+    "matches_for_80pct_power_holm_11": 4554.527841041834,
+    "matches_for_80pct_power_holm_44": 5644.876612195916
+   },
+   "home": {
+    "mean_gain_per_match": 0.006902593859721681,
+    "sd_of_paired_difference": 0.1158159846774305,
+    "matches_for_80pct_power": 2209.6324586757487,
+    "matches_for_80pct_power_holm_11": 3810.8639411539093,
+    "matches_for_80pct_power_holm_44": 4723.180422750406
+   },
+   "away": {
+    "mean_gain_per_match": 0.005281075873680482,
+    "sd_of_paired_difference": 0.09868473361959106,
+    "matches_for_80pct_power": 2740.708247812663,
+    "matches_for_80pct_power_holm_11": 4726.788925372614,
+    "matches_for_80pct_power_holm_44": 5858.3768036686515
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.002669776363737421,
+     "sd_of_paired_difference": 0.0062823802823402655,
+     "matches_for_80pct_power": 43.461663976614986,
+     "matches_for_80pct_power_holm_11": 74.9565781497848
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.002669776363737421,
+     "sd_of_paired_difference": 0.007520297250764577,
+     "matches_for_80pct_power": 62.27703405110064,
+     "matches_for_80pct_power_holm_11": 107.40668770297981
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.002669776363737421,
+     "sd_of_paired_difference": 0.009909761955474057,
+     "matches_for_80pct_power": 108.13949860765939,
+     "matches_for_80pct_power_holm_11": 186.5038297388926
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.5,
+   "rate_change": 0.05,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.015488687378523476,
+   "result": {
+    "mean_gain_per_match": 0.0003522786082581604,
+    "sd_of_paired_difference": 0.026520202514556793,
+    "matches_for_80pct_power": 44482.46062596018,
+    "matches_for_80pct_power_holm_11": 76717.10494100134,
+    "matches_for_80pct_power_holm_44": 95083.09237555948
+   },
+   "total": {
+    "mean_gain_per_match": 0.00029791477328530204,
+    "sd_of_paired_difference": 0.024437444768006543,
+    "matches_for_80pct_power": 52812.31208647711,
+    "matches_for_80pct_power_holm_11": 91083.26363921152,
+    "matches_for_80pct_power_holm_44": 112888.4930829293
+   },
+   "home": {
+    "mean_gain_per_match": 0.00032658558744919205,
+    "sd_of_paired_difference": 0.02554718634694629,
+    "matches_for_80pct_power": 48028.585502086986,
+    "matches_for_80pct_power_holm_11": 82832.96342606335,
+    "matches_for_80pct_power_holm_44": 102663.08040740989
+   },
+   "away": {
+    "mean_gain_per_match": 0.00026367715961697895,
+    "sd_of_paired_difference": 0.02286283404556081,
+    "matches_for_80pct_power": 59009.61470860072,
+    "matches_for_80pct_power_holm_11": 101771.50140578713,
+    "matches_for_80pct_power_holm_44": 126135.48278193847
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.00012852249522801363,
+     "sd_of_paired_difference": 0.0006983608756250928,
+     "matches_for_80pct_power": 231.74436292328414,
+     "matches_for_80pct_power_holm_11": 399.68015167522725
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.00012852249522801363,
+     "sd_of_paired_difference": 0.0011446623441273562,
+     "matches_for_80pct_power": 622.5929082360357,
+     "matches_for_80pct_power_holm_11": 1073.7608667446812
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.00012852249522801363,
+     "sd_of_paired_difference": 0.0018207698392768226,
+     "matches_for_80pct_power": 1575.2862374358667,
+     "matches_for_80pct_power_holm_11": 2716.8326097264744
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.5,
+   "rate_change": 0.1,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.031402292649134834,
+   "result": {
+    "mean_gain_per_match": 0.001448931305568523,
+    "sd_of_paired_difference": 0.053712833551584724,
+    "matches_for_80pct_power": 10786.193574461851,
+    "matches_for_80pct_power_holm_11": 18602.512826887538,
+    "matches_for_80pct_power_holm_44": 23055.933183307003
+   },
+   "total": {
+    "mean_gain_per_match": 0.0012181429285345994,
+    "sd_of_paired_difference": 0.04944839583532422,
+    "matches_for_80pct_power": 12933.485842273461,
+    "matches_for_80pct_power_holm_11": 22305.861156331444,
+    "matches_for_80pct_power_holm_44": 27645.858879515014
+   },
+   "home": {
+    "mean_gain_per_match": 0.0013506434616467348,
+    "sd_of_paired_difference": 0.051893183813628646,
+    "matches_for_80pct_power": 11586.355969139164,
+    "matches_for_80pct_power_holm_11": 19982.520621835756,
+    "matches_for_80pct_power_holm_44": 24766.31327060258
+   },
+   "away": {
+    "mean_gain_per_match": 0.0010790593945671102,
+    "sd_of_paired_difference": 0.04600662819092837,
+    "matches_for_80pct_power": 14267.82534884469,
+    "matches_for_80pct_power_holm_11": 24607.142661716676,
+    "matches_for_80pct_power_holm_44": 30498.064552904114
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0005291529588887302,
+     "sd_of_paired_difference": 0.0015274275680935926,
+     "matches_for_80pct_power": 65.39830107360633,
+     "matches_for_80pct_power_holm_11": 112.78981099123399
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0005291529588887302,
+     "sd_of_paired_difference": 0.00239157143164493,
+     "matches_for_80pct_power": 160.32894344462835,
+     "matches_for_80pct_power_holm_11": 276.51285936603733
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0005291529588887302,
+     "sd_of_paired_difference": 0.0037382348871257904,
+     "matches_for_80pct_power": 391.7223842239944,
+     "matches_for_80pct_power_holm_11": 675.5877897796204
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.5,
+   "rate_change": 0.2,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.06452029520516285,
+   "result": {
+    "mean_gain_per_match": 0.006133358060659385,
+    "sd_of_paired_difference": 0.11004151413591264,
+    "matches_for_80pct_power": 2526.5282070204794,
+    "matches_for_80pct_power_holm_11": 4357.401251343346,
+    "matches_for_80pct_power_holm_44": 5400.558141727111
+   },
+   "total": {
+    "mean_gain_per_match": 0.005083311428205232,
+    "sd_of_paired_difference": 0.10099313223469722,
+    "matches_for_80pct_power": 3098.1177727041736,
+    "matches_for_80pct_power_holm_11": 5343.198711211065,
+    "matches_for_80pct_power_holm_44": 6622.354389282054
+   },
+   "home": {
+    "mean_gain_per_match": 0.005765828254278041,
+    "sd_of_paired_difference": 0.1066788702550099,
+    "matches_for_80pct_power": 2686.835551956719,
+    "matches_for_80pct_power_holm_11": 4633.8768606334825,
+    "matches_for_80pct_power_holm_44": 5743.221696588048
+   },
+   "away": {
+    "mean_gain_per_match": 0.004508854788398176,
+    "sd_of_paired_difference": 0.09277146537206148,
+    "matches_for_80pct_power": 3322.7985348551288,
+    "matches_for_80pct_power_holm_11": 5730.696555655837,
+    "matches_for_80pct_power_holm_44": 7102.618775783701
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0022418149379854007,
+     "sd_of_paired_difference": 0.003988398515978892,
+     "matches_for_80pct_power": 24.843069205827483,
+     "matches_for_80pct_power_holm_11": 42.84583902284714
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0022418149379854007,
+     "sd_of_paired_difference": 0.005500448920349065,
+     "matches_for_80pct_power": 47.250284649300134,
+     "matches_for_80pct_power_holm_11": 81.49065935028402
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0022418149379854007,
+     "sd_of_paired_difference": 0.008076338982357134,
+     "matches_for_80pct_power": 101.86787229276473,
+     "matches_for_80pct_power_holm_11": 175.68740889841143
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.5,
+   "rate_change": 0.3,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.09937604498759371,
+   "result": {
+    "mean_gain_per_match": 0.014624030836977955,
+    "sd_of_paired_difference": 0.16876391933666599,
+    "matches_for_80pct_power": 1045.2801227217915,
+    "matches_for_80pct_power_holm_11": 1802.7524498226755,
+    "matches_for_80pct_power_holm_44": 2234.3293304482504
+   },
+   "total": {
+    "mean_gain_per_match": 0.011901760000217858,
+    "sd_of_paired_difference": 0.1541402226309107,
+    "matches_for_80pct_power": 1316.4890814380683,
+    "matches_for_80pct_power_holm_11": 2270.4955974360882,
+    "matches_for_80pct_power_holm_44": 2814.049654185229
+   },
+   "home": {
+    "mean_gain_per_match": 0.013805187719443363,
+    "sd_of_paired_difference": 0.16349737921331062,
+    "matches_for_80pct_power": 1100.8917894707,
+    "matches_for_80pct_power_holm_11": 1898.6636474921256,
+    "matches_for_80pct_power_holm_44": 2353.201559462473
+   },
+   "away": {
+    "mean_gain_per_match": 0.010562151747360964,
+    "sd_of_paired_difference": 0.13936130658964185,
+    "matches_for_80pct_power": 1366.429684039157,
+    "matches_for_80pct_power_holm_11": 2356.6261396014784,
+    "matches_for_80pct_power_holm_44": 2920.7997499215967
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.005339552727474842,
+     "sd_of_paired_difference": 0.00804246183448411,
+     "matches_for_80pct_power": 17.806392121132955,
+     "matches_for_80pct_power_holm_11": 30.709965990063505
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.005339552727474842,
+     "sd_of_paired_difference": 0.009942551474092176,
+     "matches_for_80pct_power": 27.214077158375776,
+     "matches_for_80pct_power_holm_11": 46.93502076666101
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.005339552727474842,
+     "sd_of_paired_difference": 0.013496345889298333,
+     "matches_for_80pct_power": 50.14530943665515,
+     "matches_for_80pct_power_holm_11": 86.4835917846174
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 1.0,
+   "rate_change": 0.05,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.015488687378523476,
+   "result": {
+    "mean_gain_per_match": 0.0007045572165163208,
+    "sd_of_paired_difference": 0.03750192104933474,
+    "matches_for_80pct_power": 22237.305873112913,
+    "matches_for_80pct_power_holm_11": 38351.784147415834,
+    "matches_for_80pct_power_holm_44": 47533.157535867016
+   },
+   "total": {
+    "mean_gain_per_match": 0.0005958295465706041,
+    "sd_of_paired_difference": 0.03455719761720353,
+    "matches_for_80pct_power": 26402.231603371383,
+    "matches_for_80pct_power_holm_11": 45534.863496520935,
+    "matches_for_80pct_power_holm_44": 56435.85788955192
+   },
+   "home": {
+    "mean_gain_per_match": 0.0006531711748983841,
+    "sd_of_paired_difference": 0.03612622515845434,
+    "matches_for_80pct_power": 24010.36831117632,
+    "matches_for_80pct_power_holm_11": 41409.713389946846,
+    "matches_for_80pct_power_holm_44": 51323.151551792216
+   },
+   "away": {
+    "mean_gain_per_match": 0.0005273543192339579,
+    "sd_of_paired_difference": 0.0323307796055199,
+    "matches_for_80pct_power": 29500.88291443319,
+    "matches_for_80pct_power_holm_11": 50878.982379808745,
+    "matches_for_80pct_power_holm_44": 63059.35273905651
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.00025704499045602725,
+     "sd_of_paired_difference": 0.0009707624640706001,
+     "matches_for_80pct_power": 111.94774159446753,
+     "matches_for_80pct_power_holm_11": 193.07175275278473
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.00025704499045602725,
+     "sd_of_paired_difference": 0.001608560754391017,
+     "matches_for_80pct_power": 307.3720142508433,
+     "matches_for_80pct_power_holm_11": 530.1121102875117
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.00025704499045602725,
+     "sd_of_paired_difference": 0.002568534514403305,
+     "matches_for_80pct_power": 783.7186788507588,
+     "matches_for_80pct_power_holm_11": 1351.6479817784082
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 1.0,
+   "rate_change": 0.1,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.031402292649134834,
+   "result": {
+    "mean_gain_per_match": 0.002897862611137046,
+    "sd_of_paired_difference": 0.07593377491224823,
+    "matches_for_80pct_power": 5389.17234736375,
+    "matches_for_80pct_power_holm_11": 9294.488090358938,
+    "matches_for_80pct_power_holm_44": 11519.577939740771
+   },
+   "total": {
+    "mean_gain_per_match": 0.002436285857069199,
+    "sd_of_paired_difference": 0.06990936959367565,
+    "matches_for_80pct_power": 6462.818481269555,
+    "matches_for_80pct_power_holm_11": 11146.162255080892,
+    "matches_for_80pct_power_holm_44": 13814.540787844779
+   },
+   "home": {
+    "mean_gain_per_match": 0.0027012869232934697,
+    "sd_of_paired_difference": 0.07336318270842072,
+    "matches_for_80pct_power": 5789.2535447024065,
+    "matches_for_80pct_power_holm_11": 9984.49198783305,
+    "matches_for_80pct_power_holm_44": 12374.767983388558
+   },
+   "away": {
+    "mean_gain_per_match": 0.0021581187891342203,
+    "sd_of_paired_difference": 0.06504529911256188,
+    "matches_for_80pct_power": 7129.988234555171,
+    "matches_for_80pct_power_holm_11": 12296.803007773511,
+    "matches_for_80pct_power_holm_44": 15240.643624539329
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0010583059177774604,
+     "sd_of_paired_difference": 0.0020263425780808184,
+     "matches_for_80pct_power": 28.774710669628625,
+     "matches_for_80pct_power_holm_11": 49.62658241078811
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0010583059177774604,
+     "sd_of_paired_difference": 0.0032983665832528324,
+     "matches_for_80pct_power": 76.24003185513963,
+     "matches_for_80pct_power_holm_11": 131.48810659818977
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0010583059177774604,
+     "sd_of_paired_difference": 0.005233430465272979,
+     "matches_for_80pct_power": 191.93675224482266,
+     "matches_for_80pct_power_holm_11": 331.02557180498127
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 1.0,
+   "rate_change": 0.2,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.06452029520516285,
+   "result": {
+    "mean_gain_per_match": 0.01226671612131877,
+    "sd_of_paired_difference": 0.15538028673048587,
+    "matches_for_80pct_power": 1259.339663643065,
+    "matches_for_80pct_power_holm_11": 2171.9323025868443,
+    "matches_for_80pct_power_holm_44": 2691.8904189508257
+   },
+   "total": {
+    "mean_gain_per_match": 0.010166622856410464,
+    "sd_of_paired_difference": 0.14264482257340375,
+    "matches_for_80pct_power": 1545.1344464849121,
+    "matches_for_80pct_power_holm_11": 2664.831032520704,
+    "matches_for_80pct_power_holm_44": 3302.7885427282977
+   },
+   "home": {
+    "mean_gain_per_match": 0.011531656508556082,
+    "sd_of_paired_difference": 0.15064618537107008,
+    "matches_for_80pct_power": 1339.493336111185,
+    "matches_for_80pct_power_holm_11": 2310.170107231912,
+    "matches_for_80pct_power_holm_44": 2863.222196381295
+   },
+   "away": {
+    "mean_gain_per_match": 0.009017709576796352,
+    "sd_of_paired_difference": 0.1310436188127964,
+    "matches_for_80pct_power": 1657.47482756039,
+    "matches_for_80pct_power_holm_11": 2858.5799547430897,
+    "matches_for_80pct_power_holm_44": 3542.9207359791208
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.004483629875970801,
+     "sd_of_paired_difference": 0.004665102036630741,
+     "matches_for_80pct_power": 8.4970947357392,
+     "matches_for_80pct_power_holm_11": 14.654596426594667
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.004483629875970801,
+     "sd_of_paired_difference": 0.007103408211442549,
+     "matches_for_80pct_power": 19.70070245747553,
+     "matches_for_80pct_power_holm_11": 33.97700659031312
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.004483629875970801,
+     "sd_of_paired_difference": 0.01097283164381619,
+     "matches_for_80pct_power": 47.009496279207816,
+     "matches_for_80pct_power_holm_11": 81.07538136437682
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 1.0,
+   "rate_change": 0.3,
+   "opponent_rate_also_changes": false,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.09937604498759371,
+   "result": {
+    "mean_gain_per_match": 0.02924806167395591,
+    "sd_of_paired_difference": 0.23777046995769605,
+    "matches_for_80pct_power": 518.7156214937212,
+    "matches_for_80pct_power_holm_11": 894.6079018265089,
+    "matches_for_80pct_power_holm_44": 1108.7760133113954
+   },
+   "total": {
+    "mean_gain_per_match": 0.023803520000435716,
+    "sd_of_paired_difference": 0.2173364044130846,
+    "matches_for_80pct_power": 654.3201008518595,
+    "matches_for_80pct_power_holm_11": 1128.479475633215,
+    "matches_for_80pct_power_holm_44": 1398.6361751798845
+   },
+   "home": {
+    "mean_gain_per_match": 0.027610375438886725,
+    "sd_of_paired_difference": 0.23039448692037762,
+    "matches_for_80pct_power": 546.5214548681753,
+    "matches_for_80pct_power_holm_11": 942.563500661234,
+    "matches_for_80pct_power_holm_44": 1168.2121278185068
+   },
+   "away": {
+    "mean_gain_per_match": 0.021124303494721927,
+    "sd_of_paired_difference": 0.19651979404038603,
+    "matches_for_80pct_power": 679.2904021524041,
+    "matches_for_80pct_power_holm_11": 1171.5447467159106,
+    "matches_for_80pct_power_holm_44": 1452.0112230480684
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.010679105454949683,
+     "sd_of_paired_difference": 0.008505335858112775,
+     "matches_for_80pct_power": 4.978756193391933,
+     "matches_for_80pct_power_holm_11": 8.586659910202854
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.010679105454949683,
+     "sd_of_paired_difference": 0.011861155633873834,
+     "matches_for_80pct_power": 9.682598712013348,
+     "matches_for_80pct_power_holm_11": 16.699187298501613
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.010679105454949683,
+     "sd_of_paired_difference": 0.01752943404871338,
+     "matches_for_80pct_power": 21.148214851153032,
+     "matches_for_80pct_power_holm_11": 36.47347280747981
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.1,
+   "rate_change": 0.05,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.023066991579013284,
+   "result": {
+    "mean_gain_per_match": 0.00014582168507824554,
+    "sd_of_paired_difference": 0.017066972962226534,
+    "matches_for_80pct_power": 107516.82980669042,
+    "matches_for_80pct_power_holm_11": 185429.9379830138,
+    "matches_for_80pct_power_holm_44": 229821.65367152917
+   },
+   "total": {
+    "mean_gain_per_match": 2.2572251434242e-05,
+    "sd_of_paired_difference": 0.006729254797925266,
+    "matches_for_80pct_power": 697576.5322637073,
+    "matches_for_80pct_power_holm_11": 1203082.0974598336,
+    "matches_for_80pct_power_holm_44": 1491098.5795948384
+   },
+   "home": {
+    "mean_gain_per_match": 8.083760567674508e-05,
+    "sd_of_paired_difference": 0.012711596307786472,
+    "matches_for_80pct_power": 194080.08582250588,
+    "matches_for_80pct_power_holm_11": 334722.09274129686,
+    "matches_for_80pct_power_holm_44": 414854.1800259169
+   },
+   "away": {
+    "mean_gain_per_match": 6.546264478333643e-05,
+    "sd_of_paired_difference": 0.011406336952295745,
+    "matches_for_80pct_power": 238293.9264826583,
+    "matches_for_80pct_power_holm_11": 410975.91966628627,
+    "matches_for_80pct_power_holm_44": 509363.0861567543
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 5.4603002234309375e-05,
+     "sd_of_paired_difference": 0.00047550222744825927,
+     "matches_for_80pct_power": 595.2230510405528,
+     "matches_for_80pct_power_holm_11": 1026.5571784338629
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 5.4603002234309375e-05,
+     "sd_of_paired_difference": 0.000758657750641115,
+     "matches_for_80pct_power": 1515.1876728442737,
+     "matches_for_80pct_power_holm_11": 2613.1830403974336
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 5.4603002234309375e-05,
+     "sd_of_paired_difference": 0.0011947252476879622,
+     "matches_for_80pct_power": 3757.6014384908435,
+     "matches_for_80pct_power_holm_11": 6480.583578933637
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.1,
+   "rate_change": 0.1,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.04640433570551431,
+   "result": {
+    "mean_gain_per_match": 0.0005907728561735042,
+    "sd_of_paired_difference": 0.034316810132794306,
+    "matches_for_80pct_power": 26483.808113681185,
+    "matches_for_80pct_power_holm_11": 45675.55521217897,
+    "matches_for_80pct_power_holm_44": 56610.231041493425
+   },
+   "total": {
+    "mean_gain_per_match": 9.20115791548216e-05,
+    "sd_of_paired_difference": 0.013604534515338329,
+    "matches_for_80pct_power": 171589.2513733262,
+    "matches_for_80pct_power_holm_11": 295933.0580888066,
+    "matches_for_80pct_power_holm_44": 366779.09471270174
+   },
+   "home": {
+    "mean_gain_per_match": 0.00033115786681184057,
+    "sd_of_paired_difference": 0.02570683799464238,
+    "matches_for_80pct_power": 47297.135948942516,
+    "matches_for_80pct_power_holm_11": 81571.46189629221,
+    "matches_for_80pct_power_holm_44": 101099.57685003006
+   },
+   "away": {
+    "mean_gain_per_match": 0.00026611418385725903,
+    "sd_of_paired_difference": 0.022909370587458774,
+    "matches_for_80pct_power": 58169.84996347707,
+    "matches_for_80pct_power_holm_11": 100323.1930350086,
+    "matches_for_80pct_power_holm_44": 124340.45103884891
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.00022120350466335394,
+     "sd_of_paired_difference": 0.001132624526983893,
+     "matches_for_80pct_power": 205.7764126091578,
+     "matches_for_80pct_power_holm_11": 354.894275594692
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.00022120350466335394,
+     "sd_of_paired_difference": 0.0016427235765553965,
+     "matches_for_80pct_power": 432.8651758558464,
+     "matches_for_80pct_power_holm_11": 746.5451023646278
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.00022120350466335394,
+     "sd_of_paired_difference": 0.002479781325383203,
+     "matches_for_80pct_power": 986.3940362696497,
+     "matches_for_80pct_power_holm_11": 1701.1939926163457
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.1,
+   "rate_change": 0.2,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.09369652393850794,
+   "result": {
+    "mean_gain_per_match": 0.002420380663391742,
+    "sd_of_paired_difference": 0.06922344475338407,
+    "matches_for_80pct_power": 6420.173130495186,
+    "matches_for_80pct_power_holm_11": 11072.613539372172,
+    "matches_for_80pct_power_holm_44": 13723.384593470471
+   },
+   "total": {
+    "mean_gain_per_match": 0.0003819036218239351,
+    "sd_of_paired_difference": 0.02777318459212166,
+    "matches_for_80pct_power": 41509.880372497246,
+    "matches_for_80pct_power_holm_11": 71590.41572369274,
+    "matches_for_80pct_power_holm_44": 88729.07960611237
+   },
+   "home": {
+    "mean_gain_per_match": 0.001389023957001327,
+    "sd_of_paired_difference": 0.05245632926458017,
+    "matches_for_80pct_power": 11193.966310666476,
+    "matches_for_80pct_power_holm_11": 19305.78201108443,
+    "matches_for_80pct_power_holm_44": 23927.564208191252
+   },
+   "away": {
+    "mean_gain_per_match": 0.0010981536386033227,
+    "sd_of_paired_difference": 0.04606909904306289,
+    "matches_for_80pct_power": 13813.410011398582,
+    "matches_for_80pct_power_holm_11": 23823.43086522248,
+    "matches_for_80pct_power_holm_44": 29526.733046075482
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.00090422141251677,
+     "sd_of_paired_difference": 0.0033856290564008348,
+     "matches_for_80pct_power": 110.03651994315338,
+     "matches_for_80pct_power_holm_11": 189.77554588998785
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.00090422141251677,
+     "sd_of_paired_difference": 0.004153251876259485,
+     "matches_for_80pct_power": 165.5902035924029,
+     "matches_for_80pct_power_holm_11": 285.5867424471178
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.00090422141251677,
+     "sd_of_paired_difference": 0.005599585268831483,
+     "matches_for_80pct_power": 301.0023074874485,
+     "matches_for_80pct_power_holm_11": 519.1265340551219
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.1,
+   "rate_change": 0.3,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.14145701054035018,
+   "result": {
+    "mean_gain_per_match": 0.005566155463425641,
+    "sd_of_paired_difference": 0.10440377293874055,
+    "matches_for_80pct_power": 2761.4004887649357,
+    "matches_for_80pct_power_holm_11": 4762.475998395583,
+    "matches_for_80pct_power_holm_44": 5902.60732127572
+   },
+   "total": {
+    "mean_gain_per_match": 0.0008904124082890687,
+    "sd_of_paired_difference": 0.042451370932916885,
+    "matches_for_80pct_power": 17840.56925482408,
+    "matches_for_80pct_power_holm_11": 30768.909913467654,
+    "matches_for_80pct_power_holm_44": 38134.95185783438
+   },
+   "home": {
+    "mean_gain_per_match": 0.003273646863370439,
+    "sd_of_paired_difference": 0.07996757006574232,
+    "matches_for_80pct_power": 4683.513920052245,
+    "matches_for_80pct_power_holm_11": 8077.467474620685,
+    "matches_for_80pct_power_holm_44": 10011.203976487168
+   },
+   "away": {
+    "mean_gain_per_match": 0.002543534017061721,
+    "sd_of_paired_difference": 0.06912955471379231,
+    "matches_for_80pct_power": 5797.758123001813,
+    "matches_for_80pct_power_holm_11": 9999.159490859933,
+    "matches_for_80pct_power_holm_44": 12392.946869913234
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0020682415554843254,
+     "sd_of_paired_difference": 0.007135557366971401,
+     "matches_for_80pct_power": 93.4245380426031,
+     "matches_for_80pct_power_holm_11": 161.12553101201655
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0020682415554843254,
+     "sd_of_paired_difference": 0.008009552103110355,
+     "matches_for_80pct_power": 117.71223798105201,
+     "matches_for_80pct_power_holm_11": 203.01354706898164
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0020682415554843254,
+     "sd_of_paired_difference": 0.009819240966489975,
+     "matches_for_80pct_power": 176.91350658102124,
+     "matches_for_80pct_power_holm_11": 305.11558620783404
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.25,
+   "rate_change": 0.05,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.023066991579013284,
+   "result": {
+    "mean_gain_per_match": 0.00036455421269561384,
+    "sd_of_paired_difference": 0.026983776151032538,
+    "matches_for_80pct_power": 43002.02259483556,
+    "matches_for_80pct_power_holm_11": 74163.85320550372,
+    "matches_for_80pct_power_holm_44": 91918.5950863164
+   },
+   "total": {
+    "mean_gain_per_match": 5.6430628585605e-05,
+    "sd_of_paired_difference": 0.010639796271028642,
+    "matches_for_80pct_power": 279025.90357764234,
+    "matches_for_80pct_power_holm_11": 481224.71699623164,
+    "matches_for_80pct_power_holm_44": 596429.36545564
+   },
+   "home": {
+    "mean_gain_per_match": 0.0002020940141918627,
+    "sd_of_paired_difference": 0.020098188886961514,
+    "matches_for_80pct_power": 77627.32500116173,
+    "matches_for_80pct_power_holm_11": 133880.71510881692,
+    "matches_for_80pct_power_holm_44": 165931.60562807147
+   },
+   "away": {
+    "mean_gain_per_match": 0.00016365661195834108,
+    "sd_of_paired_difference": 0.018034556733706703,
+    "matches_for_80pct_power": 95312.86126522269,
+    "matches_for_80pct_power_holm_11": 164382.24587881268,
+    "matches_for_80pct_power_holm_44": 203735.16808040635
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.00013650750558577343,
+     "sd_of_paired_difference": 0.0007443623723173346,
+     "matches_for_80pct_power": 233.3798925756117,
+     "matches_for_80pct_power_holm_11": 402.50088367175044
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.00013650750558577343,
+     "sd_of_paired_difference": 0.0011948737912728861,
+     "matches_for_80pct_power": 601.3657412971002,
+     "matches_for_80pct_power_holm_11": 1037.151228457179
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.00013650750558577343,
+     "sd_of_paired_difference": 0.0018860648091221324,
+     "matches_for_80pct_power": 1498.331247555728,
+     "matches_for_80pct_power_holm_11": 2584.11144387166
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.25,
+   "rate_change": 0.1,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.04640433570551431,
+   "result": {
+    "mean_gain_per_match": 0.0014769321404337604,
+    "sd_of_paired_difference": 0.05424757918190605,
+    "matches_for_80pct_power": 10588.813917631867,
+    "matches_for_80pct_power_holm_11": 18262.100097169805,
+    "matches_for_80pct_power_holm_44": 22634.0260343021
+   },
+   "total": {
+    "mean_gain_per_match": 0.000230028947887054,
+    "sd_of_paired_difference": 0.021509919815226188,
+    "matches_for_80pct_power": 68630.99122148988,
+    "matches_for_80pct_power_holm_11": 118365.10124782083,
+    "matches_for_80pct_power_holm_44": 146701.57150278543
+   },
+   "home": {
+    "mean_gain_per_match": 0.0008278946670296014,
+    "sd_of_paired_difference": 0.04064102057600369,
+    "matches_for_80pct_power": 18914.1450517364,
+    "matches_for_80pct_power_holm_11": 32620.462770815095,
+    "matches_for_80pct_power_holm_44": 40429.764357716755
+   },
+   "away": {
+    "mean_gain_per_match": 0.0006652854596431476,
+    "sd_of_paired_difference": 0.03621922954644557,
+    "matches_for_80pct_power": 23263.23065755022,
+    "matches_for_80pct_power_holm_11": 40121.15522630165,
+    "matches_for_80pct_power_holm_44": 49726.114033244296
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0005530087616583848,
+     "sd_of_paired_difference": 0.0017388515127897365,
+     "matches_for_80pct_power": 77.60123720305369,
+     "matches_for_80pct_power_holm_11": 133.83572253608216
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0005530087616583848,
+     "sd_of_paired_difference": 0.0025618080837847357,
+     "matches_for_80pct_power": 168.43674250172913,
+     "matches_for_80pct_power_holm_11": 290.4960532440565
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0005530087616583848,
+     "sd_of_paired_difference": 0.003897409054745937,
+     "matches_for_80pct_power": 389.8482866672504,
+     "matches_for_80pct_power_holm_11": 672.3556093447436
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.25,
+   "rate_change": 0.2,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.09369652393850794,
+   "result": {
+    "mean_gain_per_match": 0.006050951658479354,
+    "sd_of_paired_difference": 0.10935147392343685,
+    "matches_for_80pct_power": 2563.3599243574654,
+    "matches_for_80pct_power_holm_11": 4420.923428047075,
+    "matches_for_80pct_power_holm_44": 5479.287455092913
+   },
+   "total": {
+    "mean_gain_per_match": 0.0009547590545598378,
+    "sd_of_paired_difference": 0.04390703266059779,
+    "matches_for_80pct_power": 16599.24282115829,
+    "matches_for_80pct_power_holm_11": 28628.0443017753,
+    "matches_for_80pct_power_holm_44": 35481.56546014968
+   },
+   "home": {
+    "mean_gain_per_match": 0.0034725598925033174,
+    "sd_of_paired_difference": 0.08289711090539231,
+    "matches_for_80pct_power": 4472.87719642598,
+    "matches_for_80pct_power_holm_11": 7714.190816731978,
+    "matches_for_80pct_power_holm_44": 9560.959300981225
+   },
+   "away": {
+    "mean_gain_per_match": 0.0027453840965083066,
+    "sd_of_paired_difference": 0.07281059288521437,
+    "matches_for_80pct_power": 5520.654676718825,
+    "matches_for_80pct_power_holm_11": 9521.250358387199,
+    "matches_for_80pct_power_holm_44": 11800.626836134918
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0022605535312919247,
+     "sd_of_paired_difference": 0.005058670666110039,
+     "matches_for_80pct_power": 39.3052801366519,
+     "matches_for_80pct_power_holm_11": 67.78823065420046
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0022605535312919247,
+     "sd_of_paired_difference": 0.006329114591191291,
+     "matches_for_80pct_power": 61.52675359635169,
+     "matches_for_80pct_power_holm_11": 106.1127092770524
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0022605535312919247,
+     "sd_of_paired_difference": 0.008678843620931565,
+     "matches_for_80pct_power": 115.69159515436995,
+     "matches_for_80pct_power_holm_11": 199.5286259202541
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.25,
+   "rate_change": 0.3,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.14145701054035018,
+   "result": {
+    "mean_gain_per_match": 0.013915388658564102,
+    "sd_of_paired_difference": 0.1647245782653545,
+    "matches_for_80pct_power": 1099.8508676653648,
+    "matches_for_80pct_power_holm_11": 1896.8684116564384,
+    "matches_for_80pct_power_holm_44": 2350.976546215012
+   },
+   "total": {
+    "mean_gain_per_match": 0.0022260310207226717,
+    "sd_of_paired_difference": 0.06709935995780525,
+    "matches_for_80pct_power": 7131.5183740890225,
+    "matches_for_80pct_power_holm_11": 12299.441977685266,
+    "matches_for_80pct_power_holm_44": 15243.914360838477
+   },
+   "home": {
+    "mean_gain_per_match": 0.008184117158426096,
+    "sd_of_paired_difference": 0.12628080927579932,
+    "matches_for_80pct_power": 1868.696240180289,
+    "matches_for_80pct_power_holm_11": 3222.86500214648,
+    "matches_for_80pct_power_holm_44": 3994.4152082995925
+   },
+   "away": {
+    "mean_gain_per_match": 0.006358835042654302,
+    "sd_of_paired_difference": 0.10919238740616581,
+    "matches_for_80pct_power": 2314.393921360116,
+    "matches_for_80pct_power_holm_11": 3991.5418086421787,
+    "matches_for_80pct_power_holm_44": 4947.112365670017
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0051706038887108135,
+     "sd_of_paired_difference": 0.010547481244305615,
+     "matches_for_80pct_power": 32.66048737643178,
+     "matches_for_80pct_power_holm_11": 56.328224703011934
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0051706038887108135,
+     "sd_of_paired_difference": 0.012014209315919544,
+     "matches_for_80pct_power": 42.37556735181134,
+     "matches_for_80pct_power_holm_11": 73.08343112579796
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0051706038887108135,
+     "sd_of_paired_difference": 0.015000088204761217,
+     "matches_for_80pct_power": 66.05607479179903,
+     "matches_for_80pct_power_holm_11": 113.92424678133892
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.5,
+   "rate_change": 0.05,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.023066991579013284,
+   "result": {
+    "mean_gain_per_match": 0.0007291084253912277,
+    "sd_of_paired_difference": 0.03815733941445704,
+    "matches_for_80pct_power": 21497.086857550607,
+    "matches_for_80pct_power_holm_11": 37075.15827966704,
+    "matches_for_80pct_power_holm_44": 45950.908891245475
+   },
+   "total": {
+    "mean_gain_per_match": 0.00011286125717121,
+    "sd_of_paired_difference": 0.015046732553823931,
+    "matches_for_80pct_power": 139509.02734895397,
+    "matches_for_80pct_power_holm_11": 240605.59017503096,
+    "matches_for_80pct_power_holm_44": 298206.2940759072
+   },
+   "home": {
+    "mean_gain_per_match": 0.0004041880283837254,
+    "sd_of_paired_difference": 0.028421694338846556,
+    "matches_for_80pct_power": 38809.738060713695,
+    "matches_for_80pct_power_holm_11": 66933.58923132364,
+    "matches_for_80pct_power_holm_44": 82957.414162123
+   },
+   "away": {
+    "mean_gain_per_match": 0.00032731322391668215,
+    "sd_of_paired_difference": 0.025503664563926814,
+    "matches_for_80pct_power": 47652.506192744164,
+    "matches_for_80pct_power_holm_11": 82184.3546163215,
+    "matches_for_80pct_power_holm_44": 101859.19538829045
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.00027301501117154686,
+     "sd_of_paired_difference": 0.0010348343270694495,
+     "matches_for_80pct_power": 112.7655064206313,
+     "matches_for_80pct_power_holm_11": 194.48211875104633
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.00027301501117154686,
+     "sd_of_paired_difference": 0.0016787430285720268,
+     "matches_for_80pct_power": 296.7584307813755,
+     "matches_for_80pct_power_holm_11": 511.8072911437605
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.00027301501117154686,
+     "sd_of_paired_difference": 0.0026603030523335703,
+     "matches_for_80pct_power": 745.2411839106895,
+     "matches_for_80pct_power_holm_11": 1285.2873988510012
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.5,
+   "rate_change": 0.1,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.04640433570551431,
+   "result": {
+    "mean_gain_per_match": 0.0029538642808675207,
+    "sd_of_paired_difference": 0.07668922373514706,
+    "matches_for_80pct_power": 5290.482518948759,
+    "matches_for_80pct_power_holm_11": 9124.281725500074,
+    "matches_for_80pct_power_holm_44": 11308.624365238322
+   },
+   "total": {
+    "mean_gain_per_match": 0.000460057895774108,
+    "sd_of_paired_difference": 0.03041788083153046,
+    "matches_for_80pct_power": 34311.57117087777,
+    "matches_for_80pct_power_holm_11": 59175.782300825595,
+    "matches_for_80pct_power_holm_44": 73342.39709947999
+   },
+   "home": {
+    "mean_gain_per_match": 0.0016557893340592028,
+    "sd_of_paired_difference": 0.05746315591541173,
+    "matches_for_80pct_power": 9453.148086001025,
+    "matches_for_80pct_power_holm_11": 16303.463062322717,
+    "matches_for_80pct_power_holm_44": 20206.493526945644
+   },
+   "away": {
+    "mean_gain_per_match": 0.0013305709192862952,
+    "sd_of_paired_difference": 0.05121308395703784,
+    "matches_for_80pct_power": 11627.690888907933,
+    "matches_for_80pct_power_holm_11": 20053.809290065994,
+    "matches_for_80pct_power_holm_44": 24854.668364709414
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0011060175233167696,
+     "sd_of_paired_difference": 0.002331431274157664,
+     "matches_for_80pct_power": 34.876178734352294,
+     "matches_for_80pct_power_holm_11": 60.14953818321218
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0011060175233167696,
+     "sd_of_paired_difference": 0.0035375251144476355,
+     "matches_for_80pct_power": 80.29393138369004,
+     "matches_for_80pct_power_holm_11": 138.47970353719936
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0011060175233167696,
+     "sd_of_paired_difference": 0.00545600195189567,
+     "matches_for_80pct_power": 190.99970346645068,
+     "matches_for_80pct_power_holm_11": 329.4094815875429
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.5,
+   "rate_change": 0.2,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.09369652393850794,
+   "result": {
+    "mean_gain_per_match": 0.012101903316958708,
+    "sd_of_paired_difference": 0.1544093963025232,
+    "matches_for_80pct_power": 1277.7555223115583,
+    "matches_for_80pct_power_holm_11": 2203.6933909387085,
+    "matches_for_80pct_power_holm_44": 2731.255075633727
+   },
+   "total": {
+    "mean_gain_per_match": 0.0019095181091196756,
+    "sd_of_paired_difference": 0.062079238916187385,
+    "matches_for_80pct_power": 8295.696970711972,
+    "matches_for_80pct_power_holm_11": 14307.253827802824,
+    "matches_for_80pct_power_holm_44": 17732.39407816211
+   },
+   "home": {
+    "mean_gain_per_match": 0.006945119785006635,
+    "sd_of_paired_difference": 0.11713131369752401,
+    "matches_for_80pct_power": 2232.5141583458153,
+    "matches_for_80pct_power_holm_11": 3850.3270852811593,
+    "matches_for_80pct_power_holm_44": 4772.090998577882
+   },
+   "away": {
+    "mean_gain_per_match": 0.005490768193016613,
+    "sd_of_paired_difference": 0.10289650433769913,
+    "matches_for_80pct_power": 2756.4028984922375,
+    "matches_for_80pct_power_holm_11": 4753.85685610877,
+    "matches_for_80pct_power_holm_44": 5891.924766154729
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0045211070625838495,
+     "sd_of_paired_difference": 0.006400007287546756,
+     "matches_for_80pct_power": 15.728200201151408,
+     "matches_for_80pct_power_holm_11": 27.125792242271334
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0045211070625838495,
+     "sd_of_paired_difference": 0.008360333634561973,
+     "matches_for_80pct_power": 26.838936931001307,
+     "matches_for_80pct_power_holm_11": 46.288031553697316
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0045211070625838495,
+     "sd_of_paired_difference": 0.011850082221550038,
+     "matches_for_80pct_power": 53.92135771001044,
+     "matches_for_80pct_power_holm_11": 92.99598987529815
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 0.5,
+   "rate_change": 0.3,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.14145701054035018,
+   "result": {
+    "mean_gain_per_match": 0.027830777317128203,
+    "sd_of_paired_difference": 0.23212302187926126,
+    "matches_for_80pct_power": 546.0009939655079,
+    "matches_for_80pct_power_holm_11": 941.6658827433904,
+    "matches_for_80pct_power_holm_44": 1167.0996211947765
+   },
+   "total": {
+    "mean_gain_per_match": 0.004452062041445343,
+    "sd_of_paired_difference": 0.09484059144313578,
+    "matches_for_80pct_power": 3561.8347471773363,
+    "matches_for_80pct_power_holm_11": 6142.952665757805,
+    "matches_for_80pct_power_holm_44": 7613.568528506508
+   },
+   "home": {
+    "mean_gain_per_match": 0.016368234316852193,
+    "sd_of_paired_difference": 0.17821258663566927,
+    "matches_for_80pct_power": 930.42368022297,
+    "matches_for_80pct_power_holm_11": 1604.6641779884112,
+    "matches_for_80pct_power_holm_44": 1988.8189522370665
+   },
+   "away": {
+    "mean_gain_per_match": 0.012717670085308604,
+    "sd_of_paired_difference": 0.15415928570383627,
+    "matches_for_80pct_power": 1153.2725208128834,
+    "matches_for_80pct_power_holm_11": 1989.0025812362605,
+    "matches_for_80pct_power_holm_44": 2465.167530922279
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.010341207777421627,
+     "sd_of_paired_difference": 0.013001093494397103,
+     "matches_for_80pct_power": 12.405803821041347,
+     "matches_for_80pct_power_holm_11": 21.39578926667707
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.010341207777421627,
+     "sd_of_paired_difference": 0.015336628111340286,
+     "matches_for_80pct_power": 17.263343808731133,
+     "matches_for_80pct_power_holm_11": 29.773392478070093
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.010341207777421627,
+     "sd_of_paired_difference": 0.01991318666495472,
+     "matches_for_80pct_power": 29.103597528724976,
+     "matches_for_80pct_power_holm_11": 50.19380030584057
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 1.0,
+   "rate_change": 0.05,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.023066991579013284,
+   "result": {
+    "mean_gain_per_match": 0.0014582168507824554,
+    "sd_of_paired_difference": 0.05395277475893339,
+    "matches_for_80pct_power": 10744.618988908127,
+    "matches_for_80pct_power_holm_11": 18530.810816748686,
+    "matches_for_80pct_power_holm_44": 22967.065793710008
+   },
+   "total": {
+    "mean_gain_per_match": 0.00022572251434242,
+    "sd_of_paired_difference": 0.021278694644311928,
+    "matches_for_80pct_power": 69750.58923460981,
+    "matches_for_80pct_power_holm_11": 120296.02676443066,
+    "matches_for_80pct_power_holm_44": 149094.75838604092
+   },
+   "home": {
+    "mean_gain_per_match": 0.0008083760567674508,
+    "sd_of_paired_difference": 0.04019028094274867,
+    "matches_for_80pct_power": 19400.944590489675,
+    "matches_for_80pct_power_holm_11": 33460.02629257699,
+    "matches_for_80pct_power_holm_44": 41470.31842914877
+   },
+   "away": {
+    "mean_gain_per_match": 0.0006546264478333643,
+    "sd_of_paired_difference": 0.036064657831254836,
+    "matches_for_80pct_power": 23822.32865650491,
+    "matches_for_80pct_power_holm_11": 41085.40898507593,
+    "matches_for_80pct_power_holm_44": 50921.20904223249
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0005460300223430937,
+     "sd_of_paired_difference": 0.0014116266419675427,
+     "matches_for_80pct_power": 52.4583133431411,
+     "matches_for_80pct_power_holm_11": 90.47273629069427
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0005460300223430937,
+     "sd_of_paired_difference": 0.0023424948066769246,
+     "matches_for_80pct_power": 144.45477552351323,
+     "matches_for_80pct_power_holm_11": 249.13532248705138
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0005460300223430937,
+     "sd_of_paired_difference": 0.0037423722780958904,
+     "matches_for_80pct_power": 368.69615208817015,
+     "matches_for_80pct_power_holm_11": 635.8753763406717
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 1.0,
+   "rate_change": 0.1,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.04640433570551431,
+   "result": {
+    "mean_gain_per_match": 0.005907728561735041,
+    "sd_of_paired_difference": 0.1083744593795942,
+    "matches_for_80pct_power": 2641.3168196072047,
+    "matches_for_80pct_power_holm_11": 4555.372539665207,
+    "matches_for_80pct_power_holm_44": 5645.92353070643
+   },
+   "total": {
+    "mean_gain_per_match": 0.000920115791548216,
+    "sd_of_paired_difference": 0.043012459148803014,
+    "matches_for_80pct_power": 17151.861145571707,
+    "matches_for_80pct_power_holm_11": 29581.122827327963,
+    "matches_for_80pct_power_holm_44": 36662.80989782727
+   },
+   "home": {
+    "mean_gain_per_match": 0.0033115786681184056,
+    "sd_of_paired_difference": 0.08123143048648268,
+    "matches_for_80pct_power": 4722.649603133338,
+    "matches_for_80pct_power_holm_11": 8144.96320807653,
+    "matches_for_80pct_power_holm_44": 10094.858111560092
+   },
+   "away": {
+    "mean_gain_per_match": 0.0026611418385725904,
+    "sd_of_paired_difference": 0.07240178933450962,
+    "matches_for_80pct_power": 5809.921004586792,
+    "matches_for_80pct_power_holm_11": 10020.136321948168,
+    "matches_for_80pct_power_holm_44": 12418.945530441979
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.0022120350466335393,
+     "sd_of_paired_difference": 0.0029025151245899365,
+     "matches_for_80pct_power": 13.513649500001604,
+     "matches_for_80pct_power_holm_11": 23.306446006777193
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.0022120350466335393,
+     "sd_of_paired_difference": 0.00475201203143763,
+     "matches_for_80pct_power": 36.22252582467047,
+     "matches_for_80pct_power_holm_11": 62.47152868377077
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.0022120350466335393,
+     "sd_of_paired_difference": 0.00755575046401158,
+     "matches_for_80pct_power": 91.57541186605081,
+     "matches_for_80pct_power_holm_11": 157.93641770894257
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 1.0,
+   "rate_change": 0.2,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.09369652393850794,
+   "result": {
+    "mean_gain_per_match": 0.024203806633917416,
+    "sd_of_paired_difference": 0.21769614421305974,
+    "matches_for_80pct_power": 634.9533212886046,
+    "matches_for_80pct_power_holm_11": 1095.0783723845252,
+    "matches_for_80pct_power_holm_44": 1357.2388859041337
+   },
+   "total": {
+    "mean_gain_per_match": 0.003819036218239351,
+    "sd_of_paired_difference": 0.08775175946958577,
+    "matches_for_80pct_power": 4143.924045488811,
+    "matches_for_80pct_power_holm_11": 7146.858590816582,
+    "matches_for_80pct_power_holm_44": 8857.808387168323
+   },
+   "home": {
+    "mean_gain_per_match": 0.01389023957001327,
+    "sd_of_paired_difference": 0.16535724937044452,
+    "matches_for_80pct_power": 1112.3326393057332,
+    "matches_for_80pct_power_holm_11": 1918.395219555751,
+    "matches_for_80pct_power_holm_44": 2377.6568473762118
+   },
+   "away": {
+    "mean_gain_per_match": 0.010981536386033226,
+    "sd_of_paired_difference": 0.1453103029352612,
+    "matches_for_80pct_power": 1374.2770093789443,
+    "matches_for_80pct_power_holm_11": 2370.1601049695564,
+    "matches_for_80pct_power_holm_44": 2937.573731164635
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.009042214125167699,
+     "sd_of_paired_difference": 0.006406197656848564,
+     "matches_for_80pct_power": 3.939660233401161,
+     "matches_for_80pct_power_holm_11": 6.794573036306772
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.009042214125167699,
+     "sd_of_paired_difference": 0.009945327486799282,
+     "matches_for_80pct_power": 9.49502859832611,
+     "matches_for_80pct_power_holm_11": 16.375692692019765
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.009042214125167699,
+     "sd_of_paired_difference": 0.015490903110287065,
+     "matches_for_80pct_power": 23.03623898783067,
+     "matches_for_80pct_power_holm_11": 39.729671852820175
+    }
+   }
+  },
+  {
+   "share_of_matches_with_news": 1.0,
+   "rate_change": 0.3,
+   "opponent_rate_also_changes": true,
+   "mean_abs_change_in_home_win_probability_on_news_matches": 0.14145701054035018,
+   "result": {
+    "mean_gain_per_match": 0.055661554634256406,
+    "sd_of_paired_difference": 0.32590349835583055,
+    "matches_for_80pct_power": 269.0760571155794,
+    "matches_for_80pct_power_holm_11": 464.0646182868663,
+    "matches_for_80pct_power_holm_44": 575.1611586846585
+   },
+   "total": {
+    "mean_gain_per_match": 0.008904124082890687,
+    "sd_of_paired_difference": 0.13397699003084762,
+    "matches_for_80pct_power": 1776.9929337214937,
+    "matches_for_80pct_power_holm_11": 3064.7080097940734,
+    "matches_for_80pct_power_holm_44": 3798.3956123405237
+   },
+   "home": {
+    "mean_gain_per_match": 0.032736468633704385,
+    "sd_of_paired_difference": 0.25096536390794866,
+    "matches_for_80pct_power": 461.2874002443104,
+    "matches_for_80pct_power_holm_11": 795.5637659093766,
+    "matches_for_80pct_power_holm_44": 986.0208242058035
+   },
+   "away": {
+    "mean_gain_per_match": 0.02543534017061721,
+    "sd_of_paired_difference": 0.21727101157917164,
+    "matches_for_80pct_power": 572.7118205392673,
+    "matches_for_80pct_power_holm_11": 987.7329675333013,
+    "matches_for_80pct_power_holm_44": 1224.1951135484098
+   },
+   "closing_price_endpoint": {
+    "model_to_close_gap_0.03": {
+     "mean_gain_per_match": 0.020682415554843254,
+     "sd_of_paired_difference": 0.011143415432823918,
+     "matches_for_80pct_power": 2.27846204334613,
+     "matches_for_80pct_power_holm_11": 3.9295715485096383
+    },
+    "model_to_close_gap_0.05": {
+     "mean_gain_per_match": 0.020682415554843254,
+     "sd_of_paired_difference": 0.016016964976533325,
+     "matches_for_80pct_power": 4.707232037191022,
+     "matches_for_80pct_power_holm_11": 8.118373154206148
+    },
+    "model_to_close_gap_0.08": {
+     "mean_gain_per_match": 0.020682415554843254,
+     "sd_of_paired_difference": 0.02406634267426295,
+     "matches_for_80pct_power": 10.627358897187946,
+     "matches_for_80pct_power_holm_11": 18.328577068091388
+    }
+   }
+  }
+ ],
+ "anchored_to_the_repositorys_ten_real_epl_news_seals": {
+  "source": "reports/news-early-seals-0.4.2.json",
+  "seals": 10,
+  "season": "2026-27",
+  "round": 12,
+  "rms_change_home_win_percentage_points": 0.6341955717919276,
+  "rms_change_total_over_2_5_percentage_points": 0.4961518923945539,
+  "largest_abs_log_goal_shift": 0.020971704545454543,
+  "mean_abs_log_goal_shift": 0.010622676136363637,
+  "policy_cap_abs_log_adjustment_per_team": 0.12,
+  "result": {
+   "mean_gain_per_match": 0.00010478463220931668,
+   "sd_of_paired_difference": 0.014477051235149677,
+   "matches_for_80pct_power": 149821.00660321422,
+   "matches_for_80pct_power_holm_11": 258390.24469876973
+  },
+  "total": {
+   "mean_gain_per_match": 5.06373134002534e-05,
+   "sd_of_paired_difference": 0.010065298712826916,
+   "matches_for_80pct_power": 310112.8050727593,
+   "matches_for_80pct_power_holm_11": 534839.0416251085
+  },
+  "home": {
+   "mean_gain_per_match": 9.61512668479973e-05,
+   "sd_of_paired_difference": 0.01386316552259594,
+   "matches_for_80pct_power": 163163.29627161642,
+   "matches_for_80pct_power_holm_11": 281401.1533184849
+  },
+  "away": {
+   "mean_gain_per_match": 4.3719452905964095e-05,
+   "sd_of_paired_difference": 0.009342326644520659,
+   "matches_for_80pct_power": 358400.2739834898,
+   "matches_for_80pct_power_holm_11": 618118.4908199199
+  }
+ },
+ "note_on_scale": "For comparison, the measured gain of the whole team model over league rates (M1 - M0) is in probe-walkforward-team-model.json."
+}

@@ -1,0 +1,1439 @@
+{
+ "commits": {
+  "football.json": "e6744429ee395bc86f247348c6184bb08d4eb361",
+  "world": "779121b5fadcdafa20430444c88dac6ce20afe81",
+  "europe": "63df627f3c87ce71708f016522ea236cf74332c3"
+ },
+ "plan_quoted": {
+  "football.json 2025-26 pt.1": {
+   "listed": 306,
+   "with_score": 306,
+   "teams": 18,
+   "stages": {
+    "": 306
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "AVS",
+    "CD Nacional",
+    "CD Santa Clara",
+    "CD Tondela",
+    "CF Estrela da Amadora",
+    "Casa Pia AC",
+    "FC Alverca",
+    "FC Arouca",
+    "FC Famalicão",
+    "FC Porto",
+    "GD Estoril Praia",
+    "Gil Vicente FC",
+    "Moreirense FC",
+    "Rio Ave FC",
+    "Sport Lisboa e Benfica",
+    "Sporting Clube de Braga",
+    "Sporting Clube de Portugal",
+    "Vitória Guimarães"
+   ],
+   "plan_says": "306/306",
+   "recount": "306/306",
+   "agrees": true
+  },
+  "football.json 2025-26 nl.1": {
+   "listed": 306,
+   "with_score": 305,
+   "teams": 18,
+   "stages": {
+    "": 306
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "AFC Ajax",
+    "AZ",
+    "FC Groningen",
+    "FC Twente '65",
+    "FC Utrecht",
+    "FC Volendam",
+    "Feyenoord Rotterdam",
+    "Fortuna Sittard",
+    "Go Ahead Eagles",
+    "Heracles Almelo",
+    "NAC Breda",
+    "NEC",
+    "PEC Zwolle",
+    "PSV",
+    "SBV Excelsior",
+    "SC Heerenveen",
+    "Sparta Rotterdam",
+    "Telstar 1963"
+   ],
+   "plan_says": "305/306",
+   "recount": "305/306",
+   "agrees": true
+  },
+  "football.json 2025-26 sco.1": {
+   "listed": 198,
+   "with_score": 63,
+   "teams": 12,
+   "stages": {
+    "": 198
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Aberdeen FC",
+    "Celtic FC",
+    "Dundee FC",
+    "Dundee United",
+    "Falkirk FC",
+    "Heart of Midlothian",
+    "Hibernian FC",
+    "Kilmarnock FC",
+    "Livingston FC",
+    "Motherwell FC",
+    "Rangers FC",
+    "St. Mirren FC"
+   ],
+   "plan_says": "63/198",
+   "recount": "63/198",
+   "agrees": true
+  },
+  "football.json 2025-26 be.1": {
+   "listed": 240,
+   "with_score": 104,
+   "teams": 16,
+   "stages": {
+    "": 240
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Cercle Brugge",
+    "Club Brugge KV",
+    "FCV Dender EH",
+    "KAA Gent",
+    "KRC Genk",
+    "KV Mechelen",
+    "KVC Westerlo",
+    "Oud-Heverlee Leuven",
+    "RAAL La Louviére",
+    "RSC Anderlecht",
+    "Royal Antwerp FC",
+    "SV Zulte Waregem",
+    "Sint-Truidense VV",
+    "Sporting Charleroi",
+    "Standard Liège",
+    "Union Saint-Gilloise"
+   ],
+   "plan_says": "104/240",
+   "recount": "104/240",
+   "agrees": true
+  },
+  "football.json 2024-25 pt.1": {
+   "listed": 306,
+   "with_score": 306,
+   "teams": 18,
+   "stages": {
+    "": 306
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "AVS",
+    "Boavista FC",
+    "CD Nacional",
+    "CD Santa Clara",
+    "CF Estrela da Amadora",
+    "Casa Pia AC",
+    "FC Arouca",
+    "FC Famalicão",
+    "FC Porto",
+    "GD Estoril Praia",
+    "Gil Vicente FC",
+    "Moreirense FC",
+    "Rio Ave FC",
+    "SC Farense",
+    "Sport Lisboa e Benfica",
+    "Sporting Clube de Braga",
+    "Sporting Clube de Portugal",
+    "Vitória Guimarães"
+   ],
+   "plan_says": "306/306",
+   "recount": "306/306",
+   "agrees": true
+  },
+  "football.json 2024-25 nl.1": {
+   "listed": 306,
+   "with_score": 306,
+   "teams": 18,
+   "stages": {
+    "": 306
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "AFC Ajax",
+    "AZ",
+    "Almere City FC",
+    "FC Groningen",
+    "FC Twente '65",
+    "FC Utrecht",
+    "Feyenoord Rotterdam",
+    "Fortuna Sittard",
+    "Go Ahead Eagles",
+    "Heracles Almelo",
+    "NAC Breda",
+    "NEC",
+    "PEC Zwolle",
+    "PSV",
+    "RKC Waalwijk",
+    "SC Heerenveen",
+    "Sparta Rotterdam",
+    "Willem II Tilburg"
+   ],
+   "plan_says": "306/306",
+   "recount": "306/306",
+   "agrees": true
+  },
+  "football.json 2024-25 sco.1": {
+   "listed": 228,
+   "with_score": 228,
+   "teams": 12,
+   "stages": {
+    "": 228
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Aberdeen FC",
+    "Celtic FC",
+    "Dundee FC",
+    "Dundee United",
+    "Heart of Midlothian",
+    "Hibernian FC",
+    "Kilmarnock FC",
+    "Motherwell FC",
+    "Rangers FC",
+    "Ross County FC",
+    "St. Johnstone FC",
+    "St. Mirren FC"
+   ],
+   "plan_says": "228/228",
+   "recount": "228/228",
+   "agrees": true
+  },
+  "football.json 2024-25 be.1": {
+   "listed": 313,
+   "with_score": 313,
+   "teams": 16,
+   "stages": {
+    "": 313
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Cercle Brugge",
+    "Club Brugge KV",
+    "FCV Dender EH",
+    "K Beerschot VA",
+    "KAA Gent",
+    "KRC Genk",
+    "KV Kortrijk",
+    "KV Mechelen",
+    "KVC Westerlo",
+    "Oud-Heverlee Leuven",
+    "RSC Anderlecht",
+    "Royal Antwerp FC",
+    "Sint-Truidense VV",
+    "Sporting Charleroi",
+    "Standard Liège",
+    "Union Saint-Gilloise"
+   ],
+   "plan_says": "313/313",
+   "recount": "313/313",
+   "agrees": true
+  },
+  "football.json 2025 br.1": {
+   "listed": 380,
+   "with_score": 380,
+   "teams": 20,
+   "stages": {
+    "": 380
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Botafogo FR",
+    "CA Mineiro",
+    "CR Flamengo",
+    "CR Vasco da Gama",
+    "Ceará SC",
+    "Cruzeiro EC",
+    "EC Bahia",
+    "EC Juventude",
+    "EC Vitória",
+    "Fluminense FC",
+    "Fortaleza EC",
+    "Grêmio FBPA",
+    "Mirassol FC",
+    "RB Bragantino",
+    "SC Corinthians Paulista",
+    "SC Internacional",
+    "SC Recife",
+    "SE Palmeiras",
+    "Santos FC",
+    "São Paulo FC"
+   ],
+   "plan_says": "380/380",
+   "recount": "380/380",
+   "agrees": true
+  },
+  "football.json 2025 jp.1": {
+   "listed": 380,
+   "with_score": 136,
+   "teams": 20,
+   "stages": {
+    "": 380
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Albirex Niigata",
+    "Avispa Fukuoka",
+    "Cerezo Osaka",
+    "FC Machida Zelvia",
+    "FC Tokyo",
+    "Fagiano Okayama",
+    "Gamba Osaka",
+    "Kashima Antlers",
+    "Kashiwa Reysol",
+    "Kawasaki Frontale",
+    "Kyoto Sanga FC",
+    "Nagoya Grampus",
+    "Sanfrecce Hiroshima",
+    "Shimizu S-Pulse",
+    "Shonan Bellmare",
+    "Tokyo Verdy",
+    "Urawa Red Diamonds",
+    "Vissel Kobe",
+    "Yokohama F. Marinos",
+    "Yokohama FC"
+   ],
+   "plan_says": "136/380",
+   "recount": "136/380",
+   "agrees": true
+  },
+  "football.json 2025 mls": {
+   "listed": 510,
+   "with_score": 164,
+   "teams": 30,
+   "stages": {
+    "": 510
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Atlanta United FC",
+    "Austin FC",
+    "CF Montréal",
+    "Charlotte FC",
+    "Chicago Fire",
+    "Colorado Rapids",
+    "Columbus Crew",
+    "D.C. United",
+    "FC Cincinnati",
+    "FC Dallas",
+    "Houston Dynamo",
+    "Inter Miami CF",
+    "Los Angeles FC",
+    "Los Angeles Galaxy",
+    "Minnesota United FC",
+    "Nashville SC",
+    "New England Revolution",
+    "New York City FC",
+    "New York RB",
+    "Orlando City",
+    "Philadelphia Union",
+    "Portland Timbers",
+    "Real Salt Lake",
+    "San Diego FC",
+    "San Jose Earthquakes",
+    "Seattle Sounders",
+    "Sporting Kansas City",
+    "St. Louis City SC",
+    "Toronto FC",
+    "Vancouver Whitecaps"
+   ],
+   "plan_says": "164/510",
+   "recount": "164/510",
+   "agrees": true
+  },
+  "txt au1 2018-19": {
+   "listed": 140,
+   "with_score": 140,
+   "teams": 10,
+   "stages": {
+    "Regular Season": 135,
+    "Finals": 5
+   },
+   "decided_after_90": 3,
+   "naive_outside_bracket_score_is_not_90min": 3,
+   "examples": [
+    "2019-05-05 Adelaide United v Melbourne City FC: outside=(1, 0) regulation=(0, 0) aet",
+    "2019-05-10 Perth Glory v Adelaide United: outside=(5, 4) regulation=(2, 2) pen",
+    "2019-05-19 Perth Glory v Sydney FC: outside=(1, 4) regulation=(0, 0) pen"
+   ],
+   "team_names": [
+    "Adelaide United",
+    "Brisbane Roar",
+    "Central Coast Mariners",
+    "Melbourne City FC",
+    "Melbourne Victory",
+    "Newcastle United Jets",
+    "Perth Glory",
+    "Sydney FC",
+    "Wellington Phoenix",
+    "Western Sydney Wanderers"
+   ],
+   "plan_says": "140/140",
+   "recount": "140/140",
+   "agrees": true
+  },
+  "txt au1 2019-20": {
+   "listed": 148,
+   "with_score": 148,
+   "teams": 11,
+   "stages": {
+    "Regular Season": 143,
+    "Finals": 5
+   },
+   "decided_after_90": 1,
+   "naive_outside_bracket_score_is_not_90min": 1,
+   "examples": [
+    "2020-08-30 Sydney FC v Melbourne City FC: outside=(1, 0) regulation=(0, 0) aet"
+   ],
+   "team_names": [
+    "Adelaide United",
+    "Brisbane Roar",
+    "Central Coast Mariners",
+    "Melbourne City FC",
+    "Melbourne Victory",
+    "Newcastle United Jets",
+    "Perth Glory",
+    "Sydney FC",
+    "Wellington Phoenix",
+    "Western Sydney Wanderers",
+    "Western United"
+   ],
+   "plan_says": "148/148",
+   "recount": "148/148",
+   "agrees": true
+  },
+  "txt au1 2020-21": {
+   "listed": 161,
+   "with_score": 161,
+   "teams": 12,
+   "stages": {
+    "Regular Season": 156,
+    "Finals": 5
+   },
+   "decided_after_90": 1,
+   "naive_outside_bracket_score_is_not_90min": 1,
+   "examples": [
+    "2021-06-12 Central Coast Mariners v Macarthur FC: outside=(0, 2) regulation=(0, 0) aet"
+   ],
+   "team_names": [
+    "Adelaide United",
+    "Brisbane Roar",
+    "Central Coast Mariners",
+    "Macarthur FC",
+    "Melbourne City FC",
+    "Melbourne Victory",
+    "Newcastle United Jets",
+    "Perth Glory",
+    "Sydney FC",
+    "Wellington Phoenix",
+    "Western Sydney Wanderers",
+    "Western United"
+   ],
+   "plan_says": "161/161",
+   "recount": "161/161",
+   "agrees": true
+  },
+  "txt au1 2021-22": {
+   "listed": 163,
+   "with_score": 163,
+   "teams": 12,
+   "stages": {
+    "Regular Season": 156,
+    "Finals": 7
+   },
+   "decided_after_90": 1,
+   "naive_outside_bracket_score_is_not_90min": 1,
+   "examples": [
+    "2022-05-22 Melbourne City FC v Adelaide United: outside=(2, 1) regulation=(1, 1) aet"
+   ],
+   "team_names": [
+    "Adelaide United",
+    "Brisbane Roar",
+    "Central Coast Mariners",
+    "Macarthur FC",
+    "Melbourne City FC",
+    "Melbourne Victory",
+    "Newcastle United Jets",
+    "Perth Glory",
+    "Sydney FC",
+    "Wellington Phoenix",
+    "Western Sydney Wanderers",
+    "Western United"
+   ],
+   "plan_says": "163/163",
+   "recount": "163/163",
+   "agrees": true
+  },
+  "txt au1 2022-23": {
+   "listed": 163,
+   "with_score": 163,
+   "teams": 12,
+   "stages": {
+    "Regular Season": 156,
+    "Finals": 7
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Adelaide United",
+    "Brisbane Roar",
+    "Central Coast Mariners",
+    "Macarthur FC",
+    "Melbourne City FC",
+    "Melbourne Victory",
+    "Newcastle United Jets",
+    "Perth Glory",
+    "Sydney FC",
+    "Wellington Phoenix",
+    "Western Sydney Wanderers",
+    "Western United"
+   ],
+   "plan_says": "163/163",
+   "recount": "163/163",
+   "agrees": true
+  },
+  "txt au1 2023-24": {
+   "listed": 169,
+   "with_score": 169,
+   "teams": 12,
+   "stages": {
+    "Regular Season": 162,
+    "Finals": 7
+   },
+   "decided_after_90": 3,
+   "naive_outside_bracket_score_is_not_90min": 3,
+   "examples": [
+    "2024-05-05 Melbourne Victory v Melbourne City FC: outside=(3, 2) regulation=(1, 1) pen",
+    "2024-05-18 Wellington Phoenix v Melbourne Victory: outside=(1, 2) regulation=(1, 1) aet",
+    "2024-05-25 Central Coast Mariners v Melbourne Victory: outside=(3, 1) regulation=(1, 1) aet"
+   ],
+   "team_names": [
+    "Adelaide United",
+    "Brisbane Roar",
+    "Central Coast Mariners",
+    "Macarthur FC",
+    "Melbourne City FC",
+    "Melbourne Victory",
+    "Newcastle United Jets",
+    "Perth Glory",
+    "Sydney FC",
+    "Wellington Phoenix",
+    "Western Sydney Wanderers",
+    "Western United"
+   ],
+   "plan_says": "169/169",
+   "recount": "169/169",
+   "agrees": true
+  },
+  "txt au1 2024-25": {
+   "listed": 176,
+   "with_score": 169,
+   "teams": 15,
+   "stages": {
+    "Regular Season": 169,
+    "Finals": 7
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Adelaide United",
+    "Auckland FC",
+    "Brisbane Roar",
+    "Central Coast Mariners",
+    "Macarthur FC",
+    "Melbourne City FC",
+    "Melbourne Victory",
+    "N.N.",
+    "Newcastle United Jets",
+    "Perth Glory",
+    "Sieger EF",
+    "Sydney FC",
+    "Wellington Phoenix",
+    "Western Sydney Wanderers",
+    "Western United"
+   ],
+   "plan_says": "169/176",
+   "recount": "169/176",
+   "agrees": true
+  },
+  "txt dk1 2023-24": {
+   "listed": 193,
+   "with_score": 193,
+   "teams": 12,
+   "stages": {
+    "Regular Season": 132,
+    "Championship": 30,
+    "ECL Playoff": 1,
+    "Relegation": 30
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Aarhus GF",
+    "Brøndby IF",
+    "FC København",
+    "FC Midtjylland",
+    "FC Nordsjælland",
+    "Hvidovre IF",
+    "Lyngby BK",
+    "Odense BK",
+    "Randers FC",
+    "Silkeborg IF",
+    "Vejle BK",
+    "Viborg FF"
+   ],
+   "plan_says": "193/193",
+   "recount": "193/193",
+   "agrees": true
+  },
+  "txt dk1 2024-25": {
+   "listed": 193,
+   "with_score": 192,
+   "teams": 12,
+   "stages": {
+    "Regular Season": 132,
+    "Championship": 30,
+    "ECL Playoff": 1,
+    "Relegation": 30
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Aalborg BK",
+    "Aarhus GF",
+    "Brøndby IF",
+    "FC København",
+    "FC Midtjylland",
+    "FC Nordsjælland",
+    "Lyngby BK",
+    "Randers FC",
+    "Silkeborg IF",
+    "SønderjyskE",
+    "Vejle BK",
+    "Viborg FF"
+   ],
+   "plan_says": "192/193",
+   "recount": "192/193",
+   "agrees": true
+  },
+  "txt no1 2023": {
+   "listed": 240,
+   "with_score": 240,
+   "teams": 16,
+   "stages": {
+    "Regular Season": 240
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Aalesunds FK",
+    "FK Bodø/Glimt",
+    "FK Haugesund",
+    "Hamarkameratene",
+    "Lillestrøm SK",
+    "Molde FK",
+    "Odds BK",
+    "Rosenborg BK",
+    "SK Brann",
+    "Sandefjord Fotball",
+    "Sarpsborg 08",
+    "Stabæk IF",
+    "Strømsgodset IF",
+    "Tromsø IL",
+    "Viking FK",
+    "Vålerenga IF"
+   ],
+   "plan_says": "240/240",
+   "recount": "240/240",
+   "agrees": true
+  },
+  "txt no1 2024": {
+   "listed": 240,
+   "with_score": 240,
+   "teams": 16,
+   "stages": {
+    "Regular Season": 240
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "FK Bodø/Glimt",
+    "FK Haugesund",
+    "Fredrikstad FK",
+    "Hamarkameratene",
+    "KFUM Oslo",
+    "Kristiansund BK",
+    "Lillestrøm SK",
+    "Molde FK",
+    "Odds BK",
+    "Rosenborg BK",
+    "SK Brann",
+    "Sandefjord Fotball",
+    "Sarpsborg 08",
+    "Strømsgodset IF",
+    "Tromsø IL",
+    "Viking FK"
+   ],
+   "plan_says": "240/240",
+   "recount": "240/240",
+   "agrees": true
+  },
+  "txt no1 2025": {
+   "listed": 240,
+   "with_score": 44,
+   "teams": 16,
+   "stages": {
+    "Regular Season": 240
+   },
+   "decided_after_90": 0,
+   "naive_outside_bracket_score_is_not_90min": 0,
+   "examples": [],
+   "team_names": [
+    "Bryne FK",
+    "FK Bodø/Glimt",
+    "FK Haugesund",
+    "Fredrikstad FK",
+    "Hamarkameratene",
+    "KFUM Oslo",
+    "Kristiansund BK",
+    "Molde FK",
+    "Rosenborg BK",
+    "SK Brann",
+    "Sandefjord Fotball",
+    "Sarpsborg 08",
+    "Strømsgodset IF",
+    "Tromsø IL",
+    "Viking FK",
+    "Vålerenga IF"
+   ],
+   "plan_says": "44/240",
+   "recount": "44/240",
+   "agrees": true
+  }
+ },
+ "also_present_at_same_commits": {
+  "jp1 (world/asia/japan)": {
+   "2019": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2020": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2021": {
+    "recount": "380/380",
+    "teams": 20,
+    "stages": {
+     "Regular Season": 380
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2022": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2023": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2024": {
+    "recount": "380/380",
+    "teams": 20,
+    "stages": {
+     "Regular Season": 380
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2025": {
+    "recount": "136/380",
+    "teams": 20,
+    "stages": {
+     "Regular Season": 380
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   }
+  },
+  "mls (world/north-america/major-league-soccer)": {
+   "2005": {
+    "recount": "203/203",
+    "teams": 12,
+    "stages": {
+     "Regular Season": 192,
+     "Playoffs": 11
+    },
+    "decided_after_90": 2,
+    "naive_outside_bracket_score_is_not_90min": 2,
+    "examples": [
+     "2005-10-29 FC Dallas v Colorado Rapids: outside=(4, 5) regulation=(1, 1) pen",
+     "2005-11-13 New England Revolution v Los Angeles Galaxy: outside=(0, 1) regulation=(0, 0) aet"
+    ]
+   },
+   "2006": {
+    "recount": "203/203",
+    "teams": 12,
+    "stages": {
+     "Regular Season": 192,
+     "Playoffs": 11
+    },
+    "decided_after_90": 3,
+    "naive_outside_bracket_score_is_not_90min": 3,
+    "examples": [
+     "2006-10-28 New England Revolution v Chicago Fire: outside=(4, 2) regulation=(2, 1) pen",
+     "2006-10-28 FC Dallas v Colorado Rapids: outside=(4, 5) regulation=(1, 2) pen",
+     "2006-11-12 Houston Dynamo v New England Revolution: outside=(4, 3) regulation=(0, 0) pen"
+    ]
+   },
+   "2007": {
+    "recount": "206/206",
+    "teams": 13,
+    "stages": {
+     "Regular Season": 195,
+     "Playoffs": 11
+    },
+    "decided_after_90": 1,
+    "naive_outside_bracket_score_is_not_90min": 1,
+    "examples": [
+     "2007-11-02 Houston Dynamo v FC Dallas: outside=(4, 1) regulation=(2, 1) aet"
+    ]
+   },
+   "2008": {
+    "recount": "221/221",
+    "teams": 14,
+    "stages": {
+     "Regular Season": 210,
+     "Playoffs": 11
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2009": {
+    "recount": "236/236",
+    "teams": 15,
+    "stages": {
+     "Regular Season": 225,
+     "Playoffs": 11
+    },
+    "decided_after_90": 4,
+    "naive_outside_bracket_score_is_not_90min": 4,
+    "examples": [
+     "2009-11-08 Houston Dynamo v Seattle Sounders: outside=(1, 0) regulation=(0, 0) aet",
+     "2009-11-13 Los Angeles Galaxy v Houston Dynamo: outside=(2, 0) regulation=(0, 0) aet",
+     "2009-11-14 Chicago Fire v Real Salt Lake: outside=(4, 5) regulation=(0, 0) pen"
+    ]
+   },
+   "2010": {
+    "recount": "251/251",
+    "teams": 16,
+    "stages": {
+     "Regular Season": 240,
+     "Playoffs": 11
+    },
+    "decided_after_90": 2,
+    "naive_outside_bracket_score_is_not_90min": 2,
+    "examples": [
+     "2010-11-06 Columbus Crew v Colorado Rapids: outside=(4, 5) regulation=(2, 1) pen",
+     "2010-11-21 Colorado Rapids v FC Dallas: outside=(2, 1) regulation=(1, 1) aet"
+    ]
+   },
+   "2011": {
+    "recount": "319/319",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306,
+     "Playoffs": 13
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2012": {
+    "recount": "338/338",
+    "teams": 19,
+    "stages": {
+     "Regular Season": 323,
+     "Playoffs": 15
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2013": {
+    "recount": "338/338",
+    "teams": 19,
+    "stages": {
+     "Regular Season": 323,
+     "Playoffs": 15
+    },
+    "decided_after_90": 4,
+    "naive_outside_bracket_score_is_not_90min": 4,
+    "examples": [
+     "2013-11-06 New York RB v Houston Dynamo: outside=(1, 2) regulation=(1, 1) aet",
+     "2013-11-06 Sporting Kansas City v New England Revolution: outside=(3, 1) regulation=(2, 1) aet",
+     "2013-11-07 Real Salt Lake v Los Angeles Galaxy: outside=(2, 0) regulation=(1, 0) aet"
+    ]
+   },
+   "2014": {
+    "recount": "338/338",
+    "teams": 19,
+    "stages": {
+     "Regular Season": 323,
+     "Playoffs": 15
+    },
+    "decided_after_90": 1,
+    "naive_outside_bracket_score_is_not_90min": 1,
+    "examples": [
+     "2014-12-07 Los Angeles Galaxy v New England Revolution: outside=(2, 1) regulation=(1, 1) aet"
+    ]
+   },
+   "2015": {
+    "recount": "357/357",
+    "teams": 20,
+    "stages": {
+     "Regular Season": 340,
+     "Playoffs": 17
+    },
+    "decided_after_90": 3,
+    "naive_outside_bracket_score_is_not_90min": 3,
+    "examples": [
+     "2015-10-29 Portland Timbers v Sporting Kansas City: outside=(7, 6) regulation=(1, 1) pen",
+     "2015-11-08 Columbus Crew v Impact de Montréal: outside=(3, 1) regulation=(2, 1) aet",
+     "2015-11-08 FC Dallas v Seattle Sounders: outside=(4, 2) regulation=(2, 1) pen"
+    ]
+   },
+   "2016": {
+    "recount": "357/357",
+    "teams": 20,
+    "stages": {
+     "Regular Season": 340,
+     "Playoffs": 17
+    },
+    "decided_after_90": 3,
+    "naive_outside_bracket_score_is_not_90min": 3,
+    "examples": [
+     "2016-11-06 Colorado Rapids v Los Angeles Galaxy: outside=(3, 1) regulation=(1, 0) pen",
+     "2016-11-30 Toronto FC v Impact de Montréal: outside=(5, 2) regulation=(3, 2) aet",
+     "2016-12-10 Toronto FC v Seattle Sounders: outside=(4, 5) regulation=(0, 0) pen"
+    ]
+   },
+   "2017": {
+    "recount": "391/391",
+    "teams": 22,
+    "stages": {
+     "Regular Season": 374,
+     "Playoffs": 17
+    },
+    "decided_after_90": 2,
+    "naive_outside_bracket_score_is_not_90min": 2,
+    "examples": [
+     "2017-10-26 Atlanta United FC v Columbus Crew: outside=(1, 3) regulation=(0, 0) pen",
+     "2017-10-26 Houston Dynamo v Sporting Kansas City: outside=(1, 0) regulation=(0, 0) aet"
+    ]
+   },
+   "2018": {
+    "recount": "408/408",
+    "teams": 23,
+    "stages": {
+     "Regular Season": 391,
+     "Playoffs": 17
+    },
+    "decided_after_90": 2,
+    "naive_outside_bracket_score_is_not_90min": 2,
+    "examples": [
+     "2018-11-01 D.C. United v Columbus Crew: outside=(2, 3) regulation=(1, 1) pen",
+     "2018-11-08 Seattle Sounders v Portland Timbers: outside=(2, 4) regulation=(2, 1) pen"
+    ]
+   },
+   "2019": {
+    "recount": "421/421",
+    "teams": 24,
+    "stages": {
+     "Regular Season": 408,
+     "Playoffs": 13
+    },
+    "decided_after_90": 3,
+    "naive_outside_bracket_score_is_not_90min": 3,
+    "examples": [
+     "2019-10-19 Seattle Sounders v FC Dallas: outside=(4, 3) regulation=(3, 3) aet",
+     "2019-10-19 Toronto FC v D.C. United: outside=(5, 1) regulation=(1, 1) aet",
+     "2019-10-20 Philadelphia Union v New York RB: outside=(4, 3) regulation=(3, 3) aet"
+    ]
+   },
+   "2020": {
+    "recount": "308/316",
+    "teams": 26,
+    "stages": {
+     "Regular Season": 263,
+     "MLS is Back Tournament": 36,
+     "Playoffs": 17
+    },
+    "decided_after_90": 5,
+    "naive_outside_bracket_score_is_not_90min": 5,
+    "examples": [
+     "2020-11-21 Orlando City v New York City FC: outside=(6, 5) regulation=(1, 1) pen",
+     "2020-11-22 Sporting Kansas City v San Jose Earthquakes: outside=(3, 0) regulation=(3, 3) pen",
+     "2020-11-22 Portland Timbers v FC Dallas: outside=(7, 8) regulation=(1, 1) pen"
+    ]
+   },
+   "2021": {
+    "recount": "472/472",
+    "teams": 27,
+    "stages": {
+     "Regular Season": 459,
+     "Playoffs": 13
+    },
+    "decided_after_90": 5,
+    "naive_outside_bracket_score_is_not_90min": 5,
+    "examples": [
+     "2021-11-20 Philadelphia Union v New York RB: outside=(1, 0) regulation=(0, 0) aet",
+     "2021-11-23 Seattle Sounders v Real Salt Lake: outside=(5, 6) regulation=(0, 0) pen",
+     "2021-11-28 Philadelphia Union v Nashville SC: outside=(2, 0) regulation=(1, 1) pen"
+    ]
+   },
+   "2022": {
+    "recount": "489/489",
+    "teams": 28,
+    "stages": {
+     "Regular Season": 476,
+     "Playoffs": 13
+    },
+    "decided_after_90": 3,
+    "naive_outside_bracket_score_is_not_90min": 3,
+    "examples": [
+     "2022-10-16 Austin FC v Real Salt Lake: outside=(3, 1) regulation=(2, 2) pen",
+     "2022-10-17 FC Dallas v Minnesota United FC: outside=(5, 4) regulation=(1, 1) pen",
+     "2022-11-05 Los Angeles FC v Philadelphia Union: outside=(3, 0) regulation=(2, 2) pen"
+    ]
+   },
+   "2023": {
+    "recount": "521/521",
+    "teams": 29,
+    "stages": {
+     "Regular Season": 493,
+     "Playoffs": 28
+    },
+    "decided_after_90": 6,
+    "naive_outside_bracket_score_is_not_90min": 6,
+    "examples": [
+     "2023-10-25 Sporting Kansas City v San Jose Earthquakes: outside=(4, 2) regulation=(0, 0) pen",
+     "2023-11-04 New York RB v FC Cincinnati: outside=(7, 8) regulation=(1, 1) pen",
+     "2023-11-06 Real Salt Lake v Houston Dynamo: outside=(5, 4) regulation=(1, 1) pen"
+    ]
+   },
+   "2024": {
+    "recount": "522/522",
+    "teams": 29,
+    "stages": {
+     "Regular Season": 493,
+     "Playoffs": 29
+    },
+    "decided_after_90": 10,
+    "naive_outside_bracket_score_is_not_90min": 10,
+    "examples": [
+     "2024-10-22 CF Montréal v Atlanta United FC: outside=(4, 5) regulation=(2, 2) pen",
+     "2024-10-28 Seattle Sounders v Houston Dynamo: outside=(5, 4) regulation=(0, 0) pen",
+     "2024-10-29 Real Salt Lake v Minnesota United FC: outside=(4, 5) regulation=(0, 0) pen"
+    ]
+   },
+   "2025": {
+    "recount": "164/510",
+    "teams": 30,
+    "stages": {
+     "Regular Season": 510
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   }
+  },
+  "nl1 (europe/netherlands)": {
+   "2018-19": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2019-20": {
+    "recount": "232/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2020-21": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2021-22": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2022-23": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2023-24": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2024-25": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2025-26": {
+    "recount": "305/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2026-27": {
+    "recount": "63/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   }
+  },
+  "pt1 (europe/portugal)": {
+   "2018-19": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2019-20": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2020-21": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2021-22": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2022-23": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2023-24": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2024-25": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2025-26": {
+    "recount": "306/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2026-27": {
+    "recount": "62/306",
+    "teams": 18,
+    "stages": {
+     "Regular Season": 306
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   }
+  },
+  "sco1 (europe/scotland)": {
+   "2018-19": {
+    "recount": "198/198",
+    "teams": 12,
+    "stages": {
+     "Regular Season": 198
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2019-20": {
+    "recount": "179/198",
+    "teams": 12,
+    "stages": {
+     "Regular Season": 198
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2020-21": {
+    "recount": "198/198",
+    "teams": 12,
+    "stages": {
+     "Regular Season": 198
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2023-24": {
+    "recount": "228/228",
+    "teams": 12,
+    "stages": {
+     "Regular Season": 198,
+     "Championship": 15,
+     "Relegation": 15
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2024-25": {
+    "recount": "228/228",
+    "teams": 12,
+    "stages": {
+     "Regular Season": 198,
+     "Championship": 15,
+     "Relegation": 15
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2025-26": {
+    "recount": "63/198",
+    "teams": 12,
+    "stages": {
+     "Regular Season": 198
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   },
+   "2026-27": {
+    "recount": "0/156",
+    "teams": 12,
+    "stages": {
+     "Regular Season": 156
+    },
+    "decided_after_90": 0,
+    "naive_outside_bracket_score_is_not_90min": 0,
+    "examples": []
+   }
+  },
+  "football.json pt.1": {
+   "2018-19": "306/306 teams=18",
+   "2019-20": "306/306 teams=18",
+   "2020-21": "306/306 teams=18",
+   "2021-22": "306/306 teams=18",
+   "2022-23": "306/306 teams=18",
+   "2023-24": "306/306 teams=18",
+   "2024-25": "306/306 teams=18",
+   "2025-26": "306/306 teams=18",
+   "2026-27": "62/306 teams=18"
+  },
+  "football.json nl.1": {
+   "2018-19": "306/306 teams=18",
+   "2019-20": "232/306 teams=18",
+   "2020-21": "306/306 teams=18",
+   "2021-22": "306/306 teams=18",
+   "2022-23": "306/306 teams=18",
+   "2023-24": "306/306 teams=18",
+   "2024-25": "306/306 teams=18",
+   "2025-26": "305/306 teams=18",
+   "2026-27": "63/306 teams=18"
+  },
+  "football.json sco.1": {
+   "2018-19": "198/198 teams=12",
+   "2019-20": "179/198 teams=12",
+   "2020-21": "198/198 teams=12",
+   "2024-25": "228/228 teams=12",
+   "2025-26": "63/198 teams=12"
+  },
+  "football.json be.1": {
+   "2018-19": "270/270 teams=16",
+   "2019-20": "232/240 teams=16",
+   "2020-21": "330/330 teams=18",
+   "2024-25": "313/313 teams=16",
+   "2025-26": "104/240 teams=16"
+  },
+  "football.json br.1": {
+   "2019": "380/380 teams=20",
+   "2020": "380/380 teams=20",
+   "2025": "380/380 teams=20",
+   "2026": "277/380 teams=20"
+  },
+  "football.json jp.1": {
+   "2019": "306/306 teams=18",
+   "2020": "306/306 teams=18",
+   "2025": "136/380 teams=20"
+  },
+  "football.json mls": {
+   "2025": "164/510 teams=30"
+  },
+  "football.json au.1": {
+   "2018-19": "140/140 teams=10",
+   "2024-25": "169/176 teams=15"
+  }
+ }
+}

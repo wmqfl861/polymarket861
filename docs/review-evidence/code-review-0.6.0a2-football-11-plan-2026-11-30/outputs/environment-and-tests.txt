@@ -1,0 +1,55 @@
+审核环境、测试和持续集成各步的本地结果（2026-11-29 UTC）
+
+审核对象
+  main                              f0c646ed93ef419485fff290381312dd576426f8   安装包 0.5.0a4
+  development/nba-reviewed (PR #2)  874a3074b83b09706903f6752133d62fdb435dd2   安装包 0.6.0a2+providers.1
+  plan/football-11-leagues-20261129 (PR #3)  d17e845db6d00f99899145a253f576c3debe8cbb   只有文档
+  docs/three-league-coverage-20261129        4c94b3620592e19148549f43eb52e52f56c0845f   只有文档
+  main 与 NBA 分支的分叉点          a438efc573e7d42d819aa8956219c47e7c0ffc9a
+
+解释器和依赖
+  Python 3.11.18、3.12.3、3.13.18，各自独立的虚拟环境
+  pip install -c constraints/research.txt -e .   得到 numpy 2.3.5、scipy 1.17.0、httpx 0.28.1
+  ruff 0.17.6、mypy 1.18.2（只装在 3.13 的环境里）
+  PM861_TEST_CHROMIUM 指向本机的 Chromium
+
+全部测试  python -m unittest discover -s tests
+  main f0c646e      3.11  Ran 822 tests  OK      3.12  Ran 822 tests  OK      3.13  Ran 822 tests  OK
+  NBA 874a307       3.11  Ran 964 tests  OK      3.12  Ran 964 tests  OK      3.13  Ran 964 tests  OK
+  试合并的源码树    3.13  Ran 981 tests  OK
+  七次运行都没有跳过的测试。
+
+持续集成的各步（Python 3.13）
+                                         main        NBA 分支    试合并的源码树
+  scripts/check_league_boundaries.py     通过        通过        通过
+  scripts/check_recipe_references.py     通过        通过        通过
+  scripts/check_paper_bindings.py        没有此脚本  通过(103)   通过(103)
+  ruff check src tests scripts deploy    通过        通过        通过
+  mypy --strict 三个模块                 未跑        通过        通过
+  check_recipe_identity.py --approved    没有基线    通过        不通过，8 项全部与基线不一致（预期中，见下）
+  三个部署演练脚本（.github/scripts/verify-*-deployment.sh）没有在本地运行。
+
+足球配方摘要（前 12 位，主配方/配对配方）
+  main f0c646e，3.11、3.12、3.13 三个解释器相同，check_recipe_identity.py --compare 通过：
+    B0 4ff5d9f2ab23/0ac7ba9885b9   B1 18a8cf6c61b5/45e7ccb164b6   B2 23a1c4059272/923e2732b5d6   B3 c6b4258b206a/c6b4258b206a
+  试合并的源码树：与 main 完全相同。
+  NBA 分支 874a307，三个解释器相同，等于分叉点，也等于它钉住的基线
+  scripts/football-recipe-baseline.json（release 0.5.0a4，source_commit 60c1a2d）：
+    B0 a44b114c2063/9bcaa1696d2a   B1 e5219639e5c1/1bdb51149d10   B2 ca6b1286ad70/d20bdab15c8e   B3 fd6807922bd7/fd6807922bd7
+  所以合并之后基线文件要换成 main 的那一组，否则基线检查 8 项全部报不一致。
+  只在 market_provider.SPORT_MARKETS 里加一行联赛代码之后（probe_recipe_digest_when_league_code_added.py）：
+    B0 5a2926f4a8da/80457a847580   B1 ce69786a3f3b/06f43bca4f22   B2 355637e1b3a1/d772638bd470   B3 bd3a30a58d27/bd3a30a58d27
+
+GitHub
+  874a307 的检查：5 项全部成功，运行编号 46257050045。
+  PR #3 的 d17e845 只有文档。
+
+外部数据（不随仓库分发）
+  openfootball/football.json  e6744429ee395bc86f247348c6184bb08d4eb361  2026-09-22
+  openfootball/world          779121b5fadcdafa20430444c88dac6ce20afe81  2026-11-25
+  openfootball/europe         63df627f3c87ce71708f016522ea236cf74332c3  2026-10-15
+  fivethirtyeight/data nba-elo/nbaallelo.csv  sha256 d46ed3540ee8d9eca31b3e94cc8c777e0be5156173d814ebf65b8195e8d616bc
+
+审核环境的限制
+  不能直连 Polymarket、BSD、BALLDONTLIE 等站点，读不到部署机，没有任何密钥，也没有读取或使用密钥。
+  公开网页通过一个网页读取工具访问，返回的是摘要和短摘录，不是页面原件，审核稿里标为“转述”。

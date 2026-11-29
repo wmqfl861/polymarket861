@@ -1,0 +1,645 @@
+{
+ "matches": 13155,
+ "replications": 1000,
+ "block": "league x match week",
+ "leagues": {
+  "pt": {
+   "name": "葡超",
+   "matches": 2130,
+   "home_win": {
+    "slope": 1.304,
+    "ci95": [
+     1.183,
+     1.451
+    ],
+    "mean_predicted": 0.4325,
+    "observed": 0.4272
+   },
+   "draw": {
+    "slope": 1.413,
+    "ci95": [
+     1.048,
+     1.856
+    ],
+    "mean_predicted": 0.2355,
+    "observed": 0.2493
+   },
+   "away_win": {
+    "slope": 1.372,
+    "ci95": [
+     1.23,
+     1.526
+    ],
+    "mean_predicted": 0.332,
+    "observed": 0.3235
+   },
+   "total_over_2_5": {
+    "slope": 0.707,
+    "ci95": [
+     0.475,
+     0.952
+    ],
+    "mean_predicted": 0.4691,
+    "observed": 0.4911
+   },
+   "home_over_1_5": {
+    "slope": 1.129,
+    "ci95": [
+     0.99,
+     1.267
+    ],
+    "mean_predicted": 0.3964,
+    "observed": 0.4075
+   },
+   "away_over_1_5": {
+    "slope": 1.046,
+    "ci95": [
+     0.902,
+     1.202
+    ],
+    "mean_predicted": 0.3177,
+    "observed": 0.3291
+   }
+  },
+  "nl": {
+   "name": "荷甲",
+   "matches": 2056,
+   "home_win": {
+    "slope": 1.068,
+    "ci95": [
+     0.946,
+     1.207
+    ],
+    "mean_predicted": 0.4563,
+    "observed": 0.446
+   },
+   "draw": {
+    "slope": 0.905,
+    "ci95": [
+     0.598,
+     1.218
+    ],
+    "mean_predicted": 0.2301,
+    "observed": 0.2403
+   },
+   "away_win": {
+    "slope": 1.081,
+    "ci95": [
+     0.961,
+     1.212
+    ],
+    "mean_predicted": 0.3136,
+    "observed": 0.3137
+   },
+   "total_over_2_5": {
+    "slope": 0.666,
+    "ci95": [
+     0.489,
+     0.853
+    ],
+    "mean_predicted": 0.589,
+    "observed": 0.5885
+   },
+   "home_over_1_5": {
+    "slope": 0.939,
+    "ci95": [
+     0.808,
+     1.083
+    ],
+    "mean_predicted": 0.4947,
+    "observed": 0.4825
+   },
+   "away_over_1_5": {
+    "slope": 1.017,
+    "ci95": [
+     0.882,
+     1.156
+    ],
+    "mean_predicted": 0.3813,
+    "observed": 0.3784
+   }
+  },
+  "sco": {
+   "name": "苏超",
+   "matches": 602,
+   "home_win": {
+    "slope": 1.098,
+    "ci95": [
+     0.908,
+     1.335
+    ],
+    "mean_predicted": 0.4515,
+    "observed": 0.4385
+   },
+   "draw": {
+    "slope": 1.401,
+    "ci95": [
+     0.825,
+     2.125
+    ],
+    "mean_predicted": 0.2308,
+    "observed": 0.2342
+   },
+   "away_win": {
+    "slope": 0.881,
+    "ci95": [
+     0.684,
+     1.113
+    ],
+    "mean_predicted": 0.3177,
+    "observed": 0.3272
+   },
+   "total_over_2_5": {
+    "slope": 0.671,
+    "ci95": [
+     0.283,
+     1.106
+    ],
+    "mean_predicted": 0.4963,
+    "observed": 0.5349
+   },
+   "home_over_1_5": {
+    "slope": 0.959,
+    "ci95": [
+     0.739,
+     1.214
+    ],
+    "mean_predicted": 0.4263,
+    "observed": 0.4352
+   },
+   "away_over_1_5": {
+    "slope": 0.983,
+    "ci95": [
+     0.748,
+     1.237
+    ],
+    "mean_predicted": 0.3196,
+    "observed": 0.3405
+   }
+  },
+  "be": {
+   "name": "比甲",
+   "matches": 661,
+   "home_win": {
+    "slope": 0.876,
+    "ci95": [
+     0.665,
+     1.118
+    ],
+    "mean_predicted": 0.4398,
+    "observed": 0.4402
+   },
+   "draw": {
+    "slope": 1.242,
+    "ci95": [
+     0.437,
+     2.062
+    ],
+    "mean_predicted": 0.2573,
+    "observed": 0.233
+   },
+   "away_win": {
+    "slope": 0.934,
+    "ci95": [
+     0.697,
+     1.214
+    ],
+    "mean_predicted": 0.303,
+    "observed": 0.3268
+   },
+   "total_over_2_5": {
+    "slope": 0.335,
+    "ci95": [
+     -0.089,
+     0.837
+    ],
+    "mean_predicted": 0.5472,
+    "observed": 0.5764
+   },
+   "home_over_1_5": {
+    "slope": 0.644,
+    "ci95": [
+     0.382,
+     0.923
+    ],
+    "mean_predicted": 0.4682,
+    "observed": 0.4599
+   },
+   "away_over_1_5": {
+    "slope": 1.055,
+    "ci95": [
+     0.757,
+     1.387
+    ],
+    "mean_predicted": 0.3614,
+    "observed": 0.3812
+   }
+  },
+  "dk": {
+   "name": "丹超",
+   "matches": 190,
+   "home_win": {
+    "slope": 0.951,
+    "ci95": [
+     0.432,
+     1.643
+    ],
+    "mean_predicted": 0.4225,
+    "observed": 0.4474
+   },
+   "draw": {
+    "slope": -0.752,
+    "ci95": [
+     -2.749,
+     1.508
+    ],
+    "mean_predicted": 0.2439,
+    "observed": 0.2842
+   },
+   "away_win": {
+    "slope": 1.25,
+    "ci95": [
+     0.796,
+     1.752
+    ],
+    "mean_predicted": 0.3336,
+    "observed": 0.2684
+   },
+   "total_over_2_5": {
+    "slope": -0.067,
+    "ci95": [
+     -0.953,
+     0.87
+    ],
+    "mean_predicted": 0.5675,
+    "observed": 0.6053
+   },
+   "home_over_1_5": {
+    "slope": 0.385,
+    "ci95": [
+     -0.102,
+     0.867
+    ],
+    "mean_predicted": 0.4646,
+    "observed": 0.5105
+   },
+   "away_over_1_5": {
+    "slope": 1.765,
+    "ci95": [
+     1.159,
+     2.587
+    ],
+    "mean_predicted": 0.3958,
+    "observed": 0.4421
+   }
+  },
+  "no": {
+   "name": "挪超",
+   "matches": 280,
+   "home_win": {
+    "slope": 0.968,
+    "ci95": [
+     0.47,
+     1.591
+    ],
+    "mean_predicted": 0.4564,
+    "observed": 0.4357
+   },
+   "draw": {
+    "slope": 0.265,
+    "ci95": [
+     -0.862,
+     1.568
+    ],
+    "mean_predicted": 0.2179,
+    "observed": 0.2393
+   },
+   "away_win": {
+    "slope": 1.116,
+    "ci95": [
+     0.703,
+     1.633
+    ],
+    "mean_predicted": 0.3257,
+    "observed": 0.325
+   },
+   "total_over_2_5": {
+    "slope": 0.601,
+    "ci95": [
+     0.002,
+     1.251
+    ],
+    "mean_predicted": 0.5585,
+    "observed": 0.5679
+   },
+   "home_over_1_5": {
+    "slope": 0.95,
+    "ci95": [
+     0.447,
+     1.534
+    ],
+    "mean_predicted": 0.4753,
+    "observed": 0.4571
+   },
+   "away_over_1_5": {
+    "slope": 0.545,
+    "ci95": [
+     0.043,
+     1.018
+    ],
+    "mean_predicted": 0.3749,
+    "observed": 0.375
+   }
+  },
+  "br": {
+   "name": "巴甲",
+   "matches": 649,
+   "home_win": {
+    "slope": 0.787,
+    "ci95": [
+     0.446,
+     1.121
+    ],
+    "mean_predicted": 0.4702,
+    "observed": 0.4576
+   },
+   "draw": {
+    "slope": -0.479,
+    "ci95": [
+     -1.245,
+     0.313
+    ],
+    "mean_predicted": 0.2616,
+    "observed": 0.2835
+   },
+   "away_win": {
+    "slope": 1.252,
+    "ci95": [
+     0.918,
+     1.653
+    ],
+    "mean_predicted": 0.2681,
+    "observed": 0.2589
+   },
+   "total_over_2_5": {
+    "slope": 0.287,
+    "ci95": [
+     -0.084,
+     0.659
+    ],
+    "mean_predicted": 0.4491,
+    "observed": 0.4854
+   },
+   "home_over_1_5": {
+    "slope": 0.844,
+    "ci95": [
+     0.513,
+     1.209
+    ],
+    "mean_predicted": 0.4239,
+    "observed": 0.4438
+   },
+   "away_over_1_5": {
+    "slope": 0.723,
+    "ci95": [
+     0.378,
+     1.081
+    ],
+    "mean_predicted": 0.2702,
+    "observed": 0.2851
+   }
+  },
+  "jp": {
+   "name": "日本 J1",
+   "matches": 1805,
+   "home_win": {
+    "slope": 0.913,
+    "ci95": [
+     0.727,
+     1.114
+    ],
+    "mean_predicted": 0.4051,
+    "observed": 0.405
+   },
+   "draw": {
+    "slope": 0.654,
+    "ci95": [
+     0.164,
+     1.231
+    ],
+    "mean_predicted": 0.2599,
+    "observed": 0.2615
+   },
+   "away_win": {
+    "slope": 0.82,
+    "ci95": [
+     0.624,
+     1.036
+    ],
+    "mean_predicted": 0.335,
+    "observed": 0.3335
+   },
+   "total_over_2_5": {
+    "slope": 0.529,
+    "ci95": [
+     0.34,
+     0.723
+    ],
+    "mean_predicted": 0.4739,
+    "observed": 0.4726
+   },
+   "home_over_1_5": {
+    "slope": 0.761,
+    "ci95": [
+     0.591,
+     0.942
+    ],
+    "mean_predicted": 0.3924,
+    "observed": 0.3956
+   },
+   "away_over_1_5": {
+    "slope": 0.796,
+    "ci95": [
+     0.612,
+     0.993
+    ],
+    "mean_predicted": 0.3394,
+    "observed": 0.3224
+   }
+  },
+  "mls": {
+   "name": "MLS",
+   "matches": 3843,
+   "home_win": {
+    "slope": 0.691,
+    "ci95": [
+     0.552,
+     0.839
+    ],
+    "mean_predicted": 0.4976,
+    "observed": 0.496
+   },
+   "draw": {
+    "slope": 0.405,
+    "ci95": [
+     0.006,
+     0.814
+    ],
+    "mean_predicted": 0.2449,
+    "observed": 0.2542
+   },
+   "away_win": {
+    "slope": 0.801,
+    "ci95": [
+     0.615,
+     0.976
+    ],
+    "mean_predicted": 0.2575,
+    "observed": 0.2498
+   },
+   "total_over_2_5": {
+    "slope": 0.424,
+    "ci95": [
+     0.239,
+     0.607
+    ],
+    "mean_predicted": 0.552,
+    "observed": 0.58
+   },
+   "home_over_1_5": {
+    "slope": 0.602,
+    "ci95": [
+     0.45,
+     0.767
+    ],
+    "mean_predicted": 0.5111,
+    "observed": 0.5329
+   },
+   "away_over_1_5": {
+    "slope": 0.734,
+    "ci95": [
+     0.55,
+     0.916
+    ],
+    "mean_predicted": 0.3264,
+    "observed": 0.3404
+   }
+  },
+  "au": {
+   "name": "澳超",
+   "matches": 939,
+   "home_win": {
+    "slope": 0.664,
+    "ci95": [
+     0.416,
+     0.969
+    ],
+    "mean_predicted": 0.4356,
+    "observed": 0.4313
+   },
+   "draw": {
+    "slope": -0.236,
+    "ci95": [
+     -1.099,
+     0.774
+    ],
+    "mean_predicted": 0.233,
+    "observed": 0.2407
+   },
+   "away_win": {
+    "slope": 0.605,
+    "ci95": [
+     0.328,
+     0.907
+    ],
+    "mean_predicted": 0.3314,
+    "observed": 0.328
+   },
+   "total_over_2_5": {
+    "slope": 0.186,
+    "ci95": [
+     -0.194,
+     0.61
+    ],
+    "mean_predicted": 0.576,
+    "observed": 0.6028
+   },
+   "home_over_1_5": {
+    "slope": 0.588,
+    "ci95": [
+     0.322,
+     0.878
+    ],
+    "mean_predicted": 0.4787,
+    "observed": 0.4856
+   },
+   "away_over_1_5": {
+    "slope": 0.491,
+    "ci95": [
+     0.177,
+     0.847
+    ],
+    "mean_predicted": 0.3988,
+    "observed": 0.4185
+   }
+  }
+ },
+ "all_leagues": {
+  "matches": 13155,
+  "home_win": {
+   "slope": 1.0,
+   "ci95": [
+    0.94,
+    1.061
+   ],
+   "mean_predicted": 0.4551,
+   "observed": 0.4506
+  },
+  "draw": {
+   "slope": 0.818,
+   "ci95": [
+    0.657,
+    0.988
+   ],
+   "mean_predicted": 0.2425,
+   "observed": 0.2509
+  },
+  "away_win": {
+   "slope": 1.034,
+   "ci95": [
+    0.977,
+    1.098
+   ],
+   "mean_predicted": 0.3024,
+   "observed": 0.2985
+  },
+  "total_over_2_5": {
+   "slope": 0.617,
+   "ci95": [
+    0.536,
+    0.695
+   ],
+   "mean_predicted": 0.5278,
+   "observed": 0.547
+  },
+  "home_over_1_5": {
+   "slope": 0.879,
+   "ci95": [
+    0.818,
+    0.942
+   ],
+   "mean_predicted": 0.4596,
+   "observed": 0.468
+  },
+  "away_over_1_5": {
+   "slope": 0.917,
+   "ci95": [
+    0.851,
+    0.99
+   ],
+   "mean_predicted": 0.3412,
+   "observed": 0.3491
+  }
+ },
+ "five_league_paper_account_total_over_2_5_factor": 0.6309
+}

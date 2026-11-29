@@ -1,0 +1,52 @@
+{
+ "edit": "one row added to market_provider.SPORT_MARKETS: \"por\": (\"0\", \"0\")",
+ "digests_first_12_hex": {
+  "unchanged_source": {
+   "B0": [
+    "4ff5d9f2ab23",
+    "0ac7ba9885b9"
+   ],
+   "B1": [
+    "18a8cf6c61b5",
+    "45e7ccb164b6"
+   ],
+   "B2": [
+    "23a1c4059272",
+    "923e2732b5d6"
+   ],
+   "B3": [
+    "c6b4258b206a",
+    "c6b4258b206a"
+   ]
+  },
+  "one_league_code_added": {
+   "B0": [
+    "5a2926f4a8da",
+    "80457a847580"
+   ],
+   "B1": [
+    "ce69786a3f3b",
+    "06f43bca4f22"
+   ],
+   "B2": [
+    "355637e1b3a1",
+    "d772638bd470"
+   ],
+   "B3": [
+    "bd3a30a58d27",
+    "bd3a30a58d27"
+   ]
+  }
+ },
+ "recipes_whose_digest_changed": [
+  "B0/paired",
+  "B0/primary",
+  "B1/paired",
+  "B1/primary",
+  "B2/paired",
+  "B2/primary",
+  "B3/paired",
+  "B3/primary"
+ ],
+ "recipes_checked": 8
+}

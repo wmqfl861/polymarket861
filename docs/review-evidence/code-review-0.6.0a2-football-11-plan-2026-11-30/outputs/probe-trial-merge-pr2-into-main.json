@@ -1,0 +1,139 @@
+{
+ "main": "f0c646ed93ef419485fff290381312dd576426f8",
+ "nba_branch": "874a3074b83b09706903f6752133d62fdb435dd2",
+ "merge_base": "a438efc573e7d42d819aa8956219c47e7c0ffc9a",
+ "conflicted_files": [
+  "README.md",
+  "docs/five-leagues-0.5/PAPER-AUTOMATION-HANDOFF.md"
+ ],
+ "conflicts_in_source_tests_scripts_or_deploy": 0,
+ "recipe_digests_first_12_hex": {
+  "merge_base_and_nba_branch_and_pinned_baseline": {
+   "B0": [
+    "a44b114c2063",
+    "9bcaa1696d2a"
+   ],
+   "B1": [
+    "e5219639e5c1",
+    "1bdb51149d10"
+   ],
+   "B2": [
+    "ca6b1286ad70",
+    "d20bdab15c8e"
+   ],
+   "B3": [
+    "fd6807922bd7",
+    "fd6807922bd7"
+   ],
+   "note": "scripts/football-recipe-baseline.json on the NBA branch (release 0.5.0a4, source_commit 60c1a2d)"
+  },
+  "main": {
+   "B0": [
+    "4ff5d9f2ab23",
+    "0ac7ba9885b9"
+   ],
+   "B1": [
+    "18a8cf6c61b5",
+    "45e7ccb164b6"
+   ],
+   "B2": [
+    "23a1c4059272",
+    "923e2732b5d6"
+   ],
+   "B3": [
+    "c6b4258b206a",
+    "c6b4258b206a"
+   ]
+  },
+  "merged_tree": {
+   "B0": [
+    "4ff5d9f2ab23",
+    "0ac7ba9885b9"
+   ],
+   "B1": [
+    "18a8cf6c61b5",
+    "45e7ccb164b6"
+   ],
+   "B2": [
+    "23a1c4059272",
+    "923e2732b5d6"
+   ],
+   "B3": [
+    "c6b4258b206a",
+    "c6b4258b206a"
+   ]
+  },
+  "merged_tree_equals_main": true
+ },
+ "pinned_baseline_check_on_merged_tree": {
+  "command": "python scripts/check_recipe_identity.py --approved scripts/football-recipe-baseline.json",
+  "exit": 1,
+  "message": "ValueError: football recipes differ from released baseline: B0/primary, B0/paired, B1/primary, B1/paired, B2/primary, B2/paired, B3/primary, B3/paired"
+ },
+ "pinned_baseline_check_on_nba_branch": {
+  "exit": 0
+ },
+ "main_has_pinned_baseline_file": false,
+ "main_has_check_paper_bindings_script": false,
+ "unit_tests": {
+  "python": "3.13.18",
+  "main": {
+   "tests": 822,
+   "result": "OK"
+  },
+  "nba_branch": {
+   "tests": 964,
+   "result": "OK"
+  },
+  "merged_tree": {
+   "tests": 981,
+   "result": "OK"
+  }
+ },
+ "unit_tests_other_interpreters": {
+  "3.11.18": {
+   "main": [
+    822,
+    "OK"
+   ],
+   "nba_branch": [
+    964,
+    "OK"
+   ]
+  },
+  "3.12.3": {
+   "main": [
+    822,
+    "OK"
+   ],
+   "nba_branch": [
+    964,
+    "OK"
+   ]
+  }
+ },
+ "ci_scripts_python_3.13": {
+  "nba_branch": {
+   "check_league_boundaries": 0,
+   "check_recipe_references": 0,
+   "check_paper_bindings": 0,
+   "ruff": "All checks passed",
+   "mypy_strict_three_modules": "no issues"
+  },
+  "main": {
+   "check_league_boundaries": 0,
+   "check_recipe_references": 0,
+   "check_paper_bindings": "script absent",
+   "ruff": "All checks passed"
+  },
+  "merged_tree": {
+   "check_league_boundaries": 0,
+   "check_recipe_references": 0,
+   "check_paper_bindings": 0,
+   "check_paper_bindings_message": "Checked 103 football paper deployment imports/attributes",
+   "ruff_src_tests_scripts_deploy": "All checks passed",
+   "mypy_strict_three_modules": "no issues",
+   "check_recipe_identity_approved": "exit 1 until scripts/football-recipe-baseline.json is updated to main's approved digests"
+  }
+ }
+}
