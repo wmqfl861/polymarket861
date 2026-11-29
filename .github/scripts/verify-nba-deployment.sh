@@ -24,6 +24,26 @@ BALLDONTLIE_API_KEY=ci-offline-placeholder-for-schedule
 PM861_CI_NBA_TIP=$tip
 EOF
 chmod 600 "$config/providers.env"
+# A replacement date can equal the other date in the original venue wording.
+PYTHONPATH="$GITHUB_WORKSPACE/.github/fixtures/nba-service" "$base/venv/bin/python" - <<'PYTEST'
+import json
+import os
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from polymarket861 import market_provider
+from polymarket861.nba.markets_contracts import rule_times
+
+east = ZoneInfo("America/New_York")
+for tip in (datetime(2026, 11, 25, 19, 30, tzinfo=east), datetime(2026, 11, 29, 1, 25, tzinfo=east)):
+    os.environ["PM861_CI_NBA_TIP"] = tip.isoformat()
+    response = market_provider.get(market_provider.GAMMA + "/events/keyset", {})
+    markets = json.loads(response.body)["events"][0]["markets"]
+    assert markets
+    cutoff = datetime.combine(tip.date() + timedelta(days=2), time(23, 59), tzinfo=east)
+    for market in markets:
+        assert rule_times(market["description"]) == (tip, cutoff), market["slug"]
+PYTEST
 sctl start polymarket861-nba-markets.service
 nba watchdog --component markets > "$RUNNER_TEMP/nba-market-health.json"
 sctl start polymarket861-nba-schedule.service

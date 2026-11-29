@@ -74,3 +74,5 @@
 ```bash
 PYTHONPATH=src:tests python -m unittest test_nba_data.NbaData.test_repeated_nba_sync_preserves_football_account_and_feed
 ```
+
+Ubuntu 部署回归也复核测试合约的开球与结算时间。11 月 29 日复现了模拟开球日期和旧样本截止日期重合时，两处日期被同时改写的问题。测试数据生成器现在按各自的结算条款替换日期。回归覆盖两种日期重合顺序，并逐盘口核对开球和截止时间。[部署回归](../../.github/scripts/verify-nba-deployment.sh)

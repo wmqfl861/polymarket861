@@ -58,19 +58,18 @@ def catalogue(url, params=None, *, timeout=12):
     def date_label(day):
         return f"{day:%A, %B} {day.day}, {day.year}"
 
-    replacement = f"{date_label(east)} at {east:%I:%M %p} ET".replace(" at 0", " at ")
-    old = f"{date_label(native)} at 7:00 PM ET"
+    new_start = f"originally scheduled for {date_label(east)} at {east:%I:%M %p} ET".replace(" at 0", " at ")
+    old_start = f"originally scheduled for {date_label(native)} at 7:00 PM ET"
+    old_cutoff = f"does not start by {date_label(native + timedelta(days=2))},"
+    new_cutoff = f"does not start by {date_label(east + timedelta(days=2))},"
     new_slug = f"nba-mia-nyk-{east.date()}"
     mock.event.update(startTime=stamp(tip), slug=new_slug)
     for m in mock.event["markets"]:
         m.update(slug=m["slug"].replace(mock.slug, new_slug), gameStartTime=stamp(tip))
         m["description"] = (
             m["description"]
-            .replace(old, replacement)
-            .replace(
-                date_label(native + timedelta(days=2)),
-                date_label(east + timedelta(days=2)),
-            )
+            .replace(old_start, new_start)
+            .replace(old_cutoff, new_cutoff)
         )
     mock.slug = new_slug
     mock.now = datetime.now(timezone.utc)
