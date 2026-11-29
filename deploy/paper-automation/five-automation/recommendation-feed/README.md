@@ -24,7 +24,7 @@ OPENBLAS_NUM_THREADS=1 /mnt/d/polymarket861/.venv/bin/python /mnt/d/polymarket86
 
 按联赛、买入方向、对应进球线和基线概率的十分位寻找历史组，以轮次聚类计算「实际命中率减模型均值」的区间。沿用此前专项复核的六重比较修正，区间上端小于零时剔除该方向，样本无法估计区间时标为证据不足。每条建议的 `research.calibration` 保存样本量、命中数、模型组均值、实际命中率和区间。这是识别模型历史偏高的研究筛查，无法验证交易盈利，细分组与 60 分钟模型也不能代表当前时点的新闻调整模型表现。 [已发表基线研究](https://github.com/wmqfl861/polymarket861/blob/main/reports/five-leagues-0.5.0a2/baseline-study.json)
 
-## 通知接口
+## 候选数据接口
 
 `schema_version` 为 `1`，正式规则的 `policy_id` 为 `verified-football-recommendations-v1`。UTC 时间戳均以 `Z` 结尾，价格和金额使用十进制字符串。
 
@@ -33,7 +33,7 @@ OPENBLAS_NUM_THREADS=1 /mnt/d/polymarket861/.venv/bin/python /mnt/d/polymarket86
 | `status` | `ok` 为已完成且没有发现来源缺口，`partial` 为部分来源有缺口，`unavailable` 为本轮无法完成可比较的研究。后者返回空建议。 |
 | `started_at`、`checked_at`、`window_end` | 本轮开始、完成和七天窗口的结束时间。 |
 | `valid_until` | 全部本轮建议仍有效的最早截止时间。每条另有自己的截止时间。 |
-| `recommendations[].id` | `condition_id:token_id`。通知可以按完整 ID 或 `token_id` 去重。 |
+| `recommendations[].id` | `condition_id:token_id`。使用方可按完整 ID 或 `token_id` 去重。 |
 | `fixture`、`league`、`kickoff`、`display`、`market_url` | Gamma 比赛标识、联赛代码、比赛时间、主客队及选择、Polymarket 市场网址。`fixture_id` 是生产模型的稳定比赛标识。 |
 | `best_ask`、`worst_best_ask`、`limit_price` | 后一次最低卖价、两次中较高的最低卖价、仍符合规则的最高买入价。 |
 | `checked_at`、`valid_until` | 该方向的验证时间、失效时间。失效取首次盘口接收后 15 分钟与开球时间中的较早者。每 10 分钟扫描一次时通常留有约五分钟重叠，临近开球以实际截止为准。 |
@@ -42,4 +42,4 @@ OPENBLAS_NUM_THREADS=1 /mnt/d/polymarket861/.venv/bin/python /mnt/d/polymarket86
 | `coverage.verified_fixtures` | 本轮已完成逐场核验的 Gamma 比赛标识。可结合 `coverage.fixture_results` 判断已核验的落选、保留名单、已有冻结方向和证据不足。 |
 | `coverage.gaps` | 联赛、比赛、未完成的阶段及原因。`partial` 仍可包含其他比赛独立验证通过的建议。 |
 
-文件发布使用单进程锁和原子替换。通知端按每条的有效期消费，缺少新证据时应保留历史及其真实时间，停止推送过期报价。
+文件发布使用单进程锁和原子替换。使用方按每条的有效期消费，缺少新证据时应保留历史及其真实时间，跳过过期报价。

@@ -4,7 +4,7 @@
 
 **当前版本为 `0.5.0a4`。** 五大联赛看板显示赛前胜平负、全场及单队大小球。英超沿用本机签核的 B1；西甲、德甲、意甲和法甲提供研究预览、T−24h 与 T−60m 封存及逐时点评分。新版区分新闻链接、预测变更和球员伤停情景，并报告各联赛调度停止、过期及采集失败。已有部署请从升级指南进入。[升级与回退](docs/five-leagues-0.5/DEPLOY-0.5.0a4.md) · [Claude 意见与修复证据](docs/five-leagues-0.5/CLAUDE-REVIEW-RESPONSE-0.5.0a4.md)
 
-五大联赛共享模拟账户。七天扫描提供研究候选，微信只推送账户实际新建的模拟仓位。运行代码、定时任务和本机验收见[部署交接](docs/five-leagues-0.5/PAPER-AUTOMATION-HANDOFF.md)。
+五大联赛共享模拟账户。七天扫描提供研究候选，账本记录已成交的模拟仓位。可按需运行未来 24 小时的只读筛选。[研究筛选](deploy/paper-automation/research/) · [部署交接](docs/five-leagues-0.5/PAPER-AUTOMATION-HANDOFF.md)。
 
 英超 SQLite 热修复将赛程原件的耗时核验移到 SQLite 写事务之外，使心跳和预测任务能在核验期间续租。[故障、修复、验收与回退交接](docs/EPL-SQLITE-HOTFIX-HANDOFF.md)
 

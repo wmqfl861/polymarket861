@@ -1,22 +1,25 @@
-# 五大联赛模拟账户与微信交接
+# 五大联赛模拟账户与研究扫描交接
 
 2026-11-27，文中时刻均为北京时间。Ubuntu 数据盘运行 `0.5.0a4`，对应发行提交 `6844caf`。部署脚本存放在 `deploy/paper-automation/`，随仓库分发。预测 wheel 与部署脚本分别更新。[发行提交](https://github.com/wmqfl861/polymarket861/commit/6844caf945491e26083c5112c3e677f5e2782e61) · [预测服务升级及回退](DEPLOY-0.5.0a4.md)
 
-## 从扫描到微信
+## 推荐扫描与账本
 
 | 任务 | 调度 | 产物及触发条件 |
 | --- | --- | --- |
 | 七天推荐扫描 | 系统级 `pm861-recommendation-feed.timer`，每 10 分钟 | 匹配生产预测、外部赔率、两次公开盘口、手续费及历史校准。候选写入 `five-automation/recommendation-feed/feed.json`。每项参考金额分别取同一笔可用现金估算。 |
-| 模拟账户 | 系统级 `pm861-paper-10000.timer`，每 15 分钟 | 以 10,000 模拟美元作为共享本金。逐笔按成交回执重放，核对余额、净份额和正式兑付，将打印用报表写入 `paper-10000/account.md`，并原子更新 `paper-10000/account-status.json`。完成后调用服务账户的微信任务。 |
-| 微信新仓通知 | 用户级 `pm861-weixin-recommendations.service`，另有每 5 分钟检查及重试的 timer | 一个新仓位必须同时出现在账本的 `positions` 和 `decisions`，两处均为 `filled`，成交时刻、正的含费成本及净份额相符。推送球队、方向、模拟投入、成交均价、建仓和开球时间。 |
+| 模拟账户 | 系统级 `pm861-paper-10000.timer`，每 15 分钟 | 以 10,000 模拟美元作为共享本金。逐笔按成交回执重放，核对余额、净份额和正式兑付，将打印用报表写入 `paper-10000/account.md`，并原子更新 `paper-10000/account-status.json`。 |
 
-扫描与建仓是两个入口。自动扫描发现的候选供研究，只有经模拟开仓流程核验并计入账本的成交才会触发微信。报价或持仓估值变化、暂停、恢复、过期都保持静默。首装通知器把当时已有的仓位登记为起点；重启读取同一份 SQLite。新仓以账本仓位 ID 去重。Hermes 明确拒收后至少等 5 分钟；结果不明时先核对本地 Hermes 会话回执，查询不到记录且已过 30 分钟才重试。[账本与开仓工具](../../deploy/paper-automation/paper-10000/) · [候选筛选与金额口径](../../deploy/paper-automation/five-automation/recommendation-feed/README.md) · [新仓通知](../../deploy/paper-automation/five-automation/weixin-recommendations/notify.py)
+已发布候选可用于研究。账户以实际成交回执为准，仓位与决策中的成交时刻、含费成本和净份额均须一致。[账本与开仓工具](../../deploy/paper-automation/paper-10000/) · [候选筛选与金额口径](../../deploy/paper-automation/five-automation/recommendation-feed/README.md)
+
+## 未来 24 小时的研究筛选
+
+研究脚本核验足球的已发布候选与模拟账户，以及 NBA 的赛前封存。它重新核对合约、报价方向、两次订单簿和含费成本，按运动输出每场一个方向和最高参考价。生产部署可独立读取 JSON 结果。2026-11-29 北京时间 13:11 的一次只读联查中，五大联赛有两场、NBA 有两场通过当时的盘口核验。JSON 中每项的 `valid_until` 记录该次报价的截止时间。[研究输入、有效期与复现命令](../../deploy/paper-automation/research/README.md)
 
 ## 在已有部署上同步
 
 原部署的本地 agent 取得新源码后，先完成[首六仓原件归档与账本复核](LOCAL-AGENT-SIX-POSITIONS.md)。将现场回执记入更新总结，再按实际部署任务同步脚本。
 
-项目根目录为 `/mnt/d/polymarket861`。下列命令从仓库根目录执行，把源码复制到已有运行布局。脚本按自身位置查找账本、历史和生产数据。要在新机器接续同一个账户，先恢复一致备份，包括 `.pm861`、`.local-deploy/paper-10000`、四国预测和盘口数据、推荐历史及通知数据库。通知器从 `notifications.sqlite3` 恢复起点及送达记录。仓库提供可重新生成的历史概率校准表。[预测部署前置条件](DEPLOY-0.5.0a4.md) · [校准表生成程序](../../deploy/paper-automation/five-automation/recommendation-feed/build_calibration.py)
+项目根目录为 `/mnt/d/polymarket861`。下列命令从仓库根目录执行，把源码复制到已有运行布局。脚本按自身位置查找账本、历史和生产数据。要在新机器接续同一个账户，先恢复一致备份，包括 `.pm861`、`.local-deploy/paper-10000`、四国预测、盘口数据和推荐历史。仓库提供可重新生成的历史概率校准表。[预测部署前置条件](DEPLOY-0.5.0a4.md) · [校准表生成程序](../../deploy/paper-automation/five-automation/recommendation-feed/build_calibration.py)
 
 ```bash
 cd /mnt/d/polymarket861
@@ -24,38 +27,30 @@ src=deploy/paper-automation
 run=.local-deploy
 paper=paper-10000
 feed=five-automation/recommendation-feed
-wx=five-automation/weixin-recommendations
-install -d -m 0700 "$run/$paper" "$run/$feed" "$run/$wx"
+install -d -m 0700 "$run/$paper" "$run/$feed"
 install -m 0644 "$src/$paper/"*.py "$run/$paper/"
 install -m 0644 "$src/$feed/"*.py "$src/$feed/calibration.json" "$run/$feed/"
-install -m 0644 "$src/$wx/notify.py" "$run/$wx/"
 ```
 
-系统级单元按服务账户 `ubuntu`、UID 1000 与本机 release 目录配置。用户级微信单元调用该用户已配置的 Hermes 微信会话。迁机时按实际路径、用户和 UID 核对单元，尤其是 `ExecStart`、`user@1000.service`、`XDG_RUNTIME_DIR` 和通知器内的 Hermes 可执行文件。系统服务的专用解析目录取自仓库内的英超 DNS 示例，使用它前需先安装示例的 `stub-resolv.conf`，并核对主机 `/etc/resolv.conf` 的目标。盘口和四国预测的现役覆盖配置均保存在系统单元目录。[系统级配置](../../deploy/paper-automation/systemd/system/) · [用户级配置](../../deploy/paper-automation/systemd/user/) · [解析器示例及验证工具](../../deploy/examples/epl-resolver/)
+系统级单元按服务账户 `ubuntu` 和本机 release 目录配置。迁机时核对 `User`、`Group`、`WorkingDirectory`、`ExecStart` 及服务专用解析目录。使用英超 DNS 示例前，先安装其中的 `stub-resolv.conf`，并核对主机 `/etc/resolv.conf` 的目标。盘口和四国预测的覆盖配置保存在系统单元目录。[系统级配置](../../deploy/paper-automation/systemd/system/) · [解析器示例及验证工具](../../deploy/examples/epl-resolver/)
 
 ```bash
-# 仍在仓库根目录，使用上一段的 src 变量。用户级命令用服务账户执行。
+# 仍在仓库根目录，使用上一段的 src 变量。
 units="$src/systemd"
-user_units="$HOME/.config/systemd/user"
-install -d "$user_units"
-install -m 0644 "$units/user/"pm861-weixin-recommendations.{service,timer} "$user_units/"
 sudo install -m 0644 "$units/system/"pm861-{paper-10000,recommendation-feed}.{service,timer} /etc/systemd/system/
-systemctl --user daemon-reload
 sudo systemctl daemon-reload
-systemctl --user enable --now pm861-weixin-recommendations.timer
 sudo systemctl enable --now pm861-paper-10000.timer pm861-recommendation-feed.timer
 ```
 
-用了旧用户级账户、扫描定时器的机器，切换到系统级同名定时器前先停用旧的两项。本机已完成切换。无登录会话时持续发送依赖服务账户的 systemd user manager，本机已启用 linger。接手时可用 `python3 .local-deploy/five-automation/weixin-recommendations/notify.py --preview` 检查预计发出的内容。手工准备初始六场的 `prepare-slate.py` 是 2026-11-27 的专项工具，依赖当天的私有研究输入和原始回执。它和 `open-portfolio.py` 均未加入定时器。恢复既有账户时直接续用备份的输入和凭证。
+用了旧用户级账户、扫描定时器的机器，切换到系统级同名定时器前先停用旧的两项。手工准备初始六场的 `prepare-slate.py` 是 2026-11-27 的专项工具，依赖当天的私有研究输入和原始回执。它和 `open-portfolio.py` 均未加入定时器。恢复既有账户时直接续用备份的输入和凭证。
 
 ## 本机验收与已知限制
 
 - **版本与数据。** 16:47 完成英超切换。新旧程序对 5 季、190 轮、1,900 场的逐场预测及训练输入零差异，所核旧封存字节一致。73 项本机专项回归通过，英超备份的 30,719 个文件通过验证，另外 12 个数据库的 SQLite 快检通过。本机原件在 `.local-deploy/upgrade-0.5.0a4/acceptance.json` 及同目录的 `epl/`、`backup/`。[发行版 CI](https://github.com/wmqfl861/polymarket861/actions/runs/45954236335)
 - **实时采集。** 本机将四国盘口每页 25 条改为 100 条，并为盘口、预测、扫描和模拟账户配置服务专用 DNS。连续两轮取得四国完整目录，保留了逐页 30 秒及完整目录 600 秒的新鲜度校验。更换解析后，生产调度重新收到四国 Wikimedia 比分来源。历史上的外部失败回执及英超漏窗保留在报表中。新闻、伤停、官方首发覆盖仍由逐场证据决定。核对当下状态可查看三个 watchdog 单元的最近退出结果。[盘口验收口径](WATCH-SERVICE.md) · [人员资料口径](PLAYER-SCENARIOS-0.5.0a4.md)
-- **通知验收。** 18:06 建立新仓推送起点，登记当时 6 个已有仓位。旧版一次曾发 14 条混合更新，使用该批及原持仓隔离回放，产生 0 条新仓消息。用测试账本加入一笔有效新仓产生 1 条消息，进程重启及改价均未重发。21:18 查生产送达库，自起点以来新增模拟仓位 0 个、发送尝试 0 次。新规则的首笔线上新仓送达仍待实际建仓验证。接手者可运行仓库的离线通知测试，单独检查基线、成交对账和重试。[离线回归](../../tests/test_paper_opening_notifications.py)
-- **发布核对。** 已逐字节核对 9 个运行脚本、校准表和 9 个在役 systemd 单元或覆盖文件。4 项通知回归使用临时账本和发送替身，覆盖旧仓静默、成交不匹配、去重、失败重试及延迟回执。隔离目录复验了账户监控、扫描器的校准依据和通知命令入口。在仓库根目录执行 `python -m unittest discover -s tests -p test_paper_opening_notifications.py -v` 可重跑通知回归。
+- **部署核对。** 11 月 27 日逐字节核对了当时的运行脚本、校准表和在役 systemd 单元，并在隔离目录复验了账户监控及扫描器的校准依据。
 
-后续查账优先看 `account-status.json` 的 `as_of`、`positions` 及 `decisions`。查候选缺项看 `feed.json` 的 `checked_at`、`coverage.gaps` 及每条记录的 `valid_until`。若账本确有新仓而微信未到，先看服务账户的 `journalctl --user -u pm861-weixin-recommendations.service` 和通知数据库中的 `attempts.status`。Hermes 返回 `ret=-2 session` 时，用户可向原机器人发一条消息恢复会话。账本、聊天正文、接收者信息、密钥及备份归档保留在部署机。
+后续查账优先看 `account-status.json` 的 `as_of`、`positions` 及 `decisions`。查候选缺项看 `feed.json` 的 `checked_at`、`coverage.gaps` 及每条记录的 `valid_until`。账本、原始回执、密钥及备份归档保留在部署机。
 
 ## 11 月 28 日英超盘口恢复
 
@@ -80,7 +75,7 @@ journalctl -u pm861-epl-http-recovery.service --since today
 
 英超调度和看门狗的 `95-epl-collection.conf` 指向独立修复安装。切换前按本机实际安装核对新旧 B1 配方、现有封存和选单实验。配方摘要变化时依照五季对照和具名批准流程办理；绑定了原物理实现的选单实验仍需原安装复核。回退时保留新增的原件与账本，若新配方已经生效，先完成同库反向比较与签核，再撤除这两份覆盖文件、`daemon-reload` 并重启英超。单独停用自动重启用 `sudo systemctl disable --now pm861-epl-http-recovery.timer`。[英超安装与反向签核](DEPLOY-0.5.0a4.md) · [本机系统单元](../../deploy/paper-automation/systemd/system/)
 
-核对窗口时在仓库根目录只读打开 `.pm861/runtime.sqlite3`，从 `season_slots` 按 UTC `target`、`stage`、`role`、`fixture` 看 `state` 和 `detail`。针对所选场次，将 `ma_requests` 中 `operation='books'`、`status='ok'` 的 `sha` 和 `received_at` 与 `ma_books` 对齐，核实在截止前实收的 token 和其中有双边报价的数量。`done`、抓到单边报价和有可执行双边报价是三种不同的统计。盘口采样本身不会触发微信。
+核对窗口时在仓库根目录只读打开 `.pm861/runtime.sqlite3`，从 `season_slots` 按 UTC `target`、`stage`、`role`、`fixture` 看 `state` 和 `detail`。针对所选场次，将 `ma_requests` 中 `operation='books'`、`status='ok'` 的 `sha` 和 `received_at` 与 `ma_books` 对齐，核实在截止前实收的 token 和其中有双边报价的数量。`done`、抓到单边报价和有可执行双边报价是三种不同的统计。
 
 ### 本机切换回执
 
@@ -140,18 +135,16 @@ journalctl -u pm861-epl-http-recovery.service --since today
 
 18:22 正式预测预检核对九场赛程，布莱顿对纽卡斯尔的最新 Gamma 原件一度无法确认唯一赛前赛事。18:39 完成的下一次预检再次核对九场，阻塞清单为空，已签核的 B1 配方就绪。埃弗顿对利物浦的 T−24h 封存窗口仍为当天 19:55–20:00，实际封存须查该窗口的 `run status` 及摘要。[固定窗口验收](DEPLOY-0.5.0a4.md)
 
-## 同机 NBA 后台与微信
+## 同机 NBA 采集
 
 NBA 使用独立服务账户 `pm861-nba`。11 月 28 日默认 DNS 导致公开 Gamma 目录连续失败，专用账户的用户级服务也无法创建解析器挂载命名空间。现场仅把每分钟的 `markets` 定时器迁到系统管理器，由原 NBA 账户运行，保留原解释器、数据目录和命令 `nba run --component markets`。该公开接口无需供应商密钥。赛程、预测、伤停和综合看门狗四项仍由 NBA 账户的用户管理器调度。14:36 首次重新收齐两页目录、15 场，随后综合看门狗恢复正常。[本机 NBA 行情单元](../../deploy/examples/nba-markets-system/) · [NBA 部署及伤停验收](https://github.com/wmqfl861/polymarket861/blob/cc48470e5edd65c5d6df7c04fad120ad77d3245f/docs/nba-plan/OPERATIONS-0.6.0a2.md)
 
 迁移或回退 NBA 行情时先停原层级的 `polymarket861-nba-markets.timer`，等该层级的同名 service 完成，再启用目标层级的 timer，避免两个实例并跑。系统级单元在 `/etc/systemd/system`，用户级原件在 NBA 账户的 `~/.config/systemd/user`。两处均以各自的 `systemctl list-timers` 和 NBA 库的 `nba_market_requests`、`nba_market_runs` 验证。伤停验收以真实赛前窗口的认证回执为准。
 
-持有人指定的首场 NBA 伤停汇总由本机 Hermes 单次任务发送，在最后一个窗口结束后统计 Big Balls 三窗和 DunkAPI 一窗的实收。遇到空窗，报告已有失败原因或标明原因尚未证实。接受的发送会停用该任务。日常微信继续只发模拟账户实际新建仓位；单次任务的送达状态、会话与接收方配置保存在本机。
+首场赛程为北京时间 11 月 29 日 06:00 魔术客场对奇才。Big Balls 三个采集窗口为 04:25–04:30、04:55–05:00、05:40–05:45，DunkAPI 使用 04:55–05:00。11 月 28 日 15:27 实查 BALLDONTLIE 已认证接收 63 页赛程，15:22 的公开盘口目录收到 15 场，两路伤停的首场窗口当时尚未开放。
 
-首场赛程为北京时间 11 月 29 日 06:00 魔术客场对奇才。Big Balls 三个采集窗口为 04:25–04:30、04:55–05:00、05:40–05:45，DunkAPI 使用 04:55–05:00。查看 `ubuntu` 用户的 `systemctl --user list-timers pm861-nba-first-injury-weixin.timer` 可核对 05:47 的首次发送安排。脚本按实际赛程判断最后一窗是否结束，在本机 `.local-deploy/nba-first-injury-weixin/delivery.json` 记录 Hermes 是否接受消息。11 月 28 日 15:27 实查 BALLDONTLIE 已认证接收 63 页赛程，15:22 的公开盘口目录收到 15 场，两路伤停的首场窗口当时尚未开放。
+16:48 复核，BALLDONTLIE 累计实收 83 页认证赛程，16:38 的公开目录覆盖 15 场。NBA 看门狗确认赛程、盘口和预测均正常。Big Balls 与 DunkAPI 首场伤停各为 0 份，首次赛前窗口在次日 04:25 开始。
 
-16:48 复核，BALLDONTLIE 累计实收 83 页认证赛程，16:38 的公开目录覆盖 15 场。NBA 看门狗确认赛程、盘口和预测均正常。Big Balls 与 DunkAPI 首场伤停各为 0 份，首次赛前窗口在次日 04:25 开始。Hermes 网关运行中，单次微信定时器已启用，正在等待次日 05:47。
+18:06 再查，盘口恢复后已有 210 个成功采集周期，17:55 的完整两页目录涵盖 15 场。BALLDONTLIE 累计收到 103 页认证赛程，18:06 的综合看门狗通过。两路伤停仍各为 0 份。
 
-18:06 再查，盘口恢复后已有 210 个成功采集周期，17:55 的完整两页目录涵盖 15 场。BALLDONTLIE 累计收到 103 页认证赛程，18:06 的综合看门狗通过。两路伤停仍各为 0 份。一次汇总的 Hermes 定时器已启用，首次下发安排在北京时间 11 月 29 日 05:47。
-
-18:20 核实盘口恢复后连续 223 个周期成功，BALLDONTLIE 累计实收 107 页认证赛程。18:38 复核时两项分别增至 241 个周期、115 页。期间 16 次完整目录刷新每次均覆盖 15 场，最新一次于 18:26 完成。18:38 的看门狗确认赛程、盘口和预测均正常。距首个伤停窗口尚有数小时，Big Balls 和 DunkAPI 当天各有 0 份认证伤停回执。Hermes 已在运行，一次性定时器正在等待 05:47 首次发送。
+18:20 核实盘口恢复后连续 223 个周期成功，BALLDONTLIE 累计实收 107 页认证赛程。18:38 复核时两项分别增至 241 个周期、115 页。期间 16 次完整目录刷新每次均覆盖 15 场，最新一次于 18:26 完成。18:38 的看门狗确认赛程、盘口和预测均正常。距首个伤停窗口尚有数小时，Big Balls 和 DunkAPI 当天各有 0 份认证伤停回执。

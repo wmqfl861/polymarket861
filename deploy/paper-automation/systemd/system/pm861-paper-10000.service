@@ -1,6 +1,4 @@
 [Unit]
-After=user@1000.service
-Wants=user@1000.service
 RequiresMountsFor=/mnt/d/polymarket861
 Wants=network-online.target
 Description=Polymarket861 shared paper account and settlement monitor
@@ -17,5 +15,3 @@ TimeoutStartSec=8min
 UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
-Environment=XDG_RUNTIME_DIR=/run/user/1000
-ExecStartPost=/usr/bin/systemctl --user --no-block start pm861-weixin-recommendations.service
