@@ -3,9 +3,11 @@
 import argparse
 import json
 import shutil
+import sqlite3
 import tempfile
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,6 +25,60 @@ class TempStore(unittest.TestCase):
 
 
 class QueueTests(TempStore):
+    def test_busy_publication_keeps_parallel_results_and_attempts(self):
+        for key in ("one", "two"):
+            jobs.enqueue_job(self.root, key, task="inspect", max_attempts=1)
+        finish = jobs.finish_job
+        open_jobs = jobs._open
+        blocked = []
+
+        def short_wait(root):
+            db = open_jobs(root)
+            db.execute("PRAGMA busy_timeout=1")
+            return db
+
+        def publish(root, job, **kwargs):
+            if blocked:
+                return finish(root, job, **kwargs)
+            blocked.append(job["key"])
+            with closing(sqlite3.connect(self.root / "runtime.sqlite3")) as holder:
+                holder.execute("BEGIN IMMEDIATE")
+                return finish(root, job, **kwargs)
+
+        with patch.object(jobs, "_open", short_wait), patch.object(jobs, "finish_job", publish):
+            run = jobs.run_workers(self.root, workers=2)
+        self.assertEqual(len(blocked), 1)
+        self.assertCountEqual(
+            [(a["key"], a["attempt"], a["outcome"]) for a in run["attempts"]],
+            [("one", 1, "done"), ("two", 1, "done")],
+        )
+        self.assertEqual(len(jobs.jobs_status(self.root)["attempts"]), 2)
+
+    def test_renew_after_waiting_for_writer_cannot_revive_expired_lease(self):
+        jobs.enqueue_job(self.root, "late", task="inspect")
+        with patch.object(jobs.time, "time", return_value=100):
+            owned = jobs.claim_job(self.root, worker="first", lease_seconds=5)
+        clock = [100]
+        waiting = threading.Event()
+        open_jobs = jobs._open
+
+        def observed_open(root):
+            db = open_jobs(root)
+            def trace(sql):
+                if sql.startswith(("BEGIN IMMEDIATE", "UPDATE research_jobs")):
+                    waiting.set()
+            db.set_trace_callback(trace)
+            return db
+
+        with ThreadPoolExecutor(1) as pool, closing(sqlite3.connect(self.root / "runtime.sqlite3")) as holder:
+            with patch.object(jobs, "_open", observed_open), patch.object(jobs.time, "time", side_effect=lambda: clock[0]):
+                with holder:
+                    holder.execute("BEGIN IMMEDIATE")
+                    renewal = pool.submit(jobs.renew_lease, self.root, owned, 5)
+                    self.assertTrue(waiting.wait(10))
+                    clock[0] = 106
+                self.assertFalse(renewal.result(timeout=10))
+
     def test_restored_job_directory_and_dependent_reads_are_portable(self):
         source=self.root/"original"
         restored=self.root/"restored"

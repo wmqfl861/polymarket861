@@ -437,6 +437,8 @@
     "baseline = jobs_research.active_version(data_dir, \"model\", \"epl\", default=\"B1\")",
     "files = sorted(history.glob(\"????-??/en.1.json\"))",
     "if not 1 <= rnd <= 38:",
+    "if type(fixture[\"round_id\"]) is int and 1 <= fixture[\"round_id\"] <= 38:",
+    "match = re.fullmatch(r\"epl-(overdue-results|result-conflicts)-(20[0-9]{2})\", subject or \"\")",
     "or len(items) != 10",
     "or len({f[\"fixture_id\"] for f in items}) != 10",
     "or not 1 <= rnd <= 38",

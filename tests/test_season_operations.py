@@ -215,6 +215,36 @@ class SeasonOperations(unittest.TestCase):
                 ["degraded", "degraded"],
             )
 
+    def test_healthy_watchdog_reads_through_an_active_writer(self):
+        with closing(season._db(self.root)) as writer:
+            writer.execute(
+                "INSERT INTO season_services(service,next_at,updated) VALUES('heartbeat','',?)",
+                (store.now_utc(),),
+            )
+            writer.commit()
+            writer.execute("BEGIN IMMEDIATE")
+            reader = season._db(self.root)
+            reader.execute("PRAGMA busy_timeout=0")
+            with patch.object(season, "_db", return_value=reader):
+                self.assertFalse(season_alerts.heartbeat(self.root)["heartbeat_stale"])
+
+    def test_watchdog_rechecks_a_recovered_heartbeat_before_emitting(self):
+        with closing(season._db(self.root)) as coordinator:
+            reader = season._db(self.root)
+
+            def recover(statement):
+                if statement == "BEGIN IMMEDIATE":
+                    coordinator.execute(
+                        "INSERT INTO season_services(service,next_at,updated) VALUES('heartbeat','',?)",
+                        (store.now_utc(),),
+                    )
+                    coordinator.commit()
+
+            reader.set_trace_callback(recover)
+            with patch.object(season, "_db", return_value=reader):
+                self.assertFalse(season_alerts.heartbeat(self.root)["heartbeat_stale"])
+            self.assertEqual(coordinator.execute("SELECT count(*) FROM season_alerts").fetchone()[0], 0)
+
     def test_independent_watchdog_routes_json_and_coalesces_across_hour_boundary(self):
         outfile = self.root / "alerts"
         # Literal punctuation is part of an argv element. Event text travels on stdin.

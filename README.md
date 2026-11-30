@@ -44,6 +44,8 @@ pm861 --data-dir .pm861 dashboard export --output .pm861/dashboard.html
 
 ## 日常运行
 
+部署机执行“启动项目”时，同时查五大联赛、NBA 和英超 Codex 研究定时器。启动命令、生产数据目录、积压计数及真实任务验收见[启动与研究队列交接](docs/EPL-RESEARCH-OPERATIONS.md)。
+
 | 目标 | 正常入口和输出 |
 |---|---|
 | 刷新公共领域数据 | `data refresh --first 2022-23 --last 2026-27` 锁定上游提交，校验逐季文件，归档原始内容、时间和本机可用的输入清单。已有固定版本可用 `data observe 数据根目录 --register-season 2026-27`。从本机实际观察时刻开始使用历史终场记录。 |

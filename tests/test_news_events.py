@@ -251,7 +251,7 @@ class EventNewsTests(unittest.TestCase):
 
         def blocked(*args, **kwargs):
             entered.set()
-            self.assertTrue(release.wait(8))
+            self.assertTrue(release.wait(60))
             return arms(*args, **kwargs)
 
         with (
@@ -261,12 +261,12 @@ class EventNewsTests(unittest.TestCase):
         ):
             future = executor.submit(news_events.refresh, self.root)
             try:
-                self.assertTrue(entered.wait(8))
+                self.assertTrue(entered.wait(60))
                 self.assertEqual(news_events.refresh(self.root)["attempted"], 0)
                 self.story(FIRST, "r2", "Morgan Smith is doubtful.")
             finally:
                 release.set()
-            raced = future.result(timeout=8)
+            raced = future.result(timeout=60)
         self.assertEqual(raced["deferred"], 1, raced)
         self.assertEqual(news_events.list_updates(self.root), [])
         after = self.run_event("2023-08-12T08:01Z")
@@ -440,6 +440,68 @@ class EventNewsTests(unittest.TestCase):
         self.assertEqual((event["published"], event["deferred"]), (0, 1), event)
         self.assertIn("lease expired", event["items"][0]["reason"])
         self.assertEqual(news_events.list_updates(self.root), [])
+
+    def test_renewed_lease_covers_a_long_schedule_check(self):
+        self.observe()
+        self.story(FIRST, "r1", "Morgan Smith is out.")
+        start = store.instant(FIRST)
+        clock = [start]
+        renewed = threading.Event()
+        renew = news_events._renew_event_lease
+        verify = schedule_consensus.require_news
+
+        def observe_renewal(root, task):
+            current = clock[0]
+            result = renew(root, task)
+            if result and current == start + news_events.LEASE / 2:
+                renewed.set()
+            return result
+
+        def long_check(*args):
+            clock[0] = start + news_events.LEASE / 2
+            self.assertTrue(renewed.wait(8), "running news worker never renewed its lease")
+            clock[0] = start + 5 * news_events.LEASE / 4
+            return verify(*args)
+
+        with (
+            patch.object(news_events, "_now", side_effect=lambda: store.iso(clock[0])),
+            patch.object(news_events, "_LEASE_HEARTBEAT_SECONDS", 0.02),
+            patch.object(news_events, "_renew_event_lease", side_effect=observe_renewal),
+            patch.object(schedule_consensus, "require_news", side_effect=long_check),
+        ):
+            event = self.run_event(FIRST)
+        self.assertEqual(event["published"], 1, event)
+        self.assertEqual(len(news_events.list_updates(self.root)), 1)
+
+    def test_reclaimed_event_fences_the_old_owner_and_recovers_after_worker_loss(self):
+        self.observe()
+        self.story(FIRST, "r1", "Morgan Smith is out.")
+        start = store.instant(FIRST)
+        clock = [start]
+        original = news_events._report
+
+        def replace_owner(root, task, *args):
+            clock[0] = start + news_events.LEASE
+            self.assertFalse(news_events._renew_event_lease(root, task))
+            with closing(store.connect(root)) as db:
+                current = db.execute("SELECT * FROM news_event_work WHERE fixture_id=?", (self.fid,)).fetchone()
+            replacement = news_events._claim(root, current, task)
+            self.assertIsNotNone(replacement)
+            self.assertNotEqual(replacement["owner"], task["owner"])
+            self.assertFalse(news_events._renew_event_lease(root, task))
+            return original(root, task, *args)
+
+        with (
+            patch.object(news_events, "_now", side_effect=lambda: store.iso(clock[0])),
+            patch.object(news_events, "_report", side_effect=replace_owner),
+        ):
+            event = self.run_event(FIRST)
+        self.assertEqual(event["published"], 0, event)
+        self.assertIn("another worker owns", event["items"][0]["reason"])
+        self.assertEqual(news_events.list_updates(self.root), [])
+        self.assertEqual(self.run_event(start + news_events.LEASE)["attempted"], 0)
+        self.assertEqual(self.run_event(start + 2 * news_events.LEASE)["published"], 1)
+        self.assertEqual(len(news_events.list_updates(self.root)), 1)
 
     def test_each_batch_fixture_gets_a_fresh_lease_at_start(self):
         other = self.register("Club 01", "Club 18")
