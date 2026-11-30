@@ -35,6 +35,9 @@
     "zone = LONDON if league is None else ZoneInfo(league_registry.profile(league).timezone)",
     "zone = LONDON if self.league is None else ZoneInfo(league_registry.profile(self.league).timezone)"
   ],
+  "football11/__init__.py": [
+    "CONTROL = League(\"epl\", \"英超盘口对照\", 0, public.SPORT_MARKETS[\"epl\"][0], \"\")"
+  ],
   "football_candidates.py": [
     "\"\"\"Walk-forward EPL research on coherent totals calibration and a first-appearance prior.\"\"\"",
     "\"estimator\": \"attack and defensive strength of previously promoted team-seasons relative to EPL goals per team game\",",

@@ -1,0 +1,199 @@
+"""Private, versioned receipts for football11; no paper ledger or trading state."""
+
+import hashlib
+import json
+from contextlib import closing, contextmanager
+from datetime import timedelta
+from pathlib import Path
+import sqlite3
+import stat
+import zlib
+
+from ..nba import storage as domains
+from ..store import iso, instant
+
+DOMAIN = "football11"
+DATABASE = "football11.sqlite3"
+APP_ID = 0x46313131
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS bodies(sha TEXT PRIMARY KEY, data BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS receipts(
+ id INTEGER PRIMARY KEY, source TEXT NOT NULL, subject TEXT NOT NULL, url TEXT NOT NULL,
+ requested_at TEXT NOT NULL, received_at TEXT NOT NULL, http INTEGER, state TEXT NOT NULL,
+ server_date TEXT, sha TEXT REFERENCES bodies);
+CREATE INDEX IF NOT EXISTS receipts_by_subject ON receipts(source,subject,received_at);
+CREATE TABLE IF NOT EXISTS receipt_policies(
+ receipt INTEGER PRIMARY KEY REFERENCES receipts, policy TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS slots(
+ kind TEXT NOT NULL, subject TEXT NOT NULL, slot TEXT NOT NULL, PRIMARY KEY(kind,subject,slot));
+CREATE TABLE IF NOT EXISTS quota(day TEXT PRIMARY KEY, requests INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS pauses(source TEXT PRIMARY KEY, until_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS fixtures(
+ league TEXT NOT NULL, event INTEGER NOT NULL, receipt INTEGER NOT NULL REFERENCES receipts,
+ data TEXT NOT NULL, PRIMARY KEY(league,event,receipt));
+CREATE INDEX IF NOT EXISTS fixture_time ON fixtures(league,event,receipt DESC);
+CREATE TABLE IF NOT EXISTS lineups(
+ league TEXT NOT NULL, event INTEGER NOT NULL, receipt INTEGER NOT NULL REFERENCES receipts,
+ kickoff TEXT NOT NULL, state TEXT NOT NULL, home_confirmed INTEGER NOT NULL,
+ away_confirmed INTEGER NOT NULL, PRIMARY KEY(league,event,receipt));
+CREATE TABLE IF NOT EXISTS calendars(
+ league TEXT NOT NULL, season TEXT NOT NULL, stage TEXT NOT NULL, received_at TEXT NOT NULL,
+ sha TEXT NOT NULL, document BLOB NOT NULL, UNIQUE(league,season,stage,sha,received_at));
+CREATE TABLE IF NOT EXISTS club_rights(
+ league TEXT NOT NULL, season TEXT NOT NULL, club TEXT NOT NULL, domain TEXT NOT NULL,
+ received_at TEXT NOT NULL, sha TEXT NOT NULL, document TEXT NOT NULL,
+ UNIQUE(league,season,club,domain,received_at,sha));
+CREATE TABLE IF NOT EXISTS collections(
+ id INTEGER PRIMARY KEY, league TEXT NOT NULL, finished TEXT NOT NULL, report TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS collections_by_league ON collections(league,finished);
+CREATE TABLE IF NOT EXISTS scans(
+ id INTEGER PRIMARY KEY, league TEXT NOT NULL, started TEXT NOT NULL, finished TEXT NOT NULL,
+ window_end TEXT NOT NULL, report TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS scans_by_league ON scans(league,finished);
+"""
+
+
+def check_root(path):
+    root = Path(path).expanduser().resolve()
+    for base in (root, *root.parents):
+        owner = domains._owner(base)
+        if owner and (base != root or owner != DOMAIN):
+            raise ValueError(f"football11 requires a separate data directory: {base}")
+        if (base / domains.DATABASE).exists() or (base / "runtime.sqlite3").is_file():
+            raise ValueError(f"existing sports database in {base}")
+        if base != root and (base / DATABASE).exists():
+            raise ValueError(f"nested football11 data directory: {base}")
+    if root.exists() and domains._owner(root) is None:
+        if any(not p.name.startswith(domains._CLAIM_PREFIX) for p in root.iterdir()):
+            if domains._owner(root) != DOMAIN:
+                raise ValueError("football11 requires a dedicated empty directory")
+    for name in (DATABASE, DATABASE + "-journal", DATABASE + "-shm", DATABASE + "-wal"):
+        try:
+            st = (root / name).lstat()
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+            raise ValueError(f"invalid linked football11 database: {name}")
+    return root
+
+
+@contextmanager
+def database(path, *, write=False):
+    root = check_root(path)
+    file = root / DATABASE
+    if not write and not file.exists():
+        yield None
+        return
+    if write:
+        published = domains._claim(root, DOMAIN)
+        try:
+            # A released, marker-unaware football wheel opens this exact pathname.
+            (root / "runtime.sqlite3").mkdir(mode=0o500, exist_ok=True)
+            check_root(root)
+        except (OSError, ValueError):
+            if published:
+                (root / domains.MARKER).unlink(missing_ok=True)
+            raise
+    uri = file.as_uri() + ("?mode=rwc" if write else "?mode=ro")
+    with closing(sqlite3.connect(uri, uri=True, timeout=30)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        app = db.execute("PRAGMA application_id").fetchone()[0]
+        if not write and app != APP_ID:
+            raise ValueError("unrecognized football11 database")
+        if write:
+            # Claim and schema creation are serialized across simultaneous first writers.
+            db.execute("BEGIN IMMEDIATE")
+            app = db.execute("PRAGMA application_id").fetchone()[0]
+            if app not in (0, APP_ID):
+                raise ValueError("foreign database application ID")
+            if not app:
+                if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
+                    raise ValueError("unrecognized football11 database contents")
+                db.execute(f"PRAGMA application_id={APP_ID}")
+            for statement in SCHEMA.split(";"):
+                if statement.strip():
+                    db.execute(statement)
+            db.commit()
+        yield db
+
+
+def reserve_slot(db, kind, subject, slot):
+    with db:
+        return (
+            db.execute(
+                "INSERT OR IGNORE INTO slots VALUES(?,?,?)", (kind, subject, slot)
+            ).rowcount
+            == 1
+        )
+
+
+def budget(db, at):
+    """Reserve a request against the shared UTC daily and minute budgets before sending."""
+    date, minute = at[:10], at[:16]
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        paused = db.execute("SELECT until_at FROM pauses WHERE source='bsd'").fetchone()
+        if paused and instant(paused[0]) > instant(at):
+            return "rate_limited"
+        for key, maximum in ((date, 5625), (minute, 100)):
+            row = db.execute(
+                "SELECT requests FROM quota WHERE day=?", (key,)
+            ).fetchone()
+            if row and row[0] >= maximum:
+                return "budget_exhausted"
+        for key in (date, minute):
+            db.execute(
+                "INSERT INTO quota VALUES(?,1) ON CONFLICT(day) DO UPDATE SET requests=requests+1",
+                (key,),
+            )
+    return None
+
+
+def pause(db, at, seconds):
+    until = iso(instant(at) + timedelta(seconds=max(1, seconds)))
+    with db:
+        db.execute(
+            "INSERT INTO pauses VALUES('bsd',?) ON CONFLICT(source) DO UPDATE "
+            "SET until_at=max(until_at,excluded.until_at)",
+            (until,),
+        )
+
+
+def receipt(db, source, subject, url, start, end, status, state, date=None, body=None):
+    sha = hashlib.sha256(body).hexdigest() if body is not None else None
+    with db:
+        if (
+            sha
+            and not db.execute("SELECT 1 FROM bodies WHERE sha=?", (sha,)).fetchone()
+        ):
+            db.execute(
+                "INSERT OR IGNORE INTO bodies VALUES(?,?)",
+                (sha, zlib.compress(body, 3)),
+            )
+        row = db.execute(
+            "INSERT INTO receipts(source,subject,url,requested_at,received_at,http,state,"
+            "server_date,sha) VALUES(?,?,?,?,?,?,?,?,?)",
+            (source, subject, url, start, end, status, state, date, sha),
+        )
+        policy = {
+            "bsd": "BSD API Data License v4.0 2026-10-01 | internal research | https://sports.bzzoiro.com/docs/api-license/",
+            "gamma": "public market catalog | observation 2026-11-30 | https://docs.polymarket.com/api-reference/events/list-events-keyset-pagination",
+            "clob": "public order book | observation 2026-11-30 | https://docs.polymarket.com/api-reference/market-data/get-order-book",
+        }[source]
+        db.execute("INSERT INTO receipt_policies VALUES(?,?)", (row.lastrowid, policy))
+    return row.lastrowid
+
+
+def latest_fixtures(db, league, at=None):
+    rows = db.execute(
+        """
+        WITH versions AS (
+          SELECT f.*, ROW_NUMBER() OVER(PARTITION BY event ORDER BY r.received_at DESC,r.id DESC) AS n
+          FROM fixtures f JOIN receipts r ON r.id=f.receipt WHERE league=? AND (? IS NULL OR r.received_at<=?)
+        ) SELECT data FROM versions WHERE n=1 ORDER BY event
+    """,
+        (league, at, at),
+    )
+    return [json.loads(row[0]) for row in rows]

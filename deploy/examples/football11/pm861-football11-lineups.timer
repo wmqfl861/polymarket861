@@ -1,0 +1,10 @@
+[Unit]
+Description=Eleven-league football lineups
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Unit=pm861-football11@lineups.service
+
+[Install]
+WantedBy=timers.target

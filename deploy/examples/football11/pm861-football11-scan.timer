@@ -1,0 +1,10 @@
+[Unit]
+Description=Eleven-league football scan
+
+[Timer]
+OnCalendar=*:07,37
+Persistent=true
+Unit=pm861-football11@scan.service
+
+[Install]
+WantedBy=timers.target
