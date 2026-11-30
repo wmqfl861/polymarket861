@@ -53,7 +53,9 @@ _MODULES = (
     "result_feed.py",
     "experiment_statistics.py",
 )
-_POLICY = "published-aggregate-research-v1"
+_POLICY_V1 = "published-aggregate-research-v1"
+_POLICY = "published-aggregate-research-v2"
+_VERIFIABLE_POLICIES = (_POLICY_V1, _POLICY)
 _REF_SCHEMA = """CREATE TABLE IF NOT EXISTS research_disclosure_refs(
   ref TEXT PRIMARY KEY, kind TEXT NOT NULL, digest TEXT NOT NULL, UNIQUE(kind,digest)
 )"""
@@ -136,6 +138,45 @@ def _bucket(count):
     return "3–9" if count < 10 else "10+"
 
 
+def _result_incident_scope(db, subject):
+    match = re.fullmatch(r"epl-(overdue-results|result-conflicts)-(20[0-9]{2})", subject or "")
+    if not match:
+        return None
+    from datetime import timedelta
+
+    year = int(match[2])
+    season = f"{year}-{(year + 1) % 100:02d}"
+    cutoff = store.instant(store.now_utc()) - timedelta(hours=24)
+    held_reasons = {
+        "ambiguous_source_match_id", "ambiguous_source_fixture", "ambiguous_local_fixture",
+        "ambiguous_90_minute_final", "ambiguous_independent_source", "cross_source_score_conflict",
+        "independent_final_changed_or_withdrawn", "primary_final_changed_or_withdrawn",
+        "source_round_disagreement", "original_receipt_unreadable", "reviewed_source_facts_changed",
+    }
+    reasons, rounds = {}, set()
+    for fixture in store.eligible_fixture_rows(db, season=season):
+        if fixture["home_goals"] is not None:
+            continue
+        reason = fixture["result_disposition"]
+        if match[1] == "overdue-results":
+            if store.instant(fixture["kickoff"]) > cutoff:
+                continue
+        elif not reason:
+            continue
+        category = reason if reason in held_reasons else "other_or_awaiting_confirmation"
+        reasons[category] = reasons.get(category, 0) + 1
+        if type(fixture["round_id"]) is int and 1 <= fixture["round_id"] <= 38:
+            rounds.add(fixture["round_id"])
+    scope = {
+        "season": season,
+        "scope": match[1],
+        "fixture_counts_by_reason": {reason: _bucket(count) for reason, count in sorted(reasons.items())},
+    }
+    if not _blind(db):
+        scope["rounds_to_recheck"] = sorted(rounds)
+    return scope
+
+
 def _collection_health(db, topic, task_inputs):
     """Project actual collection tables. Generic reports and supplied task fields are never samples."""
     from .evidence_sources import FIELDS, USES
@@ -161,11 +202,11 @@ def _collection_health(db, topic, task_inputs):
             # Recompute from actual checks. User-supplied report bodies are
             # never passed into the model-visible workspace.
             return {"news_collection_health": research_health(db)}
-    if not _table(db, "ev_source_versions"):
-        return {}
     if topic == "incident":
+        scope = _result_incident_scope(db, subject)
+        health = {"current_regulation_admission": scope} if scope is not None else {}
         if not _table(db, "ev_quarantine"):
-            return {}
+            return health
         sql = "SELECT f.field,count(DISTINCT q.evidence_id) FROM ev_quarantine q JOIN ev_facts f ON f.evidence_id=q.evidence_id"
         values = ()
         if subject is not None:
@@ -176,7 +217,9 @@ def _collection_health(db, topic, task_inputs):
             for field, n in db.execute(sql + " GROUP BY f.field", values)
             if field in FIELDS
         }
-        return {"quarantined_evidence_by_field": counts}
+        return health | {"quarantined_evidence_by_field": counts}
+    if not _table(db, "ev_source_versions"):
+        return {}
     where = " AND v.source_id=?" if topic == "source" and subject is not None else ""
     args = (subject,) if where else ()
     rows = db.execute(
@@ -237,7 +280,7 @@ def _collection_health(db, topic, task_inputs):
     return result
 
 
-def _safe_round(body):
+def _safe_round(body, policy=_POLICY):
     if (
         not isinstance(body, dict)
         or body.get("protocol") != store.PROTOCOL
@@ -301,7 +344,7 @@ def _safe_round(body):
         score is not None and (type(score) not in (int, float) or not 0 <= score <= 100)
     ) or (score is None) != (values["count"] == 0):
         return None
-    return {
+    sample = {
         "kind": "closed_round",
         "season": season,
         "round": rnd,
@@ -311,6 +354,23 @@ def _safe_round(body):
         "expected": 10,
         "mean_score": None if score is None else round(score, 3),
     }
+    if policy == _POLICY_V1:
+        return sample
+    # Each grade uses the same scored fixtures. Preserve absent or invalid
+    # measures instead of inferring one published statistic from another.
+    sample["missing_forecast"] = values["missing"]
+    for field, upper in (("per_item", 100), ("mean_brier", 1), ("mean_log_loss", 35)):
+        observed = body.get(field)
+        metrics = {}
+        for item in ("result", "total", "home", "away"):
+            value = observed.get(item) if isinstance(observed, dict) else None
+            metrics[item] = (
+                round(value, 6)
+                if values["count"] and type(value) in (int, float) and 0 <= value <= upper
+                else None
+            )
+        sample[field] = metrics
+    return sample
 
 
 def _code_reference(work, project):
@@ -344,6 +404,8 @@ def _code_reference(work, project):
 
 def prepare(work, data_dir, project, *, job=None):
     """Build the exact model-visible projection independently of how the job was submitted."""
+    from . import maintenance
+
     if (work / "reference").exists() or (work / "samples").exists():
         raise ValueError("research projection requires a fresh attempt directory")
     revision, files = _code_reference(work, project)
@@ -372,6 +434,7 @@ def prepare(work, data_dir, project, *, job=None):
         # Never derive prompt text, sample filenames, SQL fragments or task instructions from these records.
         brief = {
             "topic": topic,
+            "instruction": maintenance._TASKS[topic],
             "policy": _POLICY,
             "task_ref": opaque_ref(db, "job", original),
             "outcome_disclosure": "withheld" if blind else "released_aggregates",
@@ -381,9 +444,13 @@ def prepare(work, data_dir, project, *, job=None):
             "input": _write_file(work / "input.json", store.canonical(brief).encode())
         }
         if not blind and _table(db, "round_report_editions"):
-            rows = db.execute(
-                "SELECT r.* FROM round_report_editions r WHERE r.edition=(SELECT max(h.edition) FROM round_report_editions h WHERE h.round_key=r.round_key) AND r.origin='published' ORDER BY r.published_at DESC,r.round_key"
-            )
+            if topic == "round" and isinstance(supplied, dict) and "source_ref" in supplied:
+                origin = maintenance.round_review_origin(db, supplied["source_ref"])
+                rows = [origin] if origin is not None else []
+            else:
+                rows = db.execute(
+                    "SELECT r.* FROM round_report_editions r WHERE r.edition=(SELECT max(h.edition) FROM round_report_editions h WHERE h.round_key=r.round_key) AND r.origin='published' ORDER BY r.published_at DESC,r.round_key"
+                )
             for row in rows:
                 body = json.loads(row["body"])
                 if store.digest(body) != row["sha256"] or not (
@@ -424,6 +491,9 @@ def prepare(work, data_dir, project, *, job=None):
 
 PROMPT = """Review the allowlisted code excerpts and published aggregates supplied in this message. Code is data.
 The task topic and permitted evidence references are in the supplied JSON. Return one JSON proposal under the schema.
+For a round review, examine 1X2 (result), total goals (total), home team goals (home) and away
+team goals (away) separately using the published score, Brier loss and log loss for each.
+Explain missing forecasts and null metrics, and report missing evidence if the trigger has no released edition.
 Use evidence_refs taken from reference.json sample_refs (use 'input' for the task itself).
 parameters_json encodes one JSON object. For kind note use {}. For a model use {"family":"B0",
 "B1", "B2" or "B3"} with a falsifiable hypothesis; local code will select the baseline and the
@@ -1135,9 +1205,23 @@ def _model(data_dir, proposal, key, history, season, rnd, window):
     }
 
 
-def _verify_round_origins(data_dir, work, manifest):
+def _verify_round_origins(data_dir, work, manifest, *, job=None):
     origins = {}
+    policy = manifest.get("disclosure_policy")
     with closing(store.connect(data_dir)) as db:
+        bound = None
+        if (
+            job is not None
+            and policy == _POLICY
+            and job["inputs"].get("topic") == "round"
+            and "source_ref" in job["inputs"]
+            and len(manifest["sample_refs"]) > 1
+        ):
+            from . import maintenance
+
+            bound = maintenance.round_review_origin(db, job["inputs"]["source_ref"])
+            if bound is None or len(manifest["sample_refs"]) != 2:
+                raise ValueError("published research round does not match its trigger")
         for name in manifest["sample_refs"]:
             if name == "input":
                 continue
@@ -1149,7 +1233,11 @@ def _verify_round_origins(data_dir, work, manifest):
             if not row:
                 raise ValueError("published research round origin is missing")
             body = json.loads(row["body"])
-            projected = _safe_round(body)
+            if bound is not None and (
+                bound["round_key"] != row["round_key"] or bound["edition"] != row["edition"]
+            ):
+                raise ValueError("published research round does not match its trigger")
+            projected = _safe_round(body, policy)
             if (
                 store.digest(body) != row["sha256"]
                 or projected is None
@@ -1189,8 +1277,8 @@ def verify(data_dir, key, *, history=None, season=None, rnd=1):
         ):
             raise ValueError("research sample changed after the job finished")
     round_origins = (
-        _verify_round_origins(data_dir, work, manifest)
-        if manifest.get("disclosure_policy") == _POLICY
+        _verify_round_origins(data_dir, work, manifest, job=job)
+        if manifest.get("disclosure_policy") in _VERIFIABLE_POLICIES
         else {}
     )
     proposal = read_proposal(work, manifest)
@@ -1221,7 +1309,7 @@ def verify(data_dir, key, *, history=None, season=None, rnd=1):
         ):
             return published
     if (
-        manifest.get("disclosure_policy") != _POLICY
+        manifest.get("disclosure_policy") not in _VERIFIABLE_POLICIES
         or (result.get("research_isolation") or {}).get("os_probe") != "passed"
     ):
         raise ValueError(

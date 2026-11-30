@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import shutil
+import sqlite3
 import subprocess
 import time
 import uuid
@@ -13,7 +15,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import closing
 from pathlib import Path
 
-from . import dbscope
+from . import dbscope, market_watch_failures
 from . import research_workspace, store
 from .jobs_research import (
     active_candidate,
@@ -82,9 +84,30 @@ def canonical(value):
 
 def _open(data_dir):
     conn = store.connect(Path(data_dir))
-    conn.execute("PRAGMA busy_timeout=10000")
-    dbscope.prepare(conn, "jobs", SCHEMA)
+    try:
+        dbscope.prepare(conn, "jobs", SCHEMA)
+    except BaseException:
+        conn.close()
+        raise
     return conn
+
+
+def _wait_for_database(operation, *args, **kwargs):
+    """Retry a coordinator operation without executing the model a second time."""
+    deadline = time.monotonic() + 120
+    delay = 0.25
+    while True:
+        try:
+            return operation(*args, **kwargs)
+        except sqlite3.OperationalError as exc:
+            if not market_watch_failures.recoverable(exc) or time.monotonic() >= deadline:
+                raise
+            if delay == 0.25:
+                logging.getLogger(__name__).warning(
+                    "Research queue waiting for SQLite during %s", operation.__name__
+                )
+            time.sleep(delay)
+            delay = min(2.0, delay * 2)
 
 
 def _key(value):
@@ -214,7 +237,9 @@ def claim_job(data_dir, *, worker, lease_seconds=120, allow_codex=False):
                 SELECT 1 FROM research_dependencies d JOIN research_jobs p ON p.job_key=d.prerequisite
                 WHERE d.job_key=j.job_key AND p.state!='done'
               )
-            ORDER BY j.created,j.job_key LIMIT 1
+            ORDER BY CASE WHEN j.kind='codex' AND j.job_key GLOB 'research-round-v2-research-round-*'
+                          AND json_extract(j.inputs,'$.round_review_version')=2 THEN 0 ELSE 1 END,
+                     j.created,j.job_key LIMIT 1
             """,
             (now, int(allow_codex)),
         ).fetchone()
@@ -242,6 +267,8 @@ def renew_lease(data_dir, job, seconds):
     if seconds <= 0:
         raise ValueError("Lease duration must be positive")
     with closing(_open(data_dir)) as db, db:
+        # Check the lease clock after acquiring the writer slot.
+        db.execute("BEGIN IMMEDIATE")
         now = time.time()
         return bool(
             db.execute(
@@ -493,7 +520,8 @@ def run_workers(
     with ThreadPoolExecutor(max_workers=workers) as pool:
         while True:
             while len(active) < workers:
-                job = claim_job(
+                job = _wait_for_database(
+                    claim_job,
                     data_dir,
                     worker=worker_name,
                     lease_seconds=lease_seconds,
@@ -522,14 +550,14 @@ def run_workers(
                 return_when=FIRST_COMPLETED,
             )
             for future in waiting:
-                renew_lease(data_dir, active[future], lease_seconds)
+                _wait_for_database(renew_lease, data_dir, active[future], lease_seconds)
             for future in ready:
                 job = active.pop(future)
                 try:
                     result, error = future.result(), None
                 except Exception as exc:
                     result, error = None, f"{type(exc).__name__}: {exc}"[:1000]
-                accepted = finish_job(data_dir, job, result=result, error=error)
+                accepted = _wait_for_database(finish_job, data_dir, job, result=result, error=error)
                 completed.append(
                     {
                         "key": job["key"],
@@ -541,7 +569,7 @@ def run_workers(
                         "error": error,
                     }
                 )
-    status = jobs_status(data_dir)
+    status = _wait_for_database(jobs_status, data_dir)
     proposals = []
     if allow_codex:
         for job in status["jobs"]:
@@ -550,7 +578,8 @@ def run_workers(
             ):
                 continue
             try:
-                checked = research_workspace.verify(
+                checked = _wait_for_database(
+                    research_workspace.verify,
                     data_dir,
                     job["key"],
                     history=history,
@@ -566,7 +595,7 @@ def run_workers(
                         "reason": str(exc),
                     }
                 )
-    store.save_report(Path(data_dir), "jobs", "latest", status)
+    _wait_for_database(store.save_report, Path(data_dir), "jobs", "latest", status)
     return {
         "attempts": completed,
         "proposals": proposals,

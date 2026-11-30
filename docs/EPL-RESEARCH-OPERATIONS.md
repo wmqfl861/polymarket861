@@ -1,0 +1,119 @@
+# 启动项目与英超 Codex 研究队列
+
+本机把“启动项目”作为五大联赛、NBA 和英超研究队列的共同启动入口。足球服务由 `ubuntu` 运行，NBA 独立使用 `pm861-nba`。此次部署继续暂停新增联赛建模。
+
+## 查在役服务并启动队列
+
+在已部署 Ubuntu 主机上执行。先查单元当前的程序、服务账号和下次触发时刻。NBA 盘口使用系统级定时器，赛程、预测、球员来源和看门狗使用 NBA 账号的用户级定时器。
+
+```bash
+systemctl show -p Id -p User -p ExecStart -p ActiveState \
+  polymarket861-season.service polymarket861-five-forecast.service \
+  polymarket861-five-watch.service polymarket861-nba-markets.service \
+  pm861-epl-research.service
+systemctl list-timers --all 'polymarket861-*' 'pm861-epl-*' \
+  pm861-recommendation-feed.timer pm861-paper-10000.timer
+nba_runtime=$(loginctl show-user pm861-nba -p RuntimePath --value)
+sudo -Hu pm861-nba env XDG_RUNTIME_DIR="$nba_runtime" \
+  systemctl --user list-timers --all 'polymarket861-nba-*'
+```
+
+常驻的英超、四国预测和盘口服务可用同名 `systemctl start` 恢复。对由定时器驱动的组件，恢复其已有单元，再看最近一次退出结果。NBA 的赛前伤停采集按各源窗口调度，检查状态时直接读取其本地回执。[足球常规采集与评分](five-leagues-0.5/LIVE-AUTOMATION.md) · [NBA 部署与评分](nba-plan/OPERATIONS-0.6.0a2.md)
+
+启用已安装的系统级研究定时器，立即请求第一轮。以后每小时的 00、15、30、45 分触发同一个一次性服务，正在运行的一批继续执行。服务以两个 worker 并行领取不同任务。关闭对话后，systemd 继续执行。[服务、定时器及启动前检查](../deploy/examples/epl-research-system/)
+
+```bash
+sudo systemctl enable --now pm861-epl-research.timer
+sudo systemctl start --no-block pm861-epl-research.service
+systemctl is-enabled pm861-epl-research.timer
+TZ=Asia/Shanghai systemctl list-timers --all pm861-epl-research.timer
+TZ=Asia/Shanghai systemd-analyze calendar '*-*-* *:00/15:00'
+systemctl show -p ActiveState -p SubState -p Result -p ExecMainStatus pm861-epl-research.service
+journalctl -u pm861-epl-research.service -n 25 --no-pager
+```
+
+长批次执行期间，系统可能把定时器显示为 `active (running)`，`NEXT` 栏显示 `-`。`systemd-analyze calendar` 给出下一个日历时刻，此时应报告现有 worker 的进展。当前批次结束后，同一服务才会再次启动。
+
+## 生产输入及验收
+
+英超调度器和研究服务共用同一生产目录。研究服务先执行 `maintenance tick` 登记新任务，再实测 Codex 的文件与网络隔离。通过后运行 `jobs run --workers 2 --allow-codex --use-codex-config`。启动前检查失败时，本轮在领取任务前退出，journal 保留原因。以下路径来自本机部署，升级时对照生效单元和 `pm861 jobs run --help` 检查。Codex 使用服务账号已有的模型端点。
+
+| 输入 | 本机取值 |
+| --- | --- |
+| 英超程序 | `/mnt/d/polymarket861/.local-deploy/epl-research/build-epl-rounds-20261130/venv/bin/pm861`，沿用英超足球版本 `83259fe`，同时为现有采集器和研究服务提供相同的维护队列实现 |
+| 研究服务程序入口 | `/mnt/d/polymarket861/.local-deploy/epl-research/runtime/bin/pm861` |
+| 研究服务 Codex CLI | `/usr/local/lib/pm861-codex/0.172.0/bin/codex`，服务以 `ubuntu` 身份非交互运行 |
+| `--data-dir` | `/mnt/d/polymarket861/.pm861` |
+| `--project` | `/mnt/d/polymarket861/.local-deploy/epl-research/reference`，其中所有可提交给 Codex 的模型源码与安装包逐个字节核对，研究与队列补丁由安装回执另行记录 |
+| `--history` | `/mnt/d/polymarket861/.local-deploy/five-automation/openfootball` |
+| 固定诊断样本 | `--sample-season 2025-26 --sample-round 1`，赛季文件为 `2025-26/en.1.json` |
+
+以 `ubuntu` 在数据盘运行下列命令。状态里也含日常预测任务，统计 Codex 队列时按 `kind` 过滤。同一任务的重试共用一项队列记录。
+
+```bash
+cd /mnt/d/polymarket861
+pm=.local-deploy/epl-research/runtime/bin/pm861
+history_dir=.local-deploy/five-automation/openfootball
+"$pm" --data-dir .pm861 jobs status | python3 -c '
+from collections import Counter
+import json, sys
+jobs = [j for j in json.load(sys.stdin)["jobs"] if j["kind"] == "codex"]
+print("counts", dict(Counter(j["state"] for j in jobs)))
+done = [j for j in jobs if j["state"] == "done" and (j["result"] or {}).get("proposal_digest")]
+if done:
+    latest = max(done, key=lambda j: j["result"]["proposal_at"])
+    print("latest", latest["key"], latest["result"]["proposal_at"], latest["output"])'
+"$pm" --data-dir .pm861 jobs proposals
+```
+
+有已完成任务时，`latest` 行依次给出任务键、模型产物时间、输出目录。打开目录里的 `result.json`、`proposal.json` 和 `codex.jsonl`，核对模型输出、隔离实测及提议摘要。长批次通常在 worker 排空可领任务后统一验证。要当场验收一项已完成提议，将 `latest` 行的任务键设为 `job_key`，执行下列命令。
+
+```bash
+"$pm" --data-dir .pm861 jobs verify "${job_key:?填写已完成任务键}" \
+  --history "$history_dir" --sample-season 2025-26 --sample-round 1
+```
+
+交接时报告北京时间、定时器的下次触发、待处理和运行中数量、最近一次真实任务的时间和提议结论。如果定时器已启用、队列为空且仍在等第一次研究，写“定时器已启用，等待首个研究任务”。已有历史结果时保留该次结果。若有积压且执行失败，检查本次 journal、`jobs status` 的 `attempts` 和对应输出目录，说明具体失败阶段。
+
+## 研究覆盖与模型决策
+
+| 触发条件 | 处理及验收 |
+| --- | --- |
+| 英超完整轮报 | T−60 分钟的技术或正式轮报须有 10 场全部结束。复盘胜平负、全场总进球大小、主队进球大小、客队进球大小，报告各项误差、漏发及当时可取得的人员证据。 |
+| 英超数据或来源异常 | 从来源、原始字段和修订批次定位受影响的比赛和轮次，列出需要重算的报告、坏样本与正常对照。上游变化时核对免费条件、字段映射、收件时间与独立备用来源。 |
+| 每周一次的免费来源检查 | 按当前证据缺口登记检查，核对上游更新、失效及替代来源的覆盖、字段、许可、时效和试采方法。 |
+| 英超模型候选 | 在预先选定的历史样本回放，与现用模型同场比较。符合条件的候选登记后并行封存赛前预测，按已登记协议积累连续 38 个官方轮次。负责人查看评估后具名批准，正式模型才切换。观察记录、代码补丁提议和模型候选的状态分别可查。[模型试验及签核](model-release-governance.md) |
+| 西甲、德甲、意甲、法甲 | 现有四国调度器负责赛前预览、T−24 与 T−60 封存、新闻和名单更新及可信比分到达后的评分。预测库为 `.local-deploy/five-automation/state`，盘口库为 `.local-deploy/five-league-state`。用 `big5-scheduler status` 按联赛查窗口、收件和比分版本。 |
+| NBA | 独立程序位于 `/mnt/d/polymarket861-nba/.local/share/polymarket861-nba/venv/bin/pm861`，对应 `state` 在同一 `polymarket861-nba` 目录下。赛程、盘口、伤停窗口、赛前封存和赛后评分沿用 NBA 定时器。以 NBA 账号在该库执行 `nba report --date YYYY-MM-DD` 查看美东比赛日的实收、评分和修订。 |
+
+本机 Codex 队列只消费英超生产库。四国和 NBA 的来源更新、预测与评分进度分别由各自的调度器和报告记录。
+
+## 2026-11-30 英超首个真实任务
+
+北京时间 09:31:09，任务 `research-incident-9daa31f16fb616d6a6aa7269f367c9a38acf85ecab74442dc46b73b6c6e1f136` 返回研究记录。Codex 用到的 8 份 2026–27 赛季 T−60 技术轮报共覆盖 80 个应评分场次，评分数为 0，各轮均分均为空。它建议逐场核对第 2 轮的 10 场比赛，分别统计赛前封存、合格常规时间比分及两项齐备仍未获评分的场数，再确定受影响的数据或评分步骤。现有汇总证据尚不足以判定根因。
+
+本次使用提交 `83259fe` 的参考源码，文件和网络隔离探针通过，`result.json` 记录 622 个输出 token。`jobs verify` 接受提议，结果为 `note`。该项可按上述任务键从生产库独立复核，本机验证回执为 `.local-deploy/epl-research/first-verify.json`。
+
+按任务建议在本机追查后，8 个引用版次的 SHA 均与 `round_report_editions` 一致。80 场都有终场比分，全部被原轮报标为 `missing_forecast`。其中 77 场的结果来源为 `verified-result-pairing`，3 场为 `openligadb`。单查第 2 轮，10 场均有已核配对比分，`forecast_seals` 中的 B1 技术 T−60 封存为 0。缺少对应赛前预测的场次，在前向评分中保留为缺测。
+
+09:33，首批处理期间发生 SQLite 写锁争用，研究服务退出。队列补丁恢复生产连接的忙等待，对领取、续租和发布等操作的临时锁冲突退避重试。已取得的模型输出可在原租约仍有效时继续发布，过期租约按既有流程回收。回归用真实 SQLite 写锁验证同一任务仅执行一次，以及过期后的续租会被拒绝。[队列实现](../src/polymarket861/jobs.py) · [并发回归](../tests/test_jobs.py)
+
+09:45 的定时器触发后，两个 worker 使用修复后的独立研究安装和 300 秒租约。上批退出时正在处理的两条轮报任务被重新领取，分别于 09:46:07 和 09:46:25 完成。本机 `.local-deploy/epl-research/queue-fix.txt` 记录了写锁复验、安装校验和恢复的任务，`build-epl-20261130/wheel.sha256` 可复核研究安装包。
+
+## 轮报分项、异常范围与固定样本
+
+研究程序按 `maintenance tick` 当时入队的摘要定位一份已发布的轮报，核对版次和正文哈希。新版提供胜平负、全场大小球、主队大小球、客队大小球的评分、Brier 损失和对数损失，并提供该轮封存缺失数。样本为零时相应数值为空。盲态期间隐藏轮报结果。已经由旧程序完成的轮报保留原件，各自追加一次新版复盘，完成后可分别验证两份产物。
+
+2026-11-30 09:56，北京时间，使用 9 个按 Git blob 校验的英超赛季，在私有临时库实跑 2025–26 赛季第 1 轮。B1 和 B0 都回放了 10 场、漏发 0 场，平均分分别为 78.3733 和 74.4672。这次回放使用历史资料延迟 24 小时的假设，原始设置及四项得分保存在本机 `.local-deploy/epl-research/replay-acceptance.json`。生产候选沿用同一预登记样本与正式前向验证流程。
+
+复核发现，两条比分异常报告各因反复刷新而生成了 252 个历史任务。新发布的异常报告按实质内容去重，单独更新巡检时间会复用既有任务。旧的研究记录保留。对于赛果延期和冲突，Codex 读取当前常规时间比分准入记录中的受影响轮次及原因计数，盲态期间仍隐藏轮次；部署人员可在生产库按比赛核查原件。11 月 30 日核对时，伯恩茅斯–布伦特福德的两源比分冲突影响第 4 轮，考文垂–水晶宫的独立终场回执发生变动影响第 11 轮，利兹联–考文垂的来源比赛 ID 有歧义影响第 12 轮。核验受影响的比赛后，由既有赛果准入和轮报重算队列发布修订。[比分准入](../src/polymarket861/result_admission.py) · [研究取数](../src/polymarket861/research_workspace.py)
+
+当前研究安装保存在 `.local-deploy/epl-research/build-epl-rounds-20261130`。`identity.json` 记录足球基线、引用源码数、补丁模块哈希和安装包哈希。固定运行环境通过原有 `polymarket861-season.service` 接收采集消息；英超研究定时器另起两个 worker 消费同一队列。[英超采集器的 systemd 配置](../deploy/paper-automation/systemd/system/polymarket861-season.service.d/96-epl-research-producer.conf)
+
+10:12:53，新版首个真实复盘完成。本机 10 个历史轮报触发均能定位唯一原版，第 8 和第 10 轮使用第 2 版。首项只取得 2026–27 第 1 轮 T−60 技术轮报第 1 版，报告 10 场均缺赛前预测，四项得分、Brier 损失和对数损失均为空。`jobs verify` 接受了这份 `note`，本机回执为 `.local-deploy/epl-research/round-v2-first-verified.json`。[研究材料与来源核验](../src/polymarket861/research_workspace.py) · [旧任务补做](../src/polymarket861/maintenance.py)
+
+10 份新版复盘均已执行，逐项 `jobs verify` 得到 8 份研究记录和 2 份与现用配方相同的模型提议。每条回执均指向单独的一轮及其版次，清单在 `.local-deploy/epl-research/round-v2-verification.json`。10:16:57 的另一项 Codex 异常复盘锁定了第 4、11、12 轮并建议按原件逐场确认。10:17:30 的 `jobs status` 显示已完成 122 项、待处理 422 项、运行中 2 项。采集器在旧进程结束后于 10:16:56 接手，新进程在 10:18:07 与 10:19:15 连续通过看门狗心跳检查。
+
+## 2026-11-30 四国盘口采集修复
+
+Gamma 的 CDN 重复返回已过时的赛事分页，盘口看门狗据实连续报 `catalog_state=stale`。修复后的采集器在一次目录遍历中共享一个按 30 秒更新的查询参数，并继续用响应的日期和缓存年龄核验每页。北京时间 09:26，现有 `polymarket861-five-watch.service` 切换到 `0.5.0a4-five-catalog-20261130.1`。09:28:50 的看门狗回执显示德、法、西、意四国目录均完整且新鲜，各国最近一次成功距检查约 76 至 123 秒。`journalctl -u polymarket861-five-watchdog.service` 可复核逐国的 `last_success_at` 和后续结果。[采集器](../src/polymarket861/big5_market.py) · [分页回归](../tests/test_big5_catalog_recovery.py)

@@ -330,6 +330,32 @@ class TestCatalogRecovery(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.book_calls(), [])
 
+    def test_catalog_revalidates_cached_pages_on_the_next_walk(self):
+        cache = {}
+        requests = []
+
+        def cached_gamma(url, params=None, **kwargs):
+            if not url.endswith("/events"):
+                return fixture.gamma(url, params, **kwargs)
+            key = urlencode(params)
+            requests.append((params["offset"], params.get("_pm861_asof")))
+            if key not in cache:
+                cache[key] = fixture.gamma(url, params, **kwargs)
+            cached = cache[key]
+            return replace(cached, requested_at=self.now(), received_at=self.now())
+
+        with patch.object(provider, "get", side_effect=cached_gamma):
+            first = big5.catalog(self.data, ["sea"], fixture.START, fixture.END, page_size=1)
+            self.offset += 300
+            second = big5.catalog(self.data, ["sea"], fixture.START, fixture.END, page_size=1)
+        for walk in (first, second):
+            self.assertTrue(walk["leagues"]["sea"]["page_walk_complete"])
+        self.assertEqual([offset for offset, _ in requests], [0, 1, 2, 0, 1, 2])
+        first_keys = {key for _, key in requests[:3]}
+        second_keys = {key for _, key in requests[3:]}
+        self.assertEqual((len(first_keys), len(second_keys)), (1, 1))
+        self.assertNotEqual(first_keys, second_keys)
+
     def test_stale_middle_page_keeps_previous_country_success_and_unaffected_peer(self):
         tags = {tag: sport for sport, (_, tag) in big5.MARKETS.items()}
 

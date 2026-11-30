@@ -74,11 +74,13 @@ def _signal(kind, report):
             )
         }
     if kind == "incident":
-        return (
-            report
-            if report.get("status") in ("open", "quarantined", "investigating")
-            else None
-        )
+        if report.get("status") not in ("open", "quarantined", "investigating"):
+            return None
+        # The admission loop republishes the same items with a new inspection
+        # time. Keep changes to the evidence itself in the immutable job key.
+        if isinstance(report.get("items"), list):
+            return {key: value for key, value in report.items() if key != "at"}
+        return report
     issues = {
         field: info
         for field, info in (report.get("health") or {}).items()
@@ -94,6 +96,79 @@ def _signal(kind, report):
             "conflicts": conflicts,
         }
     return None
+
+
+def round_review_origin(db, source_ref):
+    """Find the immutable published edition that produced a maintenance round signal."""
+    if not isinstance(source_ref, str):
+        return None
+    tables = db.execute(
+        "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN "
+        "('research_maintenance_subjects','research_disclosure_refs','round_report_editions')"
+    ).fetchone()[0]
+    if tables != 3:
+        return None
+    rows = db.execute(
+        "SELECT e.*, d.digest AS trigger_digest FROM research_maintenance_subjects m "
+        "JOIN research_disclosure_refs d ON d.ref=m.ref AND d.kind='maintenance-round' "
+        "JOIN round_report_editions e ON e.round_key=m.subject AND e.origin='published' "
+        "WHERE m.topic='round' AND m.ref=? AND json_valid(e.body) ORDER BY e.edition",
+        (source_ref,),
+    )
+    match = None
+    for row in rows:
+        body = json.loads(row["body"])
+        if not isinstance(body, dict) or store.digest(body) != row["sha256"]:
+            continue
+        signal = _signal("round", body)
+        if (
+            signal is None
+            or store.digest([row["round_key"], signal]) != row["trigger_digest"]
+        ):
+            continue
+        if match is not None:
+            return None
+        match = row
+    return match
+
+
+def _requeue_legacy_rounds(data_dir, db):
+    if not db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='research_jobs'"
+    ).fetchone():
+        return []
+    # A collector running the old release can finish another v1 job at any time.
+    # Leave original attempts, proposals and the report cursor intact.
+    rows = db.execute(
+        """SELECT j.job_key, j.inputs FROM research_jobs j
+           WHERE j.kind='codex' AND j.state='done' AND json_extract(j.inputs,'$.topic')='round'
+           AND json_extract(j.result,'$.research_isolation.policy')='published-aggregate-research-v1'
+           AND json_extract(j.result,'$.research_isolation.os_probe')='passed'
+           AND json_type(j.result,'$.proposal_digest')='text'
+           AND NOT EXISTS (SELECT 1 FROM research_jobs follow
+                           WHERE follow.job_key='research-round-v2-' || j.job_key)"""
+    ).fetchall()
+    created = []
+    for row in rows:
+        inputs = json.loads(row["inputs"])
+        if set(inputs) != {"topic", "source_ref"}:
+            continue
+        if row["job_key"] != "research-round-" + store.digest(inputs):
+            continue
+        if round_review_origin(db, inputs["source_ref"]) is None:
+            continue
+        previous = row["job_key"]
+        follow = jobs.enqueue_job(
+            data_dir,
+            "research-round-v2-" + previous,
+            task=_TASKS["round"],
+            kind="codex",
+            inputs={**inputs, "round_review_version": 2, "previous_job": previous},
+            dependencies=(previous,),
+        )
+        if follow["created"]:
+            created.append(follow["key"])
+    return created
 
 
 def tick(data_dir):
@@ -155,6 +230,7 @@ def tick(data_dir):
                     "ON CONFLICT(kind,key) DO UPDATE SET observed=max(observed,excluded.observed)",
                     (row["kind"], row["key"], row["updated_at"]),
                 )
+        created.extend(_requeue_legacy_rounds(data_dir, db))
     return {"new_jobs": created, "reviewed_reports": len(rows), "discovery_week": week}
 
 
