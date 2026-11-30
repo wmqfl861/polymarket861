@@ -1,0 +1,10 @@
+[Unit]
+Description=Eleven-league football collect
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=pm861-football11@collect.service
+
+[Install]
+WantedBy=timers.target

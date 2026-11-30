@@ -28,6 +28,8 @@ def _owner(root: Path) -> str | None:
     except FileNotFoundError:
         # A competing legacy football initializer won the database pathname.
         return None
+    if domain == b"football11\n":
+        return "football11"
     if domain == b"nba\n":
         return "nba"
     if domain == b"football\n":
@@ -51,14 +53,20 @@ def check_football_root(path: Path | str) -> None:
         paths.append(target.parent)
     for path_root in paths:
         for parent in (path_root, *path_root.parents):
-            if _owner(parent) == "nba" or (parent / DATABASE).is_file():
+            owner = _owner(parent)
+            if owner == "football11":
+                raise ValueError(f"football cannot use football11 data directory {parent}")
+            if owner == "nba" or (parent / DATABASE).is_file():
                 raise ValueError(f"football cannot use NBA data directory {parent}")
     # A copied or hard-linked NBA database may have lost both its marker and
     # its original name. Inspect the SQLite header before opening it for write.
     if runtime.is_file():
         with runtime.open("rb") as file:
             file.seek(68)  # SQLite file header application_id, big endian
-            if file.read(4) == APPLICATION_ID.to_bytes(4, "big"):
+            application = file.read(4)
+            if application == b"F111":
+                raise ValueError("football cannot open a football11 database")
+            if application == APPLICATION_ID.to_bytes(4, "big"):
                 raise ValueError("football cannot open an NBA database")
 
 
@@ -73,7 +81,10 @@ def check_nba_root(path: Path | str) -> None:
     """Only an empty root or an existing NBA root may receive NBA state."""
     root = _root(path)
     for parent in (root, *root.parents):
-        if _owner(parent) == "football":
+        owner = _owner(parent)
+        if owner == "football11":
+            raise ValueError(f"NBA cannot use football11 data directory {parent}")
+        if owner == "football":
             raise ValueError(f"NBA cannot use football data directory {parent}")
         if parent.name == _FOOTBALL_DATABASE and _owner(parent.parent) == "nba":
             raise ValueError(f"NBA cannot write inside reserved football database path {parent}")

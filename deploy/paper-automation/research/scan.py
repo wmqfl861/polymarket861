@@ -110,9 +110,10 @@ def main():
     parser.add_argument("--football-feed", type=Path, help="published football feed.json")
     parser.add_argument("--football-account", type=Path, help="matching paper account-status.json")
     parser.add_argument("--nba-feed", type=Path, help="JSON file from export_nba.py")
+    parser.add_argument("--football11-data-dir", type=Path, help="include read-only eleven-league observations")
     args = parser.parse_args()
-    if bool(args.football_feed) != bool(args.football_account) or not (args.football_feed or args.nba_feed):
-        parser.error("supply --football-feed with --football-account, or --nba-feed, or both sports")
+    if bool(args.football_feed) != bool(args.football_account) or not (args.football_feed or args.nba_feed or args.football11_data_dir):
+        parser.error("supply --football-feed with --football-account, or --nba-feed, or --football11-data-dir")
     ordered = ranked(inputs(args, datetime.now(UTC)))
     checked = datetime.now(UTC)
     # A new fill, schedule or seal can arrive while sampling the two order books.
@@ -123,8 +124,11 @@ def main():
         if (updated and all(updated[k] == r[k] for k in ("seal", "kickoff", "condition", "rule", "fair"))
                 and updated["cap"] >= r["price"]):
             valid.append(dict(r, until=min(rules.instant(r["until"]), rules.instant(updated["until"]))))
-    print(json.dumps({"checked_at": checked.isoformat(), "research_picks": shortlist(valid, checked)},
-                     default=str, ensure_ascii=False, allow_nan=False))
+    output = {"checked_at": checked.isoformat(), "research_picks": shortlist(valid, checked)}
+    if args.football11_data_dir:
+        from polymarket861.football11 import status
+        output["football11_observations"] = status(args.football11_data_dir)
+    print(json.dumps(output, default=str, ensure_ascii=False, allow_nan=False))
 
 
 if __name__ == "__main__":

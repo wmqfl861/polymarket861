@@ -1,0 +1,19 @@
+[Unit]
+Description=Eleven-league football research (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+User=pm861-football11
+StateDirectory=pm861-football11
+StateDirectoryMode=0700
+UMask=0077
+EnvironmentFile=-/etc/polymarket861/football11.env
+ExecStart=/opt/pm861-football11/bin/pm861 --data-dir /var/lib/pm861-football11 football11 %i
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+TimeoutStartSec=8min

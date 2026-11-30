@@ -18,6 +18,7 @@ def main(argv=None):
         evidence,
         five_league_budget,
         football,
+        football11,
         jobs,
         league_catalog,
         ledger,
@@ -49,6 +50,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     for module in (
         nba,
+        football11,
         datasets,
         league_catalog,
         big5_scheduler,
@@ -77,7 +79,11 @@ def main(argv=None):
     try:
         from .nba import storage
 
-        if args.command == "nba":
+        if args.command == "football11":
+            if args.data_dir is None:
+                args.data_dir = Path(os.environ.get("PM861_FOOTBALL11_DATA_DIR", Path.home() / ".polymarket861-football11"))
+            football11.check_root(args.data_dir)
+        elif args.command == "nba":
             if args.data_dir is None:
                 args.data_dir = Path(os.environ.get("PM861_NBA_DATA_DIR", Path.home() / ".polymarket861-nba"))
             storage.check_nba_root(args.data_dir)

@@ -1,0 +1,56 @@
+name: Eleven-league live observation check
+on:
+  workflow_dispatch:
+  push:
+    branches: [development/football11-phase1]
+    paths:
+      - 'src/polymarket861/football11/**'
+      - '.github/workflows/football11-observation.yml'
+permissions:
+  contents: read
+jobs:
+  observe:
+    if: github.repository == 'wmqfl861/polymarket861' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/football11-phase1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - run: python -m pip install -c constraints/research.txt .
+      - name: Observe BSD schedules and due lineups
+        env:
+          BZZOIRO_API_TOKEN: ${{ secrets.BZZOIRO_API_TOKEN }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/football11-summary"
+          pm861 --data-dir "$RUNNER_TEMP/football11-private" football11 collect > "$RUNNER_TEMP/football11-summary/schedules.json"
+          pm861 --data-dir "$RUNNER_TEMP/football11-private" football11 lineups > "$RUNNER_TEMP/football11-summary/lineups.json"
+      - name: Observe public markets and report coverage
+        run: |
+          umask 077
+          pm861 --data-dir "$RUNNER_TEMP/football11-private" football11 scan > "$RUNNER_TEMP/football11-summary/markets.json"
+          pm861 --data-dir "$RUNNER_TEMP/football11-private" football11 status > "$RUNNER_TEMP/football11-summary/status.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "football11-summary"
+          rows = json.loads((root / "status.json").read_text())["leagues"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as report:
+              print("| League | Schedule | Provider events | Listed games | Book sample |", file=report)
+              print("|---|---|---:|---:|---|", file=report)
+              for row in rows:
+                  s, m = row["schedule"], row["market_scan"]
+                  print(f"| {row['league']} | {s['state']} | {s.get('events',0)} | {m.get('platform_fixtures',0)} | {m.get('book_states',{})} |", file=report)
+          if len(rows) != 11 or any(r["schedule"]["state"] != "ok" or r["market_scan"]["state"] != "ok" for r in rows):
+              raise SystemExit("Incomplete live source coverage, see the per-league summary.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: football11-public-counts
+          path: ${{ runner.temp }}/football11-summary/*.json
+          retention-days: 14

@@ -1,0 +1,126 @@
+"""Bounded GET requests. Credentials are confined to the BSD origin."""
+
+import json
+import ssl
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
+from urllib.parse import urlencode, urlsplit
+from urllib.request import getproxies, proxy_bypass
+
+import httpx
+
+from ..store import iso, instant
+from . import storage
+
+ORIGINS = {
+    "bsd": "https://sports.bzzoiro.com",
+    "gamma": "https://gamma-api.polymarket.com",
+    "clob": "https://clob.polymarket.com",
+}
+MAX_BYTES = 32 * 1024 * 1024
+
+
+def client():
+    proxies = getproxies()
+    verify = ssl.create_default_context()
+    mounts = {}
+    for origin in ORIGINS.values():
+        host = urlsplit(origin).hostname
+        proxy = (
+            None if proxy_bypass(host) else proxies.get("https") or proxies.get("all")
+        )
+        mounts[origin] = httpx.HTTPTransport(
+            verify=verify, proxy=proxy, trust_env=False
+        )
+    return httpx.Client(
+        timeout=httpx.Timeout(12.0, connect=6.0),
+        mounts=mounts,
+        trust_env=False,
+        verify=verify,
+        follow_redirects=False,
+    )
+
+
+@dataclass
+class Sample:
+    id: int
+    state: str
+    at: str
+    data: object = None
+    date: str | None = None
+
+
+class Reader:
+    def __init__(self, db, client, key=None, clock=None):
+        self.db, self.client, self.key = db, client, key
+        self.clock = clock or (lambda: datetime.now(UTC))
+
+    def get(self, source, subject, path, params=None):
+        if not path.startswith("/") or path.startswith("//") or "?" in path:
+            raise ValueError("expected a fixed API path")
+        url = ORIGINS[source] + path
+        if params:
+            url += "?" + urlencode(params)
+        start = iso(self.clock())
+        headers = {
+            "Accept": "application/json",
+            "User-Agent": "polymarket861-football11/1",
+            "Cache-Control": "no-cache",
+        }
+        state, status, date, body, parsed = "ok", None, None, None, None
+        if source == "bsd":
+            state = (
+                (storage.budget(self.db, start) or "ok")
+                if self.key
+                else "missing_credentials"
+            )
+            if self.key:
+                headers["Authorization"] = "Token " + self.key
+        if state == "ok":
+            try:
+                with self.client.stream(
+                    "GET", url, headers=headers, follow_redirects=False
+                ) as response:
+                    status, date = response.status_code, response.headers.get("date")
+                    if status == 429:
+                        state = "rate_limited"
+                        if source == "bsd":
+                            value = response.headers.get("retry-after", "60")
+                            try:
+                                delay = (
+                                    int(value)
+                                    if value.isdigit()
+                                    else (
+                                        parsedate_to_datetime(value) - instant(start)
+                                    ).total_seconds()
+                                )
+                            except (ValueError, OverflowError, TypeError):
+                                delay = 60
+                            storage.pause(self.db, start, delay)
+                    elif status != 200:
+                        state = {
+                            401: "unauthorized",
+                            403: "forbidden",
+                            404: "not_found",
+                        }.get(status, "http_error")
+                    else:
+                        buf = bytearray()
+                        for chunk in response.iter_bytes():
+                            if len(buf) + len(chunk) > MAX_BYTES:
+                                state = "response_too_large"
+                                break
+                            buf.extend(chunk)
+                        if state == "ok":
+                            body = bytes(buf)
+                            try:
+                                parsed = json.loads(body)
+                            except (ValueError, UnicodeError):
+                                state = "invalid_json"
+            except (httpx.HTTPError, OSError):
+                state = "network_error"
+        end = iso(self.clock())
+        rid = storage.receipt(
+            self.db, source, subject, url, start, end, status, state, date, body
+        )
+        return Sample(rid, state, end, parsed, date)
