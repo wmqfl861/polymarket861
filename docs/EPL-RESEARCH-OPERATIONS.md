@@ -117,3 +117,41 @@ if done:
 ## 2026-11-30 四国盘口采集修复
 
 Gamma 的 CDN 重复返回已过时的赛事分页，盘口看门狗据实连续报 `catalog_state=stale`。修复后的采集器在一次目录遍历中共享一个按 30 秒更新的查询参数，并继续用响应的日期和缓存年龄核验每页。北京时间 09:26，现有 `polymarket861-five-watch.service` 切换到 `0.5.0a4-five-catalog-20261130.1`。09:28:50 的看门狗回执显示德、法、西、意四国目录均完整且新鲜，各国最近一次成功距检查约 76 至 123 秒。`journalctl -u polymarket861-five-watchdog.service` 可复核逐国的 `last_success_at` 和后续结果。[采集器](../src/polymarket861/big5_market.py) · [分页回归](../tests/test_big5_catalog_recovery.py)
+
+## 英超心跳、采集回执和赛程候选
+
+2026-11-30 北京时间 11:13 至 11:23，原有 `polymarket861-watchdog.timer` 连续 11 次读到健康心跳。旧实现每次巡检都申请 SQLite 写锁，最近一次超时发生在 11:12:40。新实现先读协调器心跳，发现超过 90 秒再取得写锁并复读，仍过期时才登记告警。看门狗使用 `.local-deploy/epl-research/build-epl-watchdog-20261130/venv`。如需回退，将系统里的 `96-epl-heartbeat.conf` 移出该服务的 drop-in 目录，执行 `sudo systemctl daemon-reload`，用 `systemctl show -p ExecStart polymarket861-watchdog.service` 确认回到上一个安装，再由原定时器校验。[看门狗配置](../deploy/paper-automation/systemd/system/polymarket861-watchdog.service.d/96-epl-heartbeat.conf) · [写锁与心跳恢复回归](../tests/test_season_operations.py)
+
+心跳记录的是协调器的进展。验收目录、比分及球队新闻时要读每项的最新完成回执。11:27 时三项均由同一协调器续租。目录和比分上一次完成尝试分别在 08:39 与 09:43，均在归档核验期间遇到赛程输入变更。新闻上一次完成尝试在 08:38，遇到数据库写锁。11:27 的线程采样显示三项都在检查 Gamma 赛程原件。11:31:03 仍有新入库的交易所事件回执。现役协调器采用 systemd CPU 相对权重 200，为采集与后台研究争用 CPU 时分配额外时间。可用 `systemctl show polymarket861-season.service -p MainPID -p CPUWeight` 查生效值。[采集器资源配置](../deploy/paper-automation/systemd/system/polymarket861-season.service.d/97-live-collector-cpu.conf)
+
+下列命令只读生产库，`updated` 和 `until` 为 UTC。比较两次输出，以新的 `updated`、`health` 和 `error` 验收业务恢复。
+
+```bash
+python3 - <<'PY'
+from contextlib import closing
+from pathlib import Path
+import sqlite3
+
+dbfile = Path("/mnt/d/polymarket861/.pm861/runtime.sqlite3")
+with closing(sqlite3.connect(dbfile.as_uri() + "?mode=ro", uri=True)) as db:
+    for row in db.execute("""
+        SELECT service, updated, json_extract(result, '$.health'),
+               json_extract(result, '$.error'), until
+        FROM season_services ORDER BY service
+    """):
+        print(*row, sep=" | ")
+PY
+```
+
+同一批历史原件被目录、比分和新闻重复解析。现场四天有 832 份目录回执、830 个不同的内容摘要，原来的缓存只保留 512 页。候选补丁保留已解析的赛事清单与身份核验结果，每次重用仍校验文件、来源回执、索引及截止时间。在同一份 25 分钟样本中，重复检查耗时从 5.02 秒降到 0.59 秒，34 份原件、26 组球队及 60 条来源诊断均一致。25 项赛程测试覆盖原件篡改、来源回执撤回、同一时刻多个版本及历史截止点。[候选补丁和回归测试](../deploy/examples/epl-research-system/candidates/gamma-schedule-cache.patch)
+
+候选修改了正式配方涵盖的赛程准入代码。已使用 CPython 3.12 在 2021–22 至 2025–26 的 190 轮、1,900 场上与现役 `B1@18a8cf6c…` 逐场对照。候选 `B1@2fbf9356…` 的训练输入和预测各有 0 场变化，两版综合评分均为 75.447813。该历史样本按赛果延迟 24 小时回放，缺少逐场新闻及首发原件。11:29 已从英超生产库按摘要读回比较，和隔离回放一致，负责人决定字段为 `null`。候选仅以补丁交付，在独立检出中可执行 `git apply --check deploy/examples/epl-research-system/candidates/gamma-schedule-cache.patch` 验证可应用性。生产运行的配方和正式签署由项目版本登记表记录。[版本对照与签核流程](model-release-governance.md)
+
+```bash
+cd /mnt/d/polymarket861
+research_dir=.local-deploy/epl-research
+report_sha=f97c6ec0ca7f10b1aa2e5d6ef89c93bb0e7ed58af68077346820e299c78f0f06
+"$research_dir/runtime/bin/pm861" --data-dir .pm861 forecast release-report "$report_sha"
+```
+
+本机保存的候选安装在 `.local-deploy/epl-research/candidate-review/installed`，安装清单为同目录上一级的 `package.json`。具名批准时应使用与比较报告相符的候选安装核对实施指纹，批准后才切换现有采集器。已签署版本的回退需按同一流程反向比较并签署。比较回执可在本机 `.local-deploy/epl-research/candidate-review/production-verified.json` 复核。

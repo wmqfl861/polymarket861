@@ -126,20 +126,27 @@ def deliver(root, argv, *, key=None):
     return {"key": row["key"], "attempt": attempt, "error": error}
 
 
+def _read_heartbeat(db):
+    row = db.execute(
+        "SELECT updated FROM season_services WHERE service='heartbeat'"
+    ).fetchone()
+    last = row[0] if row else None
+    stamp = store.now_utc()
+    stale = not last or store.instant(stamp) - store.instant(last) > timedelta(seconds=90)
+    return stamp, last, stale
+
+
 def heartbeat(root, *, alert_command=None):
     from .season import _db
 
     argv = command_args(alert_command)
-    now = store.instant(store.now_utc())
-    stamp = store.iso(now)
     key = None
     with closing(_db(root)) as db, db:
-        db.execute("BEGIN IMMEDIATE")
-        row = db.execute(
-            "SELECT updated FROM season_services WHERE service='heartbeat'"
-        ).fetchone()
-        last = row[0] if row else None
-        stale = not last or (now - store.instant(last)).total_seconds() > 90
+        stamp, last, stale = _read_heartbeat(db)
+        if stale:
+            # The coordinator may publish while we wait for the alert writer.
+            db.execute("BEGIN IMMEDIATE")
+            stamp, last, stale = _read_heartbeat(db)
         if stale:
             reason = (
                 "no coordinator heartbeat"

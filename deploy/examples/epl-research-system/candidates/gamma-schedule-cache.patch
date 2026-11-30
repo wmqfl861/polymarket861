@@ -1,0 +1,264 @@
+diff --git a/src/polymarket861/schedule_consensus.py b/src/polymarket861/schedule_consensus.py
+index 4e789607a9d9ff5601380c8b19f3daf84bf0490a..1b577e0776519a2e0ed54e841fd1d54233616b62 100644
+--- a/src/polymarket861/schedule_consensus.py
++++ b/src/polymarket861/schedule_consensus.py
+@@ -8,6 +8,7 @@ import time
+ from collections import Counter, OrderedDict, defaultdict
+ from contextlib import ExitStack, closing, contextmanager, nullcontext
+ from contextvars import ContextVar
++from copy import deepcopy
+ from dataclasses import dataclass
+ from datetime import timedelta
+ from functools import partial
+@@ -34,8 +35,9 @@ REFRESH = timedelta(hours=6)
+ DECISION_LEAD = timedelta(hours=1)
+ _dispatch_checks = ContextVar("fixed_b1_schedule_checks", default=None)
+ _check_timings = ContextVar("fixed_b1_check_timings", default=None)
+-_catalog_slugs = OrderedDict()
+-_catalog_lock = Lock()
++_gamma_members = OrderedDict()
++_gamma_grades = OrderedDict()
++_gamma_lock = Lock()
+
+ # Transactions publishing a schedule decision must notice edits and deletions
+ # as well as new inputs. The other EPL workers can still collect books, news,
+@@ -458,24 +460,99 @@ def _main_event(slug):
+     return bool(match and not match[5])
+
+
+-def _superseded_catalog(sha, stamp, latest):
+-    # Only complete, verified JSON pages enter this cache. Recheck the receipt
+-    # and the file's content hash before consulting its immutable membership.
+-    with _catalog_lock:
+-        slugs = _catalog_slugs.get(sha)
+-        if slugs is None:
+-            return False
+-        _catalog_slugs.move_to_end(sha)
+-    return all(slug in latest and latest[slug][0] > stamp for slug in slugs)
++def _gamma_cached(cache, key):
++    with _gamma_lock:
++        value = cache.get(key)
++        if value is not None:
++            cache.move_to_end(key)
++        return value
++
++
++def _remember_gamma(cache, key, value, limit):
++    with _gamma_lock:
++        cache[key] = value
++        cache.move_to_end(key)
++        if len(cache) > limit:
++            cache.popitem(last=False)
++
+
++@dataclass
++class _GammaPage:
++    """Reopen a known page once if a different cutoff selects a previously ungraded member."""
+
+-def _remember_catalog(sha, slugs):
++    root: Path
++    sha: str
++    operation: str
++    events: dict | None = None
++
++    def native(self, slug):
++        if self.events is None:
++            data = json.loads(archive_proof._body(self.root, self.sha))
++            entries = [data] if self.operation == "event" else data
++            self.events = {event["slug"]: event for event in entries}
++        return self.events[slug]
++
++
++def _original_members(root, db, sha, stamp, operation, selector, orphan):
++    # Only complete, verified originals enter the cache. Keep duplicates in their
++    # original order so an ambiguous main slug still overrides its first entry.
++    key = (sha, operation)
++    members = _gamma_cached(_gamma_members, key)
++    if members is not None:
++        archive_proof.verify_membership_receipt(db, root, sha, stamp, operation, orphan=orphan)
++        if operation == "event" and members != (selector,):
++            raise ValueError("wrong native Gamma main event identity")
++        page = _GammaPage(root, sha, operation)
++        for slug in members:
++            yield slug, page
++        return
++
++    if orphan:
++        raw = archive_proof._body(root, sha)
++    else:
++        reply, _, _, _ = archive_proof.original_receipt(db, root, sha, stamp, {operation})
++        raw = reply.body
++    data = json.loads(raw)
++    if operation == "event":
++        if not isinstance(data, dict) or data.get("slug") != selector:
++            raise ValueError("wrong native Gamma main event identity")
++        entries = [data]
++    elif not isinstance(data, list):
++        raise ValueError("invalid original Gamma catalogue")
++    else:
++        entries = data
++    slugs = []
++    for event in entries:
++        if not isinstance(event, dict) or not isinstance(event.get("slug"), str):
++            raise ValueError("unknown original Gamma catalogue membership")
++        slug = event["slug"]
++        if _main_event(slug):
++            slugs.append(slug)
++            yield slug, event
+     if len(slugs) <= 512:
+-        with _catalog_lock:
+-            _catalog_slugs[sha] = frozenset(slugs)
+-            _catalog_slugs.move_to_end(sha)
+-            if len(_catalog_slugs) > 512:
+-                _catalog_slugs.popitem(last=False)
++        _remember_gamma(_gamma_members, key, tuple(slugs), 8192)
++
++
++def _grade_original(root, db, row, now, fresh, native):
++    # Only the content and the index's identity fields determine this grade.
++    # Receipt provenance, freshness, membership and index presence are per scan.
++    if fresh and now - store.instant(row["received_at"]) > MAX_AGE:
++        raise ValueError("stale Gamma archive")
++    key = (row["sha"], row["slug"], row["event_id"], row["kickoff"])
++    grade = _gamma_cached(_gamma_grades, key)
++    if grade is None:
++        if isinstance(native, _GammaPage):
++            native = native.native(row["slug"])
++        try:
++            pair, proof = _gamma(root, db, row, store.iso(now), fresh=False, native=native)
++            grade = (pair, proof, None)
++        except (ValueError, KeyError, TypeError) as exc:
++            grade = (None, None, str(exc))
++        _remember_gamma(_gamma_grades, key, grade, 4096)
++    pair, proof, error = grade
++    if error is not None:
++        raise ValueError(error)
++    return pair, deepcopy(proof) | {"received_at": row["received_at"]}
+
+
+ def _events(root, db, now, *, since=None):
+@@ -539,39 +616,13 @@ def _events(root, db, now, *, since=None):
+             continue
+
+         try:
+-            if (
+-                operation == "catalog" and _superseded_catalog(sha, stamp, latest)
+-                or operation == "event" and selector in latest and latest[selector][0] > stamp
+-            ):
++            if operation == "event" and selector in latest and latest[selector][0] > stamp:
+                 archive_proof.verify_membership_receipt(
+                     db, root, sha, stamp, operation, orphan=bool(orphan)
+                 )
+                 continue
+-            if orphan:
+-                raw = archive_proof._body(root, sha)
+-            else:
+-                reply, _, _, _ = archive_proof.original_receipt(
+-                    db, root, sha, stamp, {operation}
+-                )
+-                raw = reply.body
+-            data = json.loads(raw)
+-            if operation == "event":
+-                if not isinstance(data, dict) or data.get("slug") != selector:
+-                    raise ValueError("wrong native Gamma main event identity")
+-                entries = [data]
+-            elif not isinstance(data, list):
+-                raise ValueError("invalid original Gamma catalogue")
+-            else:
+-                entries = data
+             found = set()
+-            for event in entries:
+-                if not isinstance(event, dict) or not isinstance(
+-                    event.get("slug"), str
+-                ):
+-                    raise ValueError("unknown original Gamma catalogue membership")
+-                slug = event["slug"]
+-                if not _main_event(slug):
+-                    continue
++            for slug, event in _original_members(root, db, sha, stamp, operation, selector, bool(orphan)):
+                 issue = None
+                 if orphan:
+                     issue = "native Gamma original lacks its authenticated request"
+@@ -581,8 +632,6 @@ def _events(root, db, now, *, since=None):
+                     issue = "ambiguous native Gamma main event in catalogue"
+                 remember(slug, stamp, sha, event, issue)
+                 found.add(slug)
+-            if operation == "catalog":
+-                _remember_catalog(sha, found)
+         except (ValueError, OSError, TypeError, KeyError) as exc:
+             if operation == "event":
+                 remember(selector, stamp, sha, error=str(exc))
+@@ -596,9 +645,7 @@ def _events(root, db, now, *, since=None):
+             try:
+                 if error:
+                     raise ValueError(error)
+-                pair, verified = _gamma(
+-                    root, db, index, at, fresh=since is None, native=event
+-                )
++                pair, verified = _grade_original(root, db, index, now, since is None, event)
+                 if store.instant(verified["kickoff"]) >= now - MAX_SHIFT:
+                     by_pair[pair].append(verified)
+             except (ValueError, OSError, TypeError, KeyError) as exc:
+diff --git a/tests/test_schedule_confirmation.py b/tests/test_schedule_confirmation.py
+index bdbd5b614a0c79e3c2ee90665ebace2febcd5d77..1dfed4fd5290e45666561f593923790ad7108f6d 100644
+--- a/tests/test_schedule_confirmation.py
++++ b/tests/test_schedule_confirmation.py
+@@ -186,6 +186,58 @@ class ConfirmedKickoffTests(unittest.TestCase):
+             self.assertTrue(report["fixtures"][0]["fixed_b1_block_reason"])
+             self.assertTrue(any("membership" in error["reason"] for error in report["source_errors"]))
+
++    def test_cached_current_originals_reopen_index_and_simultaneous_receipts_at_each_cutoff(self):
++        first = store.now_utc()
++        slug = self.feed.gamma(native.OLD)
++        with closing(market_archive.database(self.root)) as db, db:
++            sha = db.execute("SELECT sha FROM ma_events WHERE slug=?", (slug,)).fetchone()[0]
++            event = json.loads(store.read_blob(self.root, sha))
++            event["id"] = str(int(event["id"]) + 1)
++            url = market_provider.GAMMA + "/events"
++            self.feed.time += timedelta(seconds=1)
++            with patch.object(market_provider, "get", return_value=native.ex.reply([event], self.feed.time, url)):
++                _, reply, page_sha = market_archive._fetch(self.root, "catalog", "test-page", url)
++            market_archive._ingest(db, event, reply, page_sha)
++            db.commit()
++            self.feed.gamma(native.OLD)
++            now = self.feed.time
++
++            def inspect(at):
++                events, errors = schedules._events(self.root, db, at)
++                return [row for matches in events.values() for row in matches], errors
++
++            current, errors = inspect(now)
++            self.assertEqual(errors, [])
++            self.assertEqual({row["sha256"] for row in current}, {sha, page_sha})
++            self.assertEqual({row["received_at"] for row in current}, {store.iso(now)})
++            decode = json.loads
++            bodies = {store.read_blob(self.root, key) for key in (sha, page_sha)}
++
++            def checked(data, *args, **kwargs):
++                if isinstance(data, bytes) and data in bodies:
++                    self.fail("decoded an unchanged, already graded Gamma original again")
++                return decode(data, *args, **kwargs)
++
++            with patch.object(json, "loads", side_effect=checked):
++                self.assertEqual(inspect(now), (current, []))
++                older, errors = inspect(store.instant(first))
++                self.assertEqual(errors, [])
++                self.assertEqual([(r["sha256"], r["received_at"]) for r in older], [(sha, first)])
++            db.execute("UPDATE ma_events SET event_id='changed' WHERE sha=?", (page_sha,))
++            rows, errors = inspect(now)
++            self.assertEqual(rows, [])
++            self.assertTrue(any("identity" in e["reason"] for e in errors))
++            db.rollback()
++            db.execute("DELETE FROM ma_requests WHERE operation='catalog' AND sha=?", (page_sha,))
++            rows, errors = inspect(now)
++            self.assertEqual(rows, [])
++            self.assertTrue(any("authenticated request" in e["reason"] for e in errors))
++            db.rollback()
++            store.blob_path(self.root, page_sha).write_bytes(b"changed")
++            rows, errors = inspect(now)
++            self.assertEqual(rows, [])
++            self.assertTrue(any(e["slug"] is None and "hash" in e["reason"] for e in errors))
++
+     def test_confirms_once_and_survives_silence_but_not_one_sided_disagreement_or_withdrawal(
+         self,
+     ):
