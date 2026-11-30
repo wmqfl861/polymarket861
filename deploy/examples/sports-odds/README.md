@@ -61,7 +61,7 @@ pm861-sports-odds status --league epl nba --family spread --detail
 pm861-sports-odds status --league epl --family btts --detail
 pm861-sports-odds scan
 systemctl list-timers --all pm861-sports-odds.timer
-journalctl -u pm861-sports-odds.service -n 40
+sudo journalctl -u pm861-sports-odds.service -n 40
 ```
 
 用户命令默认读取已发布快照，也支持 `home_total` 和 `away_total`。主动刷新使用同一个 systemd 实例，沿用生产网络配置。联赛目录状态、已挂牌数量及各方向报价在快照中分别提供。初次安装或修复后，检查快照的 `checked_at`、`state`、`leagues` 与 `quotes`，可区分没有赛程、没有挂牌、盘口价差较宽及网络失败。[赔率字段与策略范围](../../../docs/SPORTS-MARKET-ODDS.md)
