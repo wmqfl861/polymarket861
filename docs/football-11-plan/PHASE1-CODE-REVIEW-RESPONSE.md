@@ -2,6 +2,28 @@
 
 2026-11-30 核对审核提交 `22119b8`，其对象为 `main@4d74094`。此次修复建立在 PR #7 合并后的 `87152f7` 上，沿用已经落地的双队资讯核验、成交前复查和每日真实兑付对账。[审核原文](https://github.com/wmqfl861/polymarket861/blob/22119b8/docs/polymarket861-football-11-leagues-phase1-code-review.md) · [审核意见](https://github.com/wmqfl861/polymarket861/pull/3#issuecomment-7276425039) · [PR #7](https://github.com/wmqfl861/polymarket861/pull/7)
 
+## 11 月 30 日晚间生产交接
+
+本节时间均为北京时间。生产代码为 PR #8 合并后的 `8b2b3d4`，英超正式配方为 `B1@2fbf9356`。该提交在 Python 3.11、3.12、3.13 各通过 1,090 项测试，部署演练及八个配方指纹核验通过。GitHub 实况检查成功读取全部 11 个先导联赛的赛程和盘口目录，共 157 场供应商赛程事件与 44 场盘口挂牌。当前 11 个联赛均未登记完整官方赛历，先导覆盖率仍以 `bsd_observed` 的可观测赛程作分母。[PR #8](https://github.com/wmqfl861/polymarket861/pull/8) · [回归与部署验收](https://github.com/wmqfl861/polymarket861/actions/runs/46439012963) · [十一联赛实况验收](https://github.com/wmqfl861/polymarket861/actions/runs/46439013360)
+
+### 五大联赛的备用赔率和阵容
+
+22:58 从 Bzzoiro 免费 API 收到以下三场的完整胜平负报价。每场的主胜、平局和客胜各汇总了 15 家庄家，双方均进球的两个方向也能与同场 Polymarket 合约匹配。23:00 首次读取、23:22 再次核对时，三场双方各有 11 名预测首发，来源均标为 `predicted`、`beta=true`。表中按主队／客队统计供应商列出的球员，包含受伤和停赛。[赔率字段及免费档](https://sports.bzzoiro.com/docs/football/odds-predictions/) · [阵容字段](https://sports.bzzoiro.com/docs/football/events/)
+
+| 比赛 | BSD 赛事 ID | 来源标记的伤停人数（主／客） | 本机回执（赔率／23:22 阵容） |
+| --- | --- | ---: | --- |
+| 莱切对亚特兰大 | 210182 | 3／5 | 1177／1219 |
+| 卡利亚里对 AC 米兰 | 210178 | 7／8 | 1176／1220 |
+| 西班牙人对赫塔费 | 213653 | 5／4 | 1175／1221 |
+
+五大联赛现役策略用同一家具名庄家的完整报价去水，结合模型估值确定限价和模拟仓位。ESPN／DraftKings 的自动采集许可登记仍为空，BSD 免费档的市场均价仅用于研究对照。The Odds API 提供含庄家身份及更新时间的报价，免费档每月 500 credits，接入状态为候选。三场的逐队伤停、球员状态和新闻对当场预测的影响仍待核验。评估新的比较来源时，应按同场同盘保留赛前报价，并对照收盘和赛后结果。[足球比较赔率准入](../five-leagues-0.5/FOOTBALL-PAPER-REVIEW-20261128.md#免费外部赔率来源的登记) · [赛前资讯规则](../PREGAME-DECISION-EVIDENCE.md) · [The Odds API 接口](https://the-odds-api.com/liveapi/guides/v4/) · [免费额度](https://the-odds-api.com/)
+
+### 综合扫描与十一联赛首个赛前窗口
+
+- **综合扫描。** 23:21 向前查看 24 小时，盘口目录有足球 7 场、NBA 7 场。NBA 有 18 个球队模型盘口方向通过实时报价核验。此前查到的三场五大联赛均暂缓推荐，其余四场足球属于十一联赛先导。该次研究推荐为 0 场，模拟新仓为 0 笔。23:33 后台归档再次记录 7 场 NBA、18 个盘口观察和 0 场推荐。两份归档可在部署机的 `.local-deploy/decision-evidence/history/` 按 UTC 前缀 `20261130T152148`、`20261130T153354` 查询。[综合扫描与归档](../../deploy/paper-automation/research/README.md)
+- **开球前三小时的盘口。** 22:58 至 23:00 的首个窗口内，挪超利勒斯特伦对汉坎在供应商赛程上核实了场次与盘口，六类报价全部合格。丹超欧登塞对北西兰在交易场所记录上只有主胜报价合格，其余五类在窗口结束时仍缺合格报价；供应商赛程与该场挂牌之间的对应关系待核。两套分母各自统计。交接时两场都尚未到开球前 30 分钟及收盘窗口。[逐场采样口径](PILOT-MARKETS.md)
+- **模拟账户和复核入口。** 对账按 23:30 的账户快照复核了最初 6 笔建仓和 6 次兑付，现役与候选引擎均返回 `match`。接手时可用 `pm861-research-scan --odds-detail` 查看新的赛前窗口，用 `football11 status --detail` 在先导数据目录查看逐场缺口。[账本复核步骤](../five-leagues-0.5/LOCAL-AGENT-SIX-POSITIONS.md) · [十一联赛运维](OPERATIONS.md)
+
 ## 推荐、盘口和先导
 
 | 审核项 | 实施及验收 |
