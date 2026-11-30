@@ -16,6 +16,7 @@ if sys.platform != "linux":
     raise unittest.SkipTest("the paper deployment uses Linux file locks")
 
 from polymarket861.football11 import status
+from test_nba_markets import Venue
 from test_pregame_evidence import SEAL, verified_context
 
 RESEARCH = Path(__file__).resolve().parents[1] / "deploy/paper-automation/research"
@@ -26,6 +27,10 @@ try:
     import scan
 finally:
     sys.path.remove(str(RESEARCH))
+
+NBA_ROW = dict(game_id="nba:1", home="CHA", away="WAS", event_id="42", market_id="43", condition="nc",
+               token="101", opposite="102", family="total", line=205.5, outcome="Over", horizon="T-60m",
+               rule="nr", seal=SEAL, fees_enabled=False, fee_schedule=None)
 
 
 class PregameResearch(unittest.TestCase):
@@ -70,11 +75,37 @@ class PregameResearch(unittest.TestCase):
         fee = {"enabled": False}
         self.assertEqual(quotes.evaluate(row, market, fee, first, second)["price"], D(".50"))
         self.assertIsNone(quotes.evaluate(dict(row, cap=D(".49")), market, fee, first, second))
+        with self.assertRaisesRegex(ValueError, "opposite token"):
+            quotes.evaluate(dict(row, opposite="1"), market, fee, first, second)
         self.assertIsNone(quotes.evaluate(row, market, fee, second, second))
         first["1"]["asks"][0]["size"] = "19"
         self.assertIsNone(quotes.evaluate(row, market, fee, first, second))
         with self.assertRaisesRegex(ValueError, "token mismatch"):
             quotes.evaluate(dict(row, outcome="Los Angeles Lakers"), market, fee, first, second)
+
+    def test_native_nba_event_must_still_be_pregame_and_contain_one_copy_of_the_market(self):
+        venue = Venue()
+        event = venue.event
+        market = event["markets"][0]
+        market.update(archived=False, version="v1", feesEnabled=False, secondsDelay=0)
+        token, opposite = json.loads(market["clobTokenIds"])
+        row = dict(sport="nba", game_id="bdl:456", event_id=event["id"], home="NYK", away="MIA",
+                   kickoff=event["startTime"], market_id=market["id"], token=token, opposite=opposite,
+                   condition=market["conditionId"], rule=sha256(market["description"].encode()).hexdigest(),
+                   fees_enabled=False, fee_schedule=None)
+        def read(changes):
+            body = json.dumps(dict(event, **changes)).encode()
+            reply = quotes.provider.Reply(body, venue.now.isoformat(), venue.now.isoformat(), {}, "unused")
+            with patch.object(quotes, "fresh_reply", return_value=reply) as get, patch.object(quotes.watch, "clob_settings"):
+                result, _ = quotes.live_market(row)
+            get.assert_called_once_with(quotes.provider.GAMMA + "/events/" + event["id"])
+            self.assertEqual(result["source_sha256"], sha256(body).hexdigest())
+
+        read({})
+        for changed in (dict(live=True), dict(period="1Q"), dict(ended=True), dict(cancelled=True),
+                        dict(id="44"), dict(startTime=venue.now.isoformat()), dict(markets=[]), dict(markets=[market, market])):
+            with self.subTest(changed=changed.keys()), self.assertRaises(ValueError):
+                read(changed)
 
     def test_superseded_window_and_diverging_models(self):
         first = dict(kickoff=self.end, deadline=(self.now-timedelta(hours=22)).isoformat(), state="sealed")
@@ -82,7 +113,7 @@ class PregameResearch(unittest.TestCase):
         pending = dict(kickoff=self.end, deadline=(self.now+timedelta(hours=1)).isoformat(), state="pending")
         self.assertEqual(export_nba.due_window([first, missed, pending], self.now),
                          (missed, datetime.fromisoformat(pending["deadline"])))
-        row = dict(kickoff=self.end, until=self.end, n1=".49", n2=".48")
+        row = dict(NBA_ROW, kickoff=self.end, until=self.end, n1=".49", n2=".48")
         source = dict(schema="sealed-nba-research-v1", checked_at=self.now.isoformat(),
                       markets=[row, dict(row, n1=".38"), dict(row, until=self.now.isoformat())])
         pick, divergent = scan.nba(source, self.now)
@@ -168,8 +199,7 @@ class Football11Observations(unittest.TestCase):
         stamp = now.isoformat()
         nba_file, football_file, account_file = (self.root / s for s in ("nba.json", "football.json", "account.json"))
         nba = {"schema": "sealed-nba-research-v1", "checked_at": stamp, "markets": [
-            dict(game_id="nba:1", home="CHA", away="WAS", kickoff=end, until=end, n1=".51", n2=".52",
-                 family="total", condition="nc", rule="nr", seal=SEAL, token="nt")]}
+            dict(NBA_ROW, kickoff=end, until=end, n1=".51", n2=".52")]}
         ctx = verified_context("football", now=now, game_id="en:1", home="Home", away="Away")
         row = dict(league="epl", fixture="pm-epl", fixture_id="en:1", home="Home", away="Away",
                    token_id="ft", kickoff=end, valid_until=end, checked_at=stamp, family="moneyline", side="away",
@@ -196,6 +226,30 @@ class Football11Observations(unittest.TestCase):
         self.assertNotIn("highest_reference_price", result["nba_model_market_gaps"][0])
         self.assertEqual(result["nba_model_market_gaps"][0]["basis"], "team_model_without_injuries")
         self.assertIn("missing_match_evidence", result["evidence_holds"][0]["reasons"])
+
+        original_nba = nba["markets"][0]
+        for invalid in ({"condition": None}, {"token": []}, {"game_id": {}}, {"outcome": 0}):
+            nba["markets"] = [dict(original_nba, **invalid)]
+            nba_file.write_text(json.dumps(nba))
+            with self.subTest(invalid=invalid), patch.object(scan, "ranked", side_effect=lambda rows: [
+                    dict(r, quoted=now, price=D(".50"), edge=D(".06"), executable_cost=D(".501")) for r in rows]):
+                result = self.run_scan(*args)
+            self.assertEqual(result["sources"]["nba"]["publication"]["state"], "unavailable")
+            self.assertEqual([r["sport"] for r in result["research_picks"]], ["football"])
+        nba["markets"] = [original_nba]
+        nba_file.write_text(json.dumps(nba))
+
+        def rebind_during_pricing(rows):
+            nba["markets"] = [dict(original_nba, market_id="different")]
+            nba_file.write_text(json.dumps(nba))
+            return price(rows)
+
+        with patch.object(scan, "ranked", side_effect=rebind_during_pricing):
+            result = self.run_scan(*args)
+        self.assertEqual(result["nba_model_market_gaps"], [])
+        self.assertEqual([r["sport"] for r in result["research_picks"]], ["football"])
+        nba["markets"] = [original_nba]
+        nba_file.write_text(json.dumps(nba))
 
         def prior_pricing(rows):
             self.assertEqual([r["sport"] for r in rows], ["football", "nba"])

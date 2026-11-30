@@ -65,6 +65,17 @@ BSD 的许可记载了上游来源类型和内部处理范围。仍待核的问�
 
 BSD 说明其官方首发搜索从 T−75 开始。第一次具备发布观测能力的轮询已经确认时，实际到达只知道不晚于那次收件，记左删失。此前成功见过无确认，随后收到确认，记区间删失。截止时仍未观测，记右删失。接口错误不会充当“已查到尚无首发”。BSD 的本机收件可验证首发后窗口；在没有逐联赛原规则及可信的实际发布时间记录时，首发前的官方公布状态保持未知。比赛 654261 的历史试读验证了 `confirmed`、`beta=false`、两队各 11 名 `players`、另列 9 名 `substitutes` 的真实结构，原件 SHA-256 为 `1b486e792a06…`。该核验系赛后试读，先导仍须等待实际赛前收件。[BSD 比赛字段与阵容](https://sports.bzzoiro.com/docs/football/events/)
 
+### 各地公布首发的证据
+
+11 月 30 日复核了先导的 11 个联赛。在能查阅的现行资料中，尚未核实任何一个联赛有向公众统一公布首发的固定分钟数。以下时间可帮助安排采集。判断某场比赛在预测截止时已知哪些球员，仍使用本机第一次取得对应原件的时间。
+
+| 赛事 | 已核实的环节与时间 |
+| --- | --- |
+| 丹超 | 2026/27 规则第 34.2 条要求开球前 70 分钟向裁判交表。11 月 29 日哥本哈根对中日德兰的赛场节目指定当地 14:50 通过俱乐部渠道公布、16:00 开球，主队首发稿的发布时间与节目相符，页面后来有修订。11 月 30 日欧登塞 11:00 的公告只列入选大名单。[丹超规则](https://cms.divisionsforeningen.dk/assets/9594e52f-ba79-4e16-bb11-44e7f89e2344) · [赛场节目](https://fck.dk/nyhed/parkens-program-til-fck-fc-midtjylland-den-2911) · [哥本哈根首发](https://fck.dk/nyhed/start-11-mod-fc-midtjylland-261129) · [欧登塞名单](https://ob.dk/nyheder/2026/november/truppen-til-arets-sidste-hjemmekamp) |
+| 苏超 | G16 规定开球前 75 分钟向赛事方交表。11 月 28 日圣米伦对基尔马诺克，主队稿标示 13:01 发布、15:00 开球，早了 119 分钟。现页列出双方首发，缺少发布当刻的版本，无法据此计入双方齐备样本。[联赛规则](https://spfl.co.uk/pages/rules-and-regulations) · [当场首发稿](https://www.stmirren.com/news/team-news-st-mirren-v-kilmarnock-28th-nov) |
+| 日本 J1、葡超、韩国 K1、荷甲 | 日本 J 联赛规定开球前 150 分钟交比赛监督、前 110 分钟分发给媒体。葡超第 47 条规定前 75 分钟由俱乐部填表、前 60 分钟由裁判核验。韩国第 34 条规定前 90 分钟交赛监。荷足协规定至少提前 15 分钟交裁判。[日本规程](https://www.jleague.jp/corporate/assets/pdf/regulation/jleague/meiji_yasuda_j1_j2_j3_league_match_regulations.pdf) · [葡萄牙规程](https://www.ligaportugal.pt/backoffice/assets/20260701_RC_2026_27_f53785bcd4.pdf) · [韩国规程](https://www.kleague.com/about/competition.do) · [荷兰规程](https://www.knvb.nl/downloads/bestand/29888/reglementen-betaald-voetbal) |
+| 挪超、美职联、巴甲、比甲、澳超 | 公开材料暂未确认全联赛统一的公众发布时间。挪超已确认 11 月 30 日利勒斯特伦对汉坎当地 19:00 开球，挪足协竞赛原件本次访问返回 403。当天的丹超和挪超仍按各场实际收件登记。[挪超赛程](https://www.eliteserien.no/terminliste/) · [挪威章程目录](https://toppfotball.no/manualer) |
+
 ## 常规时间比分与旧回执
 
 BSD 文档将 `home_score/away_score` 定义为常规时间，`extra_time_score` 另列加时进球，`penalty_shootout` 另列点球数。`score90_candidate` 只在已完赛且未被替代时产生。若额外时段字段有效，`final_no_shootout` 给出常规加加时的比分，点球分单独保存。遇到加时或点球且缺少独立核对时，标记 `decider_requires_independent_confirmation`，独立核实字段 `score90_verified` 此时为空。第二阶段的核实标签取该字段。以下两场证明了对历史原件核对的必要性。[BSD 比赛字段](https://sports.bzzoiro.com/docs/football/events/)

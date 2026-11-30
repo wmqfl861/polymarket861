@@ -12,7 +12,7 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from polymarket861 import ledger_rules as rules, pregame_evidence
-from research_quotes import BOOK_TTL, ranked
+from research_quotes import BOOK_TTL, CONTRACT_FIELDS, ranked
 
 DAY = timedelta(days=1)
 LEAGUES = {"epl", "lal", "bun", "sea", "fl1"}
@@ -84,10 +84,16 @@ def nba(data, now):
         raise ValueError("NBA research export unavailable or expired")
     result = []
     for r in data["markets"]:
-        p1, p2 = rules.unit(r["n1"]), rules.unit(r["n2"])
         if (not now < rules.instant(r["kickoff"]) <= now + DAY
                 or not now < rules.instant(r["until"])):
             continue
+        identity = ("game_id", "event_id", "market_id", "home", "away", "condition", "token", "opposite",
+                    "family", "horizon", "outcome", "seal", "rule")
+        if (not all(isinstance(r.get(k), str) and r[k].strip() for k in identity)
+                or r["token"] == r["opposite"] or type(r.get("fees_enabled")) is not bool
+                or "fee_schedule" not in r or "line" not in r):
+            raise ValueError("incomplete NBA market identity or terms")
+        p1, p2 = rules.unit(r["n1"]), rules.unit(r["n2"])
         result.append(dict(r, sport="nba", fair=min(p1, p2), model=p2, cap=D(1)))
     return result
 
@@ -149,6 +155,9 @@ def inputs(args, now, holds=None, *, audit=False, statuses=None):
     for sport, load in sources:
         try:
             data = load()
+            if not all(isinstance(row[k], str) and row[k].strip()
+                       for row in data for k in ("game_id", "condition", "token")):
+                raise ValueError("invalid game, condition or token identifier")
             rows.extend(data)
             status = {"state": "ok", "candidate_directions": len(data)}
         except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError, OverflowError) as exc:
@@ -207,7 +216,7 @@ def screen(args):
         row = latest.get((priced["sport"], priced["game_id"], priced["token"]))
         # The counterfactual still requires the original seal, binding, financial rules and fresh quote.
         if (not row or any(row.get(k) != priced.get(k) for k in
-                           ("seal", "kickoff", "home", "away", "condition", "rule", "model", "fair"))
+                           (*CONTRACT_FIELDS, "seal", "opposite", "outcome", "horizon", "model", "fair", "n1", "n2"))
                 or row["cap"] < priced["price"] or not checked < min(
                     priced["quoted"] + BOOK_TTL, rules.instant(priced["kickoff"]),
                     rules.instant(priced["until"]), rules.instant(row["until"]))):
@@ -267,7 +276,8 @@ def provenance():
         package = None
     pkg = Path(polymarket861.__file__).parent
     files = [here, here.with_name("research_quotes.py"), here.parent.parent / "paper-10000" / "watch-picks.py",
-             *(pkg / f for f in ("pregame_evidence.py", "ledger_rules.py", "market_provider.py", "sports_odds_quotes.py"))]
+             *(pkg / f for f in ("pregame_evidence.py", "ledger_rules.py", "market_provider.py", "sports_odds_quotes.py",
+                                 "nba/markets_contracts.py"))]
     return {"package_version": package, "script_git_commit": head,
             "loaded_file_sha256": {p.name: sha256(p.read_bytes()).hexdigest() for p in files}}
 

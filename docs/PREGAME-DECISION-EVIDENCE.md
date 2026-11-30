@@ -31,7 +31,7 @@ pm861-research-scan | jq '{checked_at, research_picks, evidence_holds}'
 jq '{archive, stages}' /var/lib/polymarket861-research/decision-review/summary.json
 ```
 
-五大候选每十分钟刷新，现役 timer 成功发布后通过 `OnSuccess` 启动 `pm861-decision-audit.service`。该任务对未来 24 小时的可比方向用同组市价检查旧策略和当前资料要求，按收件时间写入 `.local-deploy/decision-evidence/history/`。普通扫描只对资讯合格的候选询价。私有归档额外保留通过旧价格、样本、费用及流动性门槛的候选和未入选原因。同一批任务不会新增赛事数据采集器。只拿到赛程、没有封存或缺乏可比报价的比赛在覆盖信息中展示，无法作为两种决策的同场价格样本。
+五大候选每十分钟刷新。现役发布服务正常结束或失败时都触发 `pm861-decision-audit.service`，使有独立输入的 NBA 可以照常观测。扫描分别检查足球候选文件、模拟账本和 NBA 导出的有效期，在每次输出中记录各路状态。对未来 24 小时可比的足球方向，系统用同组市价核查旧策略和当前资料要求。普通扫描对资讯合格的足球候选以及可核验的 NBA 球队模型盘口观察询价。报价时从 NBA 赛事原件核对双方、开球、赛前状态以及所属盘口，复读导出时再核对合约方向、规则、费用和模型。每次按收件时间写入 `.local-deploy/decision-evidence/history/`，其中额外保留旧策略可选的方向和本次未入选原因。只有赛程或缺乏可比报价的比赛列入覆盖统计。
 
 `pm861-decision-review.timer` 每天 12:15 UTC（北京时间 20:15）复核最近 30 天赛前档案，按可验证的赛后兑付计分。首次同场同合约方向与重复观测分别计数。日报仅输出汇总，详细档案、原始消息及模拟账户在各自的本机数据目录。人工核查时可追加指定日期的旧扫描及实际账本。经营性盈亏只来自实际模拟成交和对应兑付。[回放指标、命令与样本](PREGAME-DECISION-REPLAY.md)
 
