@@ -1,0 +1,445 @@
+{
+ "A_regulation_score": [
+  {
+   "case": "常规时间 2-1，无加时",
+   "input": {
+    "home_score": 2,
+    "away_score": 1,
+    "extra_time_score": null,
+    "penalty_shootout": null
+   },
+   "regulation_score_if_vendor_doc_holds": [
+    2,
+    1
+   ],
+   "code_score90_candidate": [
+    2,
+    1
+   ],
+   "code_final_no_shootout": [
+    2,
+    1
+   ],
+   "agrees_with_vendor_doc": true,
+   "what_code_assumes_instead": [
+    2,
+    1
+   ]
+  },
+  {
+   "case": "常规 1-1，加时 1-0",
+   "input": {
+    "home_score": 1,
+    "away_score": 1,
+    "extra_time_score": {
+     "home": 1,
+     "away": 0
+    },
+    "penalty_shootout": null
+   },
+   "regulation_score_if_vendor_doc_holds": [
+    1,
+    1
+   ],
+   "code_score90_candidate": [
+    0,
+    1
+   ],
+   "code_final_no_shootout": [
+    1,
+    1
+   ],
+   "agrees_with_vendor_doc": false,
+   "what_code_assumes_instead": [
+    0,
+    1
+   ]
+  },
+  {
+   "case": "常规 0-0，加时 1-0",
+   "input": {
+    "home_score": 0,
+    "away_score": 0,
+    "extra_time_score": {
+     "home": 1,
+     "away": 0
+    },
+    "penalty_shootout": null
+   },
+   "regulation_score_if_vendor_doc_holds": [
+    0,
+    0
+   ],
+   "code_score90_candidate": null,
+   "code_final_no_shootout": [
+    0,
+    0
+   ],
+   "agrees_with_vendor_doc": false,
+   "what_code_assumes_instead": null
+  },
+  {
+   "case": "常规 2-2，加时 0-0，点球 3-5",
+   "input": {
+    "home_score": 2,
+    "away_score": 2,
+    "extra_time_score": {
+     "home": 0,
+     "away": 0
+    },
+    "penalty_shootout": {
+     "home": 3,
+     "away": 5
+    }
+   },
+   "regulation_score_if_vendor_doc_holds": [
+    2,
+    2
+   ],
+   "code_score90_candidate": [
+    2,
+    2
+   ],
+   "code_final_no_shootout": [
+    2,
+    2
+   ],
+   "agrees_with_vendor_doc": true,
+   "what_code_assumes_instead": [
+    2,
+    2
+   ]
+  },
+  {
+   "case": "常规 2-2，不踢加时直接点球 3-5（MLS 首轮赛制，仓库 EVIDENCE.md 记有同型实例）",
+   "input": {
+    "home_score": 2,
+    "away_score": 2,
+    "extra_time_score": null,
+    "penalty_shootout": {
+     "home": 3,
+     "away": 5
+    }
+   },
+   "regulation_score_if_vendor_doc_holds": [
+    2,
+    2
+   ],
+   "code_score90_candidate": null,
+   "code_final_no_shootout": [
+    2,
+    2
+   ],
+   "agrees_with_vendor_doc": false,
+   "what_code_assumes_instead": null
+  },
+  {
+   "case": "仓库单元测试用的那一行：3-3，加时 1-1，点球 4-3",
+   "input": {
+    "home_score": 3,
+    "away_score": 3,
+    "extra_time_score": {
+     "home": 1,
+     "away": 1
+    },
+    "penalty_shootout": {
+     "home": 4,
+     "away": 3
+    }
+   },
+   "regulation_score_if_vendor_doc_holds": [
+    3,
+    3
+   ],
+   "code_score90_candidate": [
+    2,
+    2
+   ],
+   "code_final_no_shootout": [
+    3,
+    3
+   ],
+   "agrees_with_vendor_doc": false,
+   "what_code_assumes_instead": [
+    2,
+    2
+   ]
+  }
+ ],
+ "B_lineup_arrival_summary": {
+  "scenarios": [
+   {
+    "event": 1,
+    "kind": "两队同在 T−58 到达",
+    "home": 58,
+    "away": 58,
+    "requests": 66,
+    "states": {
+     "confirmed": 47,
+     "predicted": 19
+    }
+   },
+   {
+    "event": 2,
+    "kind": "两队同在 T−58 到达",
+    "home": 58,
+    "away": 58,
+    "requests": 66,
+    "states": {
+     "confirmed": 47,
+     "predicted": 19
+    }
+   },
+   {
+    "event": 3,
+    "kind": "两队同在 T−58 到达",
+    "home": 58,
+    "away": 58,
+    "requests": 66,
+    "states": {
+     "confirmed": 47,
+     "predicted": 19
+    }
+   },
+   {
+    "event": 4,
+    "kind": "两队同在 T−58 到达",
+    "home": 58,
+    "away": 58,
+    "requests": 66,
+    "states": {
+     "confirmed": 47,
+     "predicted": 19
+    }
+   },
+   {
+    "event": 5,
+    "kind": "两队同在 T−58 到达",
+    "home": 58,
+    "away": 58,
+    "requests": 66,
+    "states": {
+     "confirmed": 47,
+     "predicted": 19
+    }
+   },
+   {
+    "event": 6,
+    "kind": "两队同在 T−58 到达",
+    "home": 58,
+    "away": 58,
+    "requests": 66,
+    "states": {
+     "confirmed": 47,
+     "predicted": 19
+    }
+   },
+   {
+    "event": 7,
+    "kind": "两队同在 T−42 到达",
+    "home": 42,
+    "away": 42,
+    "requests": 66,
+    "states": {
+     "confirmed": 31,
+     "predicted": 35
+    }
+   },
+   {
+    "event": 8,
+    "kind": "两队同在 T−42 到达",
+    "home": 42,
+    "away": 42,
+    "requests": 66,
+    "states": {
+     "confirmed": 31,
+     "predicted": 35
+    }
+   },
+   {
+    "event": 9,
+    "kind": "两队同在 T−42 到达",
+    "home": 42,
+    "away": 42,
+    "requests": 66,
+    "states": {
+     "confirmed": 31,
+     "predicted": 35
+    }
+   },
+   {
+    "event": 10,
+    "kind": "两队同在 T−42 到达",
+    "home": 42,
+    "away": 42,
+    "requests": 66,
+    "states": {
+     "confirmed": 31,
+     "predicted": 35
+    }
+   },
+   {
+    "event": 11,
+    "kind": "官方 T−90 已公布，BSD 到 T−75 才开始看",
+    "home": 75,
+    "away": 75,
+    "published": 90,
+    "requests": 66,
+    "states": {
+     "confirmed": 64,
+     "predicted": 2
+    }
+   },
+   {
+    "event": 12,
+    "kind": "官方 T−90 已公布，BSD 到 T−75 才开始看",
+    "home": 75,
+    "away": 75,
+    "published": 90,
+    "requests": 66,
+    "states": {
+     "confirmed": 64,
+     "predicted": 2
+    }
+   },
+   {
+    "event": 13,
+    "kind": "官方 T−90 已公布，BSD 到 T−75 才开始看",
+    "home": 75,
+    "away": 75,
+    "published": 90,
+    "requests": 66,
+    "states": {
+     "confirmed": 64,
+     "predicted": 2
+    }
+   },
+   {
+    "event": 14,
+    "kind": "主队 T−60，客队 T−12（落在 T−15 与 T−10 两次轮询之间）",
+    "home": 60,
+    "away": 12,
+    "requests": 66,
+    "states": {
+     "confirmed": 3,
+     "incomplete_confirmed": 46,
+     "predicted": 17
+    }
+   },
+   {
+    "event": 15,
+    "kind": "主队 T−60，客队 T−12（落在 T−15 与 T−10 两次轮询之间）",
+    "home": 60,
+    "away": 12,
+    "requests": 66,
+    "states": {
+     "confirmed": 3,
+     "incomplete_confirmed": 46,
+     "predicted": 17
+    }
+   },
+   {
+    "event": 16,
+    "kind": "只有主队到达，客队开球前一直没有",
+    "home": 50,
+    "away": null,
+    "requests": 66,
+    "states": {
+     "incomplete_confirmed": 39,
+     "predicted": 27
+    }
+   },
+   {
+    "event": 17,
+    "kind": "只有主队到达，客队开球前一直没有",
+    "home": 50,
+    "away": null,
+    "requests": 66,
+    "states": {
+     "incomplete_confirmed": 39,
+     "predicted": 27
+    }
+   },
+   {
+    "event": 18,
+    "kind": "开球前一直只有预测阵容",
+    "home": null,
+    "away": null,
+    "requests": 66,
+    "states": {
+     "predicted": 66
+    }
+   },
+   {
+    "event": 19,
+    "kind": "开球前一直只有预测阵容",
+    "home": null,
+    "away": null,
+    "requests": 66,
+    "states": {
+     "predicted": 66
+    }
+   },
+   {
+    "event": 20,
+    "kind": "接口整段时间返回 HTTP 500",
+    "home": 58,
+    "away": 58,
+    "broken": true,
+    "requests": 66,
+    "states": {
+     "http_error": 66
+    }
+   }
+  ],
+  "lineup_coverage_output": {
+   "source": "bsd",
+   "fixture_kickoff_versions_polled": 20,
+   "slots_claimed": 1320,
+   "observations": 1320,
+   "both_confirmed_fixtures": 15,
+   "both_missing_or_censored": 5,
+   "first_home_minutes_before": {
+    "p05": 42.0,
+    "p50": 58.0,
+    "p95": 75.0
+   },
+   "first_away_minutes_before": {
+    "p05": 10.0,
+    "p50": 58.0,
+    "p95": 75.0
+   },
+   "first_both_same_sheet_minutes_before": {
+    "p05": 10.0,
+    "p50": 58.0,
+    "p95": 75.0
+   },
+   "official_arrivals": "not_measured"
+  },
+  "full_denominator_truth": {
+   "两队到齐不晚于 T−75": "3/20",
+   "两队到齐不晚于 T−60": "3/20",
+   "两队到齐不晚于 T−45": "9/20",
+   "两队到齐不晚于 T−30": "13/20",
+   "两队到齐不晚于 T−15": "13/20",
+   "两队到齐不晚于 T−10": "15/20"
+  },
+  "notes": [
+   "摘要的三个分位数只在观察到确认的场次里算；20 场里有 5 场不在其中。",
+   "3 场官方在 T−90 已公布的比赛，摘要里是 75.0 分钟，没有“只知道不晚于此”的标志。",
+   "both_missing_or_censored 把单边到达、始终未到、接口故障三种情况合成一个数。"
+  ]
+ },
+ "C_requests_and_quota": {
+  "lineup_requests_per_match": [
+   66
+  ],
+  "plan_text": "DATA-AND-NEWS.md 预算按 T−75 到 T−15 每场 61 次；PILOT.md 另加 T−24h、T−3h 共 63 次",
+  "bsd_requests_counted_on_matchday": 1300,
+  "daily_cap_in_code": 5625,
+  "schedule_requests_per_day": 264,
+  "matches_per_utc_day_that_fit": 81,
+  "plan_busy_day_matches": 60,
+  "plan_busy_day_requests_with_code_polling": 4224
+ }
+}

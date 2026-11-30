@@ -1,0 +1,196 @@
+{
+ "source": "tests/fixtures/nba/market-lines-20261128.zip",
+ "function": "polymarket861.sports_odds_quotes._book @ main 4d74094",
+ "books": 1642,
+ "A_book_ttl_60s": {
+  "empty_side": 4,
+  "ok": 494,
+  "stale_book": 690,
+  "wide_spread": 454
+ },
+ "B_book_ttl_15min": {
+  "empty_side": 8,
+  "ok": 810,
+  "stale_book": 16,
+  "wide_spread": 808
+ },
+ "ok_share_A": 0.3009,
+ "ok_share_B": 0.4933,
+ "valid_books_rejected_only_by_60s_rule": 316,
+ "by_game_A": [
+  {
+   "slug": "nba-mem-min-2026-11-27",
+   "states": {
+    "ok": 126,
+    "stale_book": 6,
+    "wide_spread": 58
+   }
+  },
+  {
+   "slug": "nba-dal-phx-2026-11-27",
+   "states": {
+    "ok": 72,
+    "stale_book": 96,
+    "wide_spread": 20
+   }
+  },
+  {
+   "slug": "nba-lal-sas-2026-11-27",
+   "states": {
+    "ok": 82,
+    "stale_book": 92,
+    "wide_spread": 8
+   }
+  },
+  {
+   "slug": "nba-den-uta-2026-11-27",
+   "states": {
+    "ok": 54,
+    "stale_book": 116,
+    "wide_spread": 18
+   }
+  },
+  {
+   "slug": "nba-nop-lac-2026-11-27",
+   "states": {
+    "ok": 60,
+    "stale_book": 110,
+    "wide_spread": 14
+   }
+  },
+  {
+   "slug": "nba-gsw-por-2026-11-27",
+   "states": {
+    "ok": 82,
+    "stale_book": 92,
+    "wide_spread": 18
+   }
+  },
+  {
+   "slug": "nba-orl-was-2026-11-28",
+   "states": {
+    "empty_side": 2,
+    "ok": 10,
+    "stale_book": 40,
+    "wide_spread": 78
+   }
+  },
+  {
+   "slug": "nba-bkn-cha-2026-11-28",
+   "states": {
+    "empty_side": 2,
+    "ok": 2,
+    "stale_book": 76,
+    "wide_spread": 52
+   }
+  },
+  {
+   "slug": "nba-ind-chi-2026-11-28",
+   "states": {
+    "ok": 2,
+    "stale_book": 40,
+    "wide_spread": 84
+   }
+  },
+  {
+   "slug": "nba-okc-mil-2026-11-28",
+   "states": {
+    "ok": 2,
+    "stale_book": 22,
+    "wide_spread": 104
+   }
+  },
+  {
+   "slug": "nba-phi-hou-2026-11-28",
+   "states": {
+    "ok": 2
+   }
+  }
+ ],
+ "by_game_B": [
+  {
+   "slug": "nba-mem-min-2026-11-27",
+   "states": {
+    "empty_side": 2,
+    "ok": 130,
+    "wide_spread": 58
+   }
+  },
+  {
+   "slug": "nba-dal-phx-2026-11-27",
+   "states": {
+    "empty_side": 2,
+    "ok": 134,
+    "wide_spread": 52
+   }
+  },
+  {
+   "slug": "nba-lal-sas-2026-11-27",
+   "states": {
+    "ok": 130,
+    "wide_spread": 52
+   }
+  },
+  {
+   "slug": "nba-den-uta-2026-11-27",
+   "states": {
+    "ok": 130,
+    "wide_spread": 58
+   }
+  },
+  {
+   "slug": "nba-nop-lac-2026-11-27",
+   "states": {
+    "ok": 130,
+    "stale_book": 2,
+    "wide_spread": 52
+   }
+  },
+  {
+   "slug": "nba-gsw-por-2026-11-27",
+   "states": {
+    "ok": 134,
+    "stale_book": 6,
+    "wide_spread": 52
+   }
+  },
+  {
+   "slug": "nba-orl-was-2026-11-28",
+   "states": {
+    "empty_side": 2,
+    "ok": 14,
+    "stale_book": 2,
+    "wide_spread": 112
+   }
+  },
+  {
+   "slug": "nba-bkn-cha-2026-11-28",
+   "states": {
+    "empty_side": 2,
+    "ok": 2,
+    "stale_book": 6,
+    "wide_spread": 122
+   }
+  },
+  {
+   "slug": "nba-ind-chi-2026-11-28",
+   "states": {
+    "ok": 2,
+    "wide_spread": 124
+   }
+  },
+  {
+   "slug": "nba-okc-mil-2026-11-28",
+   "states": {
+    "ok": 2,
+    "wide_spread": 126
+   }
+  },
+  {
+   "slug": "nba-phi-hou-2026-11-28",
+   "states": {
+    "ok": 2
+   }
+  }
+ ]
+}

@@ -1,0 +1,172 @@
+{
+ "assumptions": {
+  "one_sided_alpha": 0.05,
+  "power": 0.8,
+  "simulated_matches_per_cell": 2000000,
+  "delta": "((g - c) / 2) ** 2，g 为最低毛优势，c 为保守成本分位",
+  "equal_skill": "模型与盘口围绕真实概率的误差独立、同为标准差 s",
+  "market_is_truth": "盘口等于真实概率，模型偏离盘口的标准差为 s"
+ },
+ "markets": {
+  "主胜一类（均值 0.45，标准差 0.15）": [
+   {
+    "scenario": "equal_skill",
+    "s": 0.02,
+    "mean_paired_brier_difference": 0.0,
+    "sd_paired_brier_difference": 0.02685,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": 445787,
+     "g=0.05 c=0.02 delta=0.000225": 88057,
+     "g=0.05 c=0.01 delta=0.000400": 27862,
+     "g=0.08 c=0.02 delta=0.000900": 5504,
+     "g=0.10 c=0.02 delta=0.001600": 1742
+    }
+   },
+   {
+    "scenario": "market_is_truth",
+    "s": 0.02,
+    "mean_paired_brier_difference": 0.0004002,
+    "sd_paired_brier_difference": 0.01897,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": null,
+     "g=0.05 c=0.02 delta=0.000225": null,
+     "g=0.05 c=0.01 delta=0.000400": null,
+     "g=0.08 c=0.02 delta=0.000900": 8909,
+     "g=0.10 c=0.02 delta=0.001600": 1546
+    }
+   },
+   {
+    "scenario": "equal_skill",
+    "s": 0.03,
+    "mean_paired_brier_difference": 0.0,
+    "sd_paired_brier_difference": 0.04028,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": 1003096,
+     "g=0.05 c=0.02 delta=0.000225": 198143,
+     "g=0.05 c=0.01 delta=0.000400": 62694,
+     "g=0.08 c=0.02 delta=0.000900": 12384,
+     "g=0.10 c=0.02 delta=0.001600": 3919
+    }
+   },
+   {
+    "scenario": "market_is_truth",
+    "s": 0.03,
+    "mean_paired_brier_difference": 0.0009214,
+    "sd_paired_brier_difference": 0.02849,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": null,
+     "g=0.05 c=0.02 delta=0.000225": null,
+     "g=0.05 c=0.01 delta=0.000400": null,
+     "g=0.08 c=0.02 delta=0.000900": null,
+     "g=0.10 c=0.02 delta=0.001600": 10901
+    }
+   },
+   {
+    "scenario": "equal_skill",
+    "s": 0.05,
+    "mean_paired_brier_difference": 0.0,
+    "sd_paired_brier_difference": 0.06732,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": 2801657,
+     "g=0.05 c=0.02 delta=0.000225": 553414,
+     "g=0.05 c=0.01 delta=0.000400": 175104,
+     "g=0.08 c=0.02 delta=0.000900": 34589,
+     "g=0.10 c=0.02 delta=0.001600": 10944
+    }
+   },
+   {
+    "scenario": "market_is_truth",
+    "s": 0.05,
+    "mean_paired_brier_difference": 0.0024422,
+    "sd_paired_brier_difference": 0.04753,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": null,
+     "g=0.05 c=0.02 delta=0.000225": null,
+     "g=0.05 c=0.01 delta=0.000400": null,
+     "g=0.08 c=0.02 delta=0.000900": null,
+     "g=0.10 c=0.02 delta=0.001600": null
+    }
+   }
+  ],
+  "半球大小一类（均值 0.50，标准差 0.08）": [
+   {
+    "scenario": "equal_skill",
+    "s": 0.02,
+    "mean_paired_brier_difference": 0.0,
+    "sd_paired_brier_difference": 0.02793,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": 482465,
+     "g=0.05 c=0.02 delta=0.000225": 95302,
+     "g=0.05 c=0.01 delta=0.000400": 30155,
+     "g=0.08 c=0.02 delta=0.000900": 5957,
+     "g=0.10 c=0.02 delta=0.001600": 1885
+    }
+   },
+   {
+    "scenario": "market_is_truth",
+    "s": 0.02,
+    "mean_paired_brier_difference": 0.000403,
+    "sd_paired_brier_difference": 0.01975,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": null,
+     "g=0.05 c=0.02 delta=0.000225": null,
+     "g=0.05 c=0.01 delta=0.000400": null,
+     "g=0.08 c=0.02 delta=0.000900": 9769,
+     "g=0.10 c=0.02 delta=0.001600": 1684
+    }
+   },
+   {
+    "scenario": "equal_skill",
+    "s": 0.03,
+    "mean_paired_brier_difference": 0.0,
+    "sd_paired_brier_difference": 0.04193,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": 1086992,
+     "g=0.05 c=0.02 delta=0.000225": 214715,
+     "g=0.05 c=0.01 delta=0.000400": 67937,
+     "g=0.08 c=0.02 delta=0.000900": 13420,
+     "g=0.10 c=0.02 delta=0.001600": 4247
+    }
+   },
+   {
+    "scenario": "market_is_truth",
+    "s": 0.03,
+    "mean_paired_brier_difference": 0.000869,
+    "sd_paired_brier_difference": 0.02965,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": null,
+     "g=0.05 c=0.02 delta=0.000225": null,
+     "g=0.05 c=0.01 delta=0.000400": null,
+     "g=0.08 c=0.02 delta=0.000900": 5670405,
+     "g=0.10 c=0.02 delta=0.001600": 10172
+    }
+   },
+   {
+    "scenario": "equal_skill",
+    "s": 0.05,
+    "mean_paired_brier_difference": 0.0,
+    "sd_paired_brier_difference": 0.06996,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": 3026010,
+     "g=0.05 c=0.02 delta=0.000225": 597731,
+     "g=0.05 c=0.01 delta=0.000400": 189126,
+     "g=0.08 c=0.02 delta=0.000900": 37359,
+     "g=0.10 c=0.02 delta=0.001600": 11821
+    }
+   },
+   {
+    "scenario": "market_is_truth",
+    "s": 0.05,
+    "mean_paired_brier_difference": 0.0025027,
+    "sd_paired_brier_difference": 0.04945,
+    "matches_needed": {
+     "g=0.03 c=0.01 delta=0.000100": null,
+     "g=0.05 c=0.02 delta=0.000225": null,
+     "g=0.05 c=0.01 delta=0.000400": null,
+     "g=0.08 c=0.02 delta=0.000900": null,
+     "g=0.10 c=0.02 delta=0.001600": null
+    }
+   }
+  ]
+ }
+}

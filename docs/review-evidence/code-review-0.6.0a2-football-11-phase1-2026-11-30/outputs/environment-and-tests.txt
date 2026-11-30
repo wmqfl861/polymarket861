@@ -1,0 +1,37 @@
+审核环境与测试结果（2026-11-30，北京时间 18 时前后）
+
+审核对象：wmqfl861/polymarket861 main @ 4d74094cfa722b1df2819443199f9195e1d97e56（PR #6 合并后），安装包 0.6.0a2+providers.1
+环境：Linux 容器，无部署机访问，无任何密钥；Polymarket 与 BSD 的接口在本环境不可达，所有订单簿结论用仓库自带的真实原件
+
+解释器与依赖（按 constraints/research.txt 安装）
+  Python 3.11.18  numpy 2.3.5  scipy 1.17.0  httpx 0.28.1
+  Python 3.12.3   numpy 2.3.5  scipy 1.17.0  httpx 0.28.1
+  Python 3.13.18  numpy 2.3.5  scipy 1.17.0  httpx 0.28.1
+  ruff 0.17.6  mypy 1.18.2
+
+全部测试：python -m unittest discover -s tests -v（OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1）
+  3.11  Ran 1043 tests in 385.759s  OK (skipped=3)
+  3.12  Ran 1043 tests in 382.772s  OK (skipped=3)
+  3.13  Ran 1043 tests in 354.795s  OK (skipped=3)
+  三项跳过相同，都是 test_dashboard.DashboardBrowserTests 的可选浏览器冒烟测试
+  （'optional Chromium browser smoke test'，本环境没有设置 PM861_TEST_CHROMIUM；GitHub 上装了 Chromium 会运行）
+
+持续集成的其余各步（在 3.12 上本地运行）
+  scripts/check_league_boundaries.py                      退出码 0
+  scripts/check_recipe_references.py                      退出码 0（B0/B1/B3 各 61 条、B2 60 条已复核引用，unreviewed 0，obsolete 0）
+  scripts/check_paper_bindings.py                         退出码 0（105 处部署脚本绑定）
+  ruff check src tests scripts deploy                     All checks passed
+  mypy --strict（blob_storage、score_bounds、experiment_statistics） Success: no issues found in 3 source files
+  scripts/check_recipe_identity.py --approved scripts/football-recipe-baseline.json
+      3.11、3.12、3.13 各退出码 0；--compare 三份输出：parts_that_differ_between_interpreters 为空
+      B1/primary = 2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f
+  没有在本地运行：systemd-deploy 这一项（部署演练脚本）
+
+GitHub 上 4d74094 的检查（gh api repos/wmqfl861/polymarket861/commits/4d74094/check-runs）
+  unittest (3.11) success · unittest (3.12) success · unittest (3.13) success · recipe-identity success · systemd-deploy success
+
+十一联赛回测复现：pm861 football11 backtest --archives <三个 OpenFootball 仓库的固定提交>
+  football.json e6744429ee395bc86f247348c6184bb08d4eb361 · world 779121b5fadcdafa20430444c88dac6ce20afe81 · europe 63df627f3c87ce71708f016522ea236cf74332c3
+  有比分的常规赛 19,314 场；配对评分 16,812 场；M1 退回 M0 154 场；评分赛季 60 个；K1 无固定历史
+  逐联赛评分场数：葡超 2,142 · MLS 6,530 · 巴甲 1,031 · 荷甲 2,067 · 苏超 833 · 比甲 977 · 挪超 284 · 日本 J1 1,814 · 丹超 192 · 澳超 942
+  与 docs/football-11-plan/OPERATIONS.md 记录的数字逐项相同；完整输出见 football11-backtest-main-4d74094.json
