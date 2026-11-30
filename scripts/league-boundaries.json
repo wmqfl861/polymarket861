@@ -49,6 +49,18 @@
   "football_model.py": [
     "\"\"\"Distribution of regulation-time EPL scores; no network or database access.\"\"\""
   ],
+  "football_pregame.py": [
+    "# Domestic originals already use this scope/rights policy. For EPL the",
+    "def epl_context(data_dir, db, fixture, info, base, proof, at, *, pair=None, priced_facts=(), snapshot_at_seal=None):",
+    "def epl_formal_context(data_dir, db, fixture_id, seal, at):",
+    "if fixture[\"league\"] != \"epl\":",
+    "return epl_context(data_dir, db, dict(s) | {\"league\": \"epl\"}, info, base, proof, at,"
+  ],
+  "formal_decision_evidence.py": [
+    "\"\"\"Eligibility for the formal EPL paper account from native, point-in-time receipts.\"\"\"",
+    "from .football_pregame import epl_formal_context",
+    "return epl_formal_context(data_dir, db, fixture_id, seal, at)"
+  ],
   "forward_window.py": [
     "\"\" not in names and len(names) == len(set(names)) == 20",
     "\"\"\"Preregister a fixed sequence of official EPL rounds, including unpublished rounds.\"\"\"",

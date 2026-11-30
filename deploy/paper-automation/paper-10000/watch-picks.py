@@ -22,6 +22,7 @@ from polymarket861 import (
     big5_market_schedule,
     evidence,
     execution_books,
+    football_pregame,
     league_live_inputs,
     league_player_status,
     league_registry,
@@ -145,17 +146,20 @@ def epl_model(pick, at):
             "AND mode IN ('formal','technical') ORDER BY sealed_at DESC LIMIT 1",
             (fid, kick, at),
         ).fetchone()
-        require(entry, "no_current_match_seal")
-        base = pipeline._verified_seal(entry)
-        require(
-            all(base[k] == fixture[k] for k in SIDES), "seal_team_identity_disagrees"
-        )
         update = db.execute(
             "SELECT * FROM news_event_updates WHERE fixture_id=? AND kickoff=? AND "
             "json_extract(document,'$.created_at')<=? ORDER BY revision DESC LIMIT 1",
             (fid, kick, at),
         ).fetchone()
         doc = news_events._verified(update) if update else None
+        require(entry or doc, "no_current_match_or_event_news_seal")
+        regular = pipeline._verified_seal(entry) if entry else None
+        if regular:
+            require(all(regular[k] == fixture[k] for k in SIDES), "seal_team_identity_disagrees")
+        # A verified event-only arm can report its evidence while awaiting the scheduled seal.
+        base = regular or {"digest": doc["digest"], "input_cutoff": doc["cutoff"], "sealed_at": doc["created_at"],
+                           "horizon": "news_update", "model": doc["news_pair"]["base_model"],
+                           "fallback_reason": doc["fallback_reason"], "evidence": doc["training_evidence"]}
         cycle = db.execute(
             "SELECT review_at,retry_at,last_error FROM news_event_work WHERE fixture_id=? AND kickoff=?",
             (fid, kick),
@@ -170,14 +174,18 @@ def epl_model(pick, at):
             "model": base["model"],
             "training": base["evidence"]["training_matches"],
             "news_applied": None,
-            "main_digest": base["digest"],
+            "main_digest": regular["digest"] if regular else None,
+            "regular_seal_missing": regular is None,
             "news_cycle": cycle,
             "event_digest": doc["digest"] if doc else None,
         }
+        selected_pair = base.get("news_pair") if base.get("model") == "B3-news" else None
+        priced_facts = base.get("context", {}).get("player_news", {}).get("facts", ())
         primary = base
         alternative = base
-        if doc and doc["created_at"] > base["sealed_at"]:
-            pair = doc["news_pair"]
+        if doc and (regular is None or doc["created_at"] > base["sealed_at"]):
+            selected_pair = pair = doc["news_pair"]
+            priced_facts = doc["snapshot"]["facts"]
             require(
                 doc["schedule_version"] == s["version"]
                 and doc["cutoff"] <= doc["created_at"] < kick
@@ -233,13 +241,17 @@ def epl_model(pick, at):
                 if confirmed
                 else "unobserved",
             }
+        info["decision_evidence"] = football_pregame.epl_context(
+            ENGLISH, db, fixture, info, base, proof, at, pair=selected_pair, priced_facts=priced_facts,
+            snapshot_at_seal=doc["snapshot"] if not regular and doc else None,
+        )
         return (
             fixture,
             info,
             primary,
             alternative,
             lineups,
-            newest_cycle(cycle, "review_at", at),
+            "no_regular_forecast_seal" if not regular else newest_cycle(cycle, "review_at", at),
         )
 
 
@@ -332,6 +344,9 @@ def domestic_model(pick, at):
         "injury_state": player["injuries"]["state"],
         "news_cycle": cycle,
     }
+    info["decision_evidence"] = football_pregame.domestic_context(
+        DOMESTIC, fixture, info, b, n, binding, player, at
+    )
     return (
         fixture,
         info,
@@ -340,6 +355,21 @@ def domestic_model(pick, at):
         lineups,
         newest_cycle(cycle, "due", at),
     )
+
+
+def refresh_decision(pick, at, stage, *, expected_seal=None, expected_evidence=None):
+    model = epl_model if pick["league"] == "epl" else domestic_model
+    fixture, info, _, _, _, issue = model(pick, at)
+    require(fixture["fixture_id"] == pick["forecast_fixture_id"] and
+            store.iso(fixture["kickoff"]) == store.iso(pick["kickoff"]) and
+            all(not pick.get(s) or pick[s] == fixture[s] for s in SIDES), "decision_fixture_changed")
+    require(not issue, issue)
+    require(not expected_seal or info["digest"] == expected_seal, "decision_forecast_superseded")
+    checked = football_pregame.check(fixture, info, at, stage)
+    require(checked["eligible"], "pregame_evidence: " + ", ".join(checked["reasons"]))
+    require(not expected_evidence or checked["evidence_sha256"] == expected_evidence,
+            "decision_evidence_changed")
+    return info["decision_evidence"], checked
 
 
 def read_event(slug):
@@ -792,6 +822,10 @@ def monitor(picks):
                 "model_fixture_season_differs",
             )
             row["model"], row["lineups"] = info, lineups
+            reviewed = football_pregame.check(fixture, info, at)
+            row["decision_evidence"] = info["decision_evidence"]
+            row["decision_review"] = reviewed
+            row["reasons"].extend(reviewed["reasons"])
             if problem:
                 row["reasons"].append(problem)
             minutes = (
@@ -818,8 +852,9 @@ def monitor(picks):
             newest_lineup = max(
                 (
                     v["received_at"]
-                    for v in lineups.values()
-                    if v["confirmed"] and v.get("received_at")
+                    for side, v in lineups.items()
+                    if v["confirmed"] and v.get("received_at") and not
+                    info["decision_evidence"]["checks"]["lineups"][side].get("matched_priced_lineup")
                 ),
                 default=None,
             )
@@ -972,6 +1007,8 @@ def monitor(picks):
             elif "ask_above_frozen_limit" in row["reasons"]:
                 row["state"] = "price_above_limit"
             elif not row["reasons"]:
+                refresh_decision(p, store.now_utc(), "research", expected_seal=row["model"]["digest"],
+                                 expected_evidence=row["decision_review"]["evidence_sha256"])
                 row["state"] = "retain"
         except ERRORS as exc:
             row["reasons"].append(str(exc))

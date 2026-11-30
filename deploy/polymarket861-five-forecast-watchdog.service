@@ -5,6 +5,6 @@ Description=Check the four domestic forecast workers and their outstanding sourc
 Type=oneshot
 Environment=PM861_DATA_DIR=%h/.local/share/polymarket861-five/research
 ExecStart=%h/.local/share/polymarket861-five/venv/bin/pm861 big5-scheduler watchdog --alert-on-unavailable
-TimeoutStartSec=30s
+TimeoutStartSec=60s
 NoNewPrivileges=yes
 UMask=0077

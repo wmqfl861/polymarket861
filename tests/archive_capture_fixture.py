@@ -169,6 +169,9 @@ def forecast_example(root, op):
         "matrix": [[str(1 - p)], [0], [0], [str(p)]],
     }
     i["forecast_digest"] = store.digest(payload)
+    import decision_evidence_fixture
+
+    decision_evidence_fixture.publish(root, i["match_id"], i["prediction_at"])
     with closing(store.connect(root)) as db, db:
         db.execute(
             "INSERT OR IGNORE INTO trial_activations VALUES (?,?,?,?)",

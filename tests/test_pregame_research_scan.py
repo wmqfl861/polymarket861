@@ -16,6 +16,7 @@ if sys.platform != "linux":
     raise unittest.SkipTest("the paper deployment uses Linux file locks")
 
 from polymarket861.football11 import status
+from test_pregame_evidence import SEAL, verified_context
 
 RESEARCH = Path(__file__).resolve().parents[1] / "deploy/paper-automation/research"
 sys.path.insert(0, str(RESEARCH))
@@ -153,6 +154,76 @@ class Football11Observations(unittest.TestCase):
         self.assertNotIn("markets", summary["sports_odds"])
         detail = self.run_scan("--sports-odds", scan.SPORTS_ODDS, "--odds-detail")["sports_odds"]
         self.assertEqual([o["quote"]["decimal_odds"] for o in detail["markets"][0]["outcomes"]], ["2.00", None])
+
+    def test_nba_and_football_evidence_is_rechecked_after_sampling_books(self):
+        now = datetime.now(UTC)
+        end = (now + timedelta(hours=2)).isoformat()
+        stamp = now.isoformat()
+        nba_file, football_file, account_file = (self.root / s for s in ("nba.json", "football.json", "account.json"))
+        nba = {"schema": "sealed-nba-research-v1", "checked_at": stamp, "markets": [
+            dict(game_id="nba:1", home="CHA", away="WAS", kickoff=end, until=end, n1=".51", n2=".52",
+                 family="total", condition="nc", rule="nr", seal=SEAL, token="nt")]}
+        ctx = verified_context("football", now=now, game_id="en:1", home="Home", away="Away")
+        row = dict(league="epl", fixture="pm-epl", fixture_id="en:1", home="Home", away="Away",
+                   token_id="ft", kickoff=end, valid_until=end, checked_at=stamp, family="moneyline", side="away",
+                   outcome="Yes", display="Away", market_slug="pm-away", condition_id="fc", line=None,
+                   limit_price=".55", decision_evidence=ctx,
+                   research=dict(model_probability=".65", no_news_probability=".64", conservative_fair=".62",
+                                 rule_sha256="fr", model_sha256=SEAL, fee_schedule={}, injury_evidence_state="reviewed"))
+        feed = dict(schema_version=1, policy_id="verified-football-recommendations-v1",
+                    checked_at=stamp, status="ok", recommendations=[row])
+        account = dict(schema="five-league-paper-risk-v1", as_of=stamp, state="ok",
+                       evidence_mode="local_receipts", decisions=[], positions=[])
+        for path, obj in ((nba_file, nba), (football_file, feed), (account_file, account)):
+            path.write_text(json.dumps(obj))
+        args = ("--nba-feed", nba_file, "--football-feed", football_file, "--football-account", account_file)
+
+        def price(rows):
+            self.assertEqual([r["sport"] for r in rows], ["football"])
+            return [dict(r, quoted=now, price=D(".50")) for r in rows]
+
+        with patch.object(scan, "ranked", side_effect=price):
+            result = self.run_scan(*args)
+        self.assertEqual([r["sport"] for r in result["research_picks"]], ["football"])
+        self.assertIn("missing_match_evidence", result["evidence_holds"][0]["reasons"])
+
+        def prior_pricing(rows):
+            self.assertEqual([r["sport"] for r in rows], ["football", "nba"])
+            return [dict(r, quoted=now, price=D(".50")) for r in rows]
+
+        history = self.root / "history"
+        with patch.object(scan, "ranked", side_effect=prior_pricing):
+            result = self.run_scan(*args, "--archive-decisions", history)
+        snap, = history.glob("*.json")
+        archived = json.loads(snap.read_bytes())
+        self.assertEqual((history.stat().st_mode & 0o777, snap.stat().st_mode & 0o777), (0o700, 0o600))
+        self.assertEqual([r["sport"] for r in result["research_picks"]], ["football"])
+        self.assertNotIn("decision_evidence", result["research_picks"][0])
+        self.assertNotIn("evidence_candidates", result)
+        self.assertEqual([r["decision_gate"]["eligible"] for r in archived["evidence_candidates"]], [True, False])
+        self.assertEqual(archived["research_picks"][0]["decision_evidence"], ctx)
+        with self.assertRaises(FileExistsError):
+            scan.archive_decisions(history, datetime.fromisoformat(archived["checked_at"]), [], [])
+        self.assertEqual(archived, json.loads(snap.read_bytes()))
+
+        def revised_while_pricing(rows):
+            row["decision_evidence"]["checks"]["team_news"]["away"]["sha256"] = "2" * 64
+            football_file.write_text(json.dumps(feed))
+            return price(rows)
+
+        with patch.object(scan, "ranked", side_effect=revised_while_pricing):
+            result = self.run_scan(*args)
+        self.assertEqual(result["research_picks"], [])
+        self.assertIn("evidence_changed_while_pricing", [r for hold in result["evidence_holds"] for r in hold["reasons"]])
+
+        # Even a complete row in the private upstream array can never migrate into a public recommendation.
+        feed.update(recommendations=[], evidence_candidates=[row])
+        football_file.write_text(json.dumps(feed))
+        with patch.object(scan, "ranked", side_effect=prior_pricing):
+            result = self.run_scan(*args, "--archive-decisions", history)
+        self.assertFalse(result["research_picks"])
+        last = json.loads(max(history.glob("*.json")).read_bytes())
+        self.assertEqual(last["evidence_candidates"][0]["decision_gate"]["reasons"], ["upstream_evidence_hold"])
 
     def test_default_summary_is_separate_from_ranked_sources(self):
         summary = status(self.study)

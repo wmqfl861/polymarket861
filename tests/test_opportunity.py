@@ -13,6 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlencode
 
+import decision_evidence_fixture
 from polymarket861 import (
     datasets,
     evidence,
@@ -120,6 +121,7 @@ def reply(value, when, url):
 
 class Opportunities(unittest.TestCase):
     def setUp(self):
+        decision_evidence_fixture.use_scout(self)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
@@ -220,6 +222,7 @@ class Opportunities(unittest.TestCase):
                 },
             )
         lineup_at = CUT - timedelta(minutes=8)
+        decision_evidence_fixture.publish(self.root, FID, store.iso(lineup_at))
         with at(lineup_at):
             evidence.import_evidence(
                 self.root,

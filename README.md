@@ -12,6 +12,8 @@
 
 五大联赛共享模拟账户。七天扫描提供研究候选，账本记录已成交的模拟仓位。可按需运行未来 24 小时的只读筛选。[研究筛选](deploy/paper-automation/research/) · [部署交接](docs/five-leagues-0.5/PAPER-AUTOMATION-HANDOFF.md)。
 
+赛前研究和模拟新仓已接入逐队伤停、球员状态、俱乐部新闻、阵容与赛程的核验。后台保存按原价格条件入选的对照方向，并用赛后兑付复盘。[资讯核验、运行与交接](docs/PREGAME-DECISION-EVIDENCE.md)
+
 英超 SQLite 热修复将赛程原件的耗时核验移到 SQLite 写事务之外，使心跳和预测任务能在核验期间续租。[故障、修复、验收与回退交接](docs/EPL-SQLITE-HOTFIX-HANDOFF.md)
 
 0.5.0a3 修复四国采集写库冲突。目录故障恢复后，值守会在尚可执行的赛前时窗重查；看门狗分国报告目录新鲜度。排期研究模拟可标明费用估计并按成交档位扣除份额。英超新增只读新闻预检，显示本机封存能否取得试验所需原件。[全新部署](docs/five-leagues-0.5/DEPLOY-0.5.0a3.md) · [本轮修复与实测](docs/five-leagues-0.5/CLAUDE-REVIEW-RESPONSE-0.5.0a3.md) · [独立审核](docs/five-leagues-0.5/INDEPENDENT-REVIEW-0.5.0a3.md)

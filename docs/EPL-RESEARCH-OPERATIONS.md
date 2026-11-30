@@ -12,11 +12,13 @@ systemctl show -p Id -p User -p ExecStart -p ActiveState \
   polymarket861-five-watch.service polymarket861-nba-markets.service \
   pm861-epl-research.service pm861-sports-odds.service
 systemctl list-timers --all 'polymarket861-*' 'pm861-epl-*' 'pm861-football11-*' \
-  pm861-recommendation-feed.timer pm861-paper-10000.timer pm861-sports-odds.timer
+  pm861-recommendation-feed.timer pm861-paper-10000.timer pm861-sports-odds.timer pm861-decision-review.timer
 nba_runtime=$(loginctl show-user pm861-nba -p RuntimePath --value)
 sudo -Hu pm861-nba env XDG_RUNTIME_DIR="$nba_runtime" \
   systemctl --user list-timers --all 'polymarket861-nba-*'
 ```
+
+另查足球推荐刷新后的 pm861-decision-audit.service、NBA 逐队导出以及每日赛后评分的最近一次结果。[赛前资讯决策交接](PREGAME-DECISION-EVIDENCE.md)
 
 运行 `pm861-sports-odds status` 查看足球与 NBA 让分、单队大小和足球双进的最近一期。核对 `checked_at`、各联赛目录状态和 `quotes_at_collection`。读取时仍有效的报价方向数在 `quotes.states.ok`。[赛前赔率交接](SPORTS-MARKET-ODDS.md)
 

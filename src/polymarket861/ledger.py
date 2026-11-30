@@ -8,7 +8,7 @@ from datetime import timedelta
 from decimal import ROUND_DOWN
 from pathlib import Path
 
-from . import dbscope, kickoff_proof, market_provider, store
+from . import dbscope, formal_decision_evidence, kickoff_proof, market_provider, store
 from .archive_proof import eligible_book, research_tier
 from .ledger_rules import (
     MAX_GAP,
@@ -744,6 +744,8 @@ def freeze(data_dir, account, intent, book, *, replay_op=None):
                 (account, c["condition_id"], c["token_id"]),
             ).fetchone():
                 raise ValueError("token already resolved")
+            if mode == "formal":
+                formal_decision_evidence.require(obj, data_dir, db, intent, obj["sealed_at"])
             obj.update(
                 locked_quantity=fmt(candidate["gross"]),
                 execution_target=iso(
@@ -1147,6 +1149,10 @@ def evaluate(data_dir, account, intent_id, book, *, actual_kickoff=None, _recove
                 raise ValueError(
                     "remaining depth, price, cash or fixture risk insufficient"
                 )
+            if mode == "formal":
+                # A restarted worker can fill only against the information already received
+                # at the archived execution quote. Later reports cannot rescue the order.
+                formal_decision_evidence.require(obj, data_dir, db, intent, second["received"], execution=True)
             spent, net = fill["spent"], fill["net"]
             cash = number(account_row(db, account)["cash"]) - spent
             if cash < 0:

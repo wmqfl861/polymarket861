@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+import decision_evidence_fixture
 from archive_capture_fixture import exchange_op, forecast_example, formal_example
 from polymarket861 import ledger as L
 from polymarket861 import kickoff_proof, store
@@ -15,6 +16,7 @@ from polymarket861.ledger_rules import iso
 
 class StrategyTests(unittest.TestCase):
     def setUp(self):
+        decision_evidence_fixture.use_scout(self)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)

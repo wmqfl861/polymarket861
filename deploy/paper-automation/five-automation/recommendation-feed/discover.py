@@ -142,13 +142,26 @@ def verify_model(fixture):
     row, info, arm, alternative, lineups, problem = (
         watch.epl_model if pick["league"] == "epl" else watch.domestic_model
     )(pick, now)
-    require(not problem, problem)
     require(
         row["season"] == pick["season"]
         and row["fixture_id"] == pick["forecast_fixture_id"]
         and all(row[s] == pick[s] for s in SIDES),
         "forecast_and_schedule_disagree",
     )
+    review = watch.football_pregame.check(row, info, now)
+    result = {"info": info, "lineups": {s: lineups[s]["confirmed"] for s in SIDES},
+              "with": arm, "without": alternative, "decision_review": review}
+    if problem:
+        result["hold"] = [problem]
+        return result
+    try:
+        eligible_forecast(pick, info, lineups, now)
+    except ValueError as exc:
+        result["hold"] = [str(exc)]
+    return result
+
+
+def eligible_forecast(pick, info, lineups, now):
     require(
         info["model"] == "B1" and info["training"] > 0 and len(info["digest"]) == 64,
         "missing_verified_fitted_forecast",
@@ -167,6 +180,7 @@ def verify_model(fixture):
             all(
                 not lineups[s].get("received_at")
                 or lineups[s]["received_at"] <= info["cutoff"]
+                or info["decision_evidence"]["checks"]["lineups"][s].get("matched_priced_lineup")
                 for s in SIDES
             ),
             "forecast_predates_confirmed_elevens",
@@ -177,12 +191,6 @@ def verify_model(fixture):
             or store.instant(info["cutoff"]) >= kickoff - timedelta(minutes=60),
             "forecast_predates_final_hour",
         )
-    return {
-        "info": info,
-        "lineups": {s: lineups[s]["confirmed"] for s in SIDES},
-        "with": arm,
-        "without": alternative,
-    }
 
 
 def scoreboard(league, date):
@@ -504,7 +512,8 @@ def evaluate(f, model, book, r, first, second, account):
         "best_ask": q[1]["ask"],
         "worst_best_ask": max(z["ask"] for z in q),
         "checked_at": at,
-        "valid_until": stamp(expiry),
+        "valid_until": min(stamp(expiry), model["decision_review"]["valid_until"] or stamp(expiry)),
+        "decision_evidence": model["info"]["decision_evidence"],
         "reference_stake": ref,
         "reference_stake_currency": "simulated_USD",
         "research": {
@@ -635,6 +644,8 @@ def run(start):
             fixtures[slug] = f
             stages[slug] = {
                 "fixture": slug,
+                "fixture_id": f["forecast_fixture_id"],
+                "home": f.get("home"), "away": f.get("away"),
                 "league": league,
                 "kickoff": f["kickoff"],
                 "state": "pending",
@@ -666,7 +677,7 @@ def run(start):
     markets = {}
     pagekeys = sorted({(f["league"], f["kickoff"][:10]) for f in eligible})
     tasks = []
-    tasks.extend((verify_model, (f,), f, "forecast") for f in eligible)
+    tasks.extend((verify_model, (f,), f, "forecast") for f in fixtures.values())
     tasks.extend((markets_for, (f,), f, "gamma") for f in eligible)
     tasks.extend(
         (scoreboard, page, {"league": page[0], "fixture": None}, "scoreboard")
@@ -681,6 +692,15 @@ def run(start):
             try:
                 result = future.result()
                 if stage == "forecast":
+                    state = stages[f["fixture"]]
+                    state["decision_evidence"] = result["info"].get("decision_evidence")
+                    state["decision_review"] = result.get("decision_review", {"eligible": False, "reasons": ["missing_match_evidence"]})
+                    result["decision_review"] = state["decision_review"]
+                    if result.get("hold"):
+                        gap(f, "decision_evidence", ", ".join(result["hold"]))
+                        continue
+                    if not result["decision_review"]["eligible"]:
+                        gap(f, "decision_evidence", ", ".join(result["decision_review"]["reasons"]))
                     models[f["fixture"]] = result
                     stages[f["fixture"]]["injury_evidence_state"] = result["info"].get(
                         "injury_state", "see_production_news_facts"
@@ -812,6 +832,7 @@ def run(start):
         if err:
             setting_errors[condition] = err
     choices = []
+    evidence_candidates = []
     for slug, rows in passed.items():
         f = fixtures[slug]
         state = stages[slug]
@@ -845,6 +866,26 @@ def run(start):
                 continue
             accepted.append(row)
         if accepted:
+            review = models[slug]["decision_review"]
+            if not review["eligible"]:
+                # Same quotes and verified economics as the regular discovery pass.
+                # These observations have no trade size, publication pin or recommendation.
+                for item in accepted:
+                    evidence_candidates.append({**item, "evidence_status": "held",
+                        "reference_stake": None, "decision_review": review})
+                state["state"] = "insufficient_evidence"
+                continue
+            try:
+                watch.refresh_decision(f, store.now_utc(), "research",
+                    expected_seal=models[slug]["info"]["digest"],
+                    expected_evidence=review["evidence_sha256"])
+            except ERRORS as exc:
+                verified.discard(slug)
+                state["state"] = "insufficient_evidence"
+                state.pop("decision_evidence", None)
+                state["decision_review"] = {"eligible": False, "reasons": [str(exc)]}
+                gap(f, "decision_recheck", exc)
+                continue
             top = min(
                 accepted,
                 key=lambda r: (
@@ -886,6 +927,7 @@ def run(start):
         "window_end": end,
         "valid_until": stamp(expiry),
         "recommendations": choices,
+        "evidence_candidates": [r for r in evidence_candidates if r["valid_until"] > finished],
         "published_fixtures": pins,
         "coverage": {
             "directions_pending_prospective_evidence": HELD_DIRECTIONS,
@@ -958,6 +1000,7 @@ def main():
                 "window_end": stamp(store.instant(start) + timedelta(days=7)),
                 "valid_until": now,
                 "recommendations": [],
+                "evidence_candidates": [],
                 "published_fixtures": previous.get("published_fixtures", {})
                 if previous.get("policy_id") in PIN_POLICIES
                 else {},
