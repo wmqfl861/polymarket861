@@ -13,6 +13,7 @@ DAY = timedelta(days=1)
 LEAGUES = {"epl", "lal", "bun", "sea", "fl1"}
 FOOTBALL_POLICIES = {"verified-football-recommendations-v1", "verified-football-recommendations-v3"}
 FOOTBALL11_SUMMARY = Path("/var/lib/polymarket861-research/football11/observations.json")
+SPORTS_ODDS = Path("/var/lib/polymarket861-research/sports-odds/latest.json")
 
 
 def verified_positions(account):
@@ -132,11 +133,43 @@ def read_football11_summary(path):
     return data
 
 
+def read_sports_odds(path, now, detail=False):
+    data = json.loads(path.read_bytes())
+    if (not isinstance(data, dict) or data.get("schema") != "polymarket-sports-odds-v1"
+            or data.get("mode") != "observed_odds" or not isinstance(data.get("markets"), list)
+            or not isinstance(data.get("leagues"), dict)):
+        raise ValueError("expected a public sports odds snapshot")
+    checked = rules.instant(data["checked_at"])
+    valid = 0
+    for market in data["markets"]:
+        kickoff = rules.instant(market["kickoff"])
+        for outcome in market["outcomes"]:
+            quote = outcome["quote"]
+            if quote["state"] == "ok":
+                if checked <= now < min(kickoff, rules.instant(quote["valid_until"])):
+                    valid += 1
+                else:
+                    quote.update(state="expired", decimal_odds=None)
+    result = {"checked_at": data["checked_at"], "read_at": now.isoformat(), "state": data["state"],
+              "market_count": len(data["markets"]), "currently_valid_outcomes": valid,
+              "quotes_at_collection": data["quotes"], "leagues": {
+                  code: {"state": row["state"], "reason": row.get("reason"),
+                         "listed_families": row["listed_families"],
+                         "order_books_at_collection": row.get("order_books_at_collection")}
+                  for code, row in data["leagues"].items()}}
+    if detail:
+        result["markets"] = data["markets"]
+    json.dumps(result, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--football-feed", type=Path, help="published football feed.json")
     parser.add_argument("--football-account", type=Path, help="matching paper account-status.json")
     parser.add_argument("--nba-feed", type=Path, help="JSON file from export_nba.py")
+    parser.add_argument("--sports-odds", type=Path, help="read a published Polymarket sports odds snapshot")
+    parser.add_argument("--odds-detail", action="store_true", help="include each listed line and both token prices")
     study = parser.add_mutually_exclusive_group()
     study.add_argument("--football11-data-dir", type=Path,
                        help="read eleven-league status directly from the study directory")
@@ -158,8 +191,9 @@ def main():
                 parser.error(f"{path}: {exc}")
             if not isinstance(exc, FileNotFoundError):
                 print(f"eleven-league observations unavailable: {path}: {exc}", file=sys.stderr)
-    if not (args.football_feed or args.nba_feed or observations):
-        parser.error("supply football input files, --nba-feed, --football11-data-dir or --football11-observations")
+    odds_path = args.sports_odds or SPORTS_ODDS
+    if not (args.football_feed or args.nba_feed or observations or args.sports_odds or odds_path.is_file()):
+        parser.error("supply football inputs, an NBA feed, football11 observations or a sports odds snapshot")
     ordered = ranked(inputs(args, datetime.now(UTC)))
     checked = datetime.now(UTC)
     # A new fill, schedule or seal can arrive while sampling the two order books.
@@ -173,6 +207,13 @@ def main():
     output = {"checked_at": checked.isoformat(), "research_picks": shortlist(valid, checked)}
     if observations is not None:
         output["football11_observations"] = observations
+    try:
+        output["sports_odds"] = read_sports_odds(odds_path, checked, args.odds_detail)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:
+        if args.sports_odds:
+            parser.error(f"{odds_path}: {exc}")
+        if not isinstance(exc, FileNotFoundError):
+            print(f"sports odds unavailable: {odds_path}: {exc}", file=sys.stderr)
     print(json.dumps(output, default=str, ensure_ascii=False, allow_nan=False))
 
 

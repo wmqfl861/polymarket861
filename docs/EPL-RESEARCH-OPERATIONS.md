@@ -10,13 +10,15 @@
 systemctl show -p Id -p User -p ExecStart -p ActiveState \
   polymarket861-season.service polymarket861-five-forecast.service \
   polymarket861-five-watch.service polymarket861-nba-markets.service \
-  pm861-epl-research.service
+  pm861-epl-research.service pm861-sports-odds.service
 systemctl list-timers --all 'polymarket861-*' 'pm861-epl-*' 'pm861-football11-*' \
-  pm861-recommendation-feed.timer pm861-paper-10000.timer
+  pm861-recommendation-feed.timer pm861-paper-10000.timer pm861-sports-odds.timer
 nba_runtime=$(loginctl show-user pm861-nba -p RuntimePath --value)
 sudo -Hu pm861-nba env XDG_RUNTIME_DIR="$nba_runtime" \
   systemctl --user list-timers --all 'polymarket861-nba-*'
 ```
+
+运行 `pm861-sports-odds status` 查看足球与 NBA 让分、单队大小和足球双进的最近一期。核对 `checked_at`、各联赛目录状态和 `quotes_at_collection`。读取时仍有效的报价方向数在 `quotes.states.ok`。[赛前赔率交接](SPORTS-MARKET-ODDS.md)
 
 查看十一联赛定时器后，以 `ubuntu` 读取最新摘要。核对每行的 `schedule.state`、`market_scan.state` 及其时间，并查看 `lineups.observations`。整点采集赛程及赛果，每分钟检查首发，盘口在每小时第 7、37 分钟扫描。具体恢复命令和数据目录见[十一联赛本机交接](football-11-plan/OPERATIONS.md#本机集成交接)。
 

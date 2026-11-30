@@ -3,11 +3,11 @@ set -eu
 
 research_dir=$(dirname -- "$(realpath -- "$0")")
 deployment=/mnt/d/polymarket861
-if [ "$#" -eq 0 ]; then
+if [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = --odds-detail ]; }; then
     set -- \
         --football-feed "$deployment/.local-deploy/five-automation/recommendation-feed/feed.json" \
         --football-account "$deployment/.local-deploy/paper-10000/account-status.json" \
-        --nba-feed /var/lib/polymarket861-research/nba/feed.json
+        --nba-feed /var/lib/polymarket861-research/nba/feed.json "$@"
 fi
 
 exec /mnt/d/polymarket861-football11/current/bin/python -B "$research_dir/scan.py" "$@"

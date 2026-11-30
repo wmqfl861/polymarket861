@@ -1,0 +1,11 @@
+[Unit]
+Description=Check football and NBA Polymarket odds every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:30
+AccuracySec=2s
+Persistent=true
+Unit=pm861-sports-odds.service
+
+[Install]
+WantedBy=timers.target

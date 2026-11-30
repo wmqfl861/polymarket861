@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+
+case "${1:-status}" in
+  status)
+    if [ "$#" -gt 0 ]; then shift; fi
+    snapshot=/var/lib/polymarket861-research/sports-odds/latest.json
+    exec /mnt/d/polymarket861-sports-odds/current/bin/python -I -B -m polymarket861 \
+      --data-dir /var/lib/polymarket861-research/sports-odds \
+      sports-odds status --snapshot "$snapshot" "$@"
+    ;;
+  scan)
+    if [ "$#" -ne 1 ]; then
+      echo 'Production scan uses the 24-hour systemd configuration.' >&2
+      exit 2
+    fi
+    sudo systemctl start pm861-sports-odds.service
+    exec "$0" status
+    ;;
+  -h|--help)
+    echo 'pm861-sports-odds [status [--league CODE ...] [--family FAMILY] [--fixture SLUG] [--detail] | scan]'
+    ;;
+  *)
+    echo 'Usage: pm861-sports-odds [status [options] | scan]' >&2
+    exit 2
+    ;;
+esac
