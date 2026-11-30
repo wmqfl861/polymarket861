@@ -1,4 +1,6 @@
 import json
+import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -100,6 +102,102 @@ class ArchiveTests(TestCase):
         )
         data["markets"][0]["sportsMarketType"] = "soccer_first_half_team_totals"
         self.assertIsNone(provider.normalized_markets(data)[0]["family"])
+
+    def test_catalog_normalization_leaves_archive_writer_available(self):
+        events = [event(), event("-more-markets")]
+        receipt = reply(events)
+        normalize = provider.normalized_markets
+        seen = []
+
+        def check_writer(item, **kwargs):
+            with closing(sqlite3.connect(self.root / "runtime.sqlite3", timeout=0)) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                self.assertEqual(db.execute("SELECT count(*) FROM ma_events").fetchone()[0], 0)
+            seen.append(item["slug"])
+            return normalize(item, **kwargs)
+
+        with (
+            patch.object(archive, "league_tag", return_value=82),
+            patch.object(archive, "_fetch", return_value=(events, receipt, "source")),
+            patch.object(provider, "normalized_markets", side_effect=check_writer),
+        ):
+            result = archive.catalog_window(self.root, "week", T.isoformat(), (T + timedelta(days=1)).isoformat())
+        self.assertEqual(seen, [item["slug"] for item in events])
+        self.assertEqual(result["fixtures_observed"], [FIX])
+        self.assertTrue(result["page_walk_complete"])
+
+    def test_existing_archive_installs_contract_receipt_lookup(self):
+        with closing(archive.database(self.root)) as db, db:
+            db.execute("DROP INDEX ma_contract_event_receipt")
+            db.execute("DELETE FROM runtime_schema_versions WHERE component='market-contract-receipt-lookup'")
+        with closing(archive.database(self.root)) as db:
+            columns = [row["name"] for row in db.execute("PRAGMA index_info(ma_contract_event_receipt)")]
+            self.assertEqual(columns, ["event_slug", "received_at", "sha"])
+
+    def test_event_normalization_leaves_archive_writer_available(self):
+        data = event()
+        normalize = provider.normalized_markets
+
+        def check_writer(item, **kwargs):
+            with closing(sqlite3.connect(self.root / "runtime.sqlite3", timeout=0)) as db, db:
+                db.execute("BEGIN IMMEDIATE")
+                self.assertEqual(db.execute("SELECT count(*) FROM ma_events").fetchone()[0], 0)
+            return normalize(item, **kwargs)
+
+        with (
+            patch.object(archive, "_fetch", return_value=(data, reply(data), "single-event")),
+            patch.object(provider, "normalized_markets", side_effect=check_writer) as checked,
+        ):
+            self.assertEqual(archive.observe_event(self.root, FIX), FIX)
+        checked.assert_called_once()
+        self.assertEqual([market["source_sha256"] for market in archive.contracts(self.root, FIX)], ["single-event"])
+
+    def test_catalog_publication_is_atomic_and_retry_preserves_row_ids(self):
+        events = [event(), event("-more-markets")]
+        receipt = reply(events)
+        tables = ("ma_events", "ma_event_states", "ma_contract_payloads", "ma_contract_receipts")
+        with closing(archive.database(self.root)) as db, db:
+            db.execute(
+                "CREATE TRIGGER reject_last BEFORE INSERT ON ma_contract_receipts "
+                "WHEN NEW.event_slug LIKE '%-more-markets' BEGIN SELECT RAISE(ABORT,'publication failed'); END"
+            )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "publication failed"):
+            archive._index_catalog_page(self.root, events, receipt, "source")
+        with closing(archive.database(self.root)) as db, db:
+            for table in tables:
+                self.assertEqual(db.execute(f"SELECT count(*) FROM {table}").fetchone()[0], 0, table)
+            db.execute("DROP TRIGGER reject_last")
+        rows = []
+        for _ in range(2):
+            archive._index_catalog_page(self.root, events, receipt, "source")
+            with closing(archive.database(self.root)) as db:
+                rows.append([
+                    list(map(tuple, db.execute(f"SELECT rowid,* FROM {table} ORDER BY rowid")))
+                    for table in tables
+                ])
+        self.assertEqual(rows[0], rows[1])
+        self.assertEqual([len(group) for group in rows[0]], [2, 2, 2, 2])
+
+    def test_catalog_rechecks_a_prepared_payload_id_at_publication(self):
+        events = [event()]
+        archive._index_catalog_page(self.root, events, reply(events), "first")
+        with closing(archive.database(self.root)) as db, db:
+            db.execute(
+                "CREATE TRIGGER change_binding AFTER INSERT ON ma_events WHEN NEW.sha='second' "
+                "BEGIN UPDATE ma_contract_payloads SET body='{}' WHERE id=1; END"
+            )
+        second = reply(events, T + timedelta(minutes=1))
+        archive._index_catalog_page(self.root, events, second, "second")
+        with closing(archive.database(self.root)) as db:
+            payload_id, payload = db.execute(
+                "SELECT r.payload_id,c.payload FROM ma_contract_receipts r JOIN ma_contracts c "
+                "ON c.rowid=r.id WHERE r.sha='second'"
+            ).fetchone()
+        self.assertNotEqual(payload_id, 1)
+        restored = json.loads(payload)
+        self.assertEqual(restored["recorded_at"], second.received_at)
+        self.assertEqual(restored["source_sha256"], "second")
+        self.assertEqual(restored["condition_id"], CON)
 
     def test_legacy_moneyline_strict_question(self):
         data = event()
@@ -270,6 +368,51 @@ class ArchiveTests(TestCase):
         self.assertEqual(a["source_sha256"], b["source_sha256"])
         self.assertEqual(b["asks"][1]["size"], "17")
         self.assertEqual(a["asks"][1]["size"], "4")
+
+    def test_failed_batch_only_attempts_individual_books_while_the_window_is_open(self):
+        deadline = T + timedelta(seconds=10)
+        markets = provider.normalized_markets(event())
+        for after_batch, expected in ((deadline, []), (T, ["11", "22"])):
+            with (
+                self.subTest(after_batch=after_batch),
+                patch.object(archive, "contracts", return_value=markets),
+                patch.object(archive, "now_utc", return_value=provider.iso(T)) as clock,
+            ):
+                individual = []
+
+                def read(root, operation, selector, url, params, **kwargs):
+                    if operation == "books":
+                        clock.return_value = provider.iso(after_batch)
+                        raise TimeoutError("batch deadline")
+                    individual.append(selector)
+                    raise OSError("individual book unavailable")
+
+                report = archive.capture(
+                    self.root, FIX, workers=1, discovery={"events": [FIX], "gaps": []},
+                    deadline=provider.iso(deadline), fetch=read,
+                )
+                self.assertEqual(report["batch_error"], "batch deadline")
+                self.assertEqual(individual, expected)
+                self.assertEqual({r["token_id"] for r in report["observations"]}, {"11", "22"})
+                reason = "individual book unavailable" if expected else "capture request window has already elapsed"
+                self.assertTrue(all(r["error"] == reason for r in report["observations"]))
+
+    def test_only_scheduled_regular_batches_get_the_longer_per_attempt_timeout(self):
+        cutoff = provider.iso(T + timedelta(minutes=15))
+        for native_only, deadline, expected in (
+            (False, cutoff, {"attempts": 3, "timeout": 12}),
+            (True, cutoff, {"attempts": 1}),
+            (False, None, {"attempts": 3}),
+        ):
+            with (
+                self.subTest(native_only=native_only, deadline=deadline),
+                patch.object(archive, "contracts", return_value=provider.normalized_markets(event())),
+                patch.object(archive, "_fetch", side_effect=archive.DeferredFetch("cooldown", cutoff)) as read,
+            ):
+                archive.capture(self.root, FIX, discovery={"events": [FIX], "gaps": []},
+                                deadline=deadline, native_only=native_only)
+                self.assertEqual(read.call_count, 1)
+                self.assertEqual(read.call_args.kwargs, expected)
 
     def test_older_short_club_labels_and_reindex_audit(self):
         data = event()
