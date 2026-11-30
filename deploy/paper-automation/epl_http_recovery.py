@@ -12,10 +12,29 @@ from pathlib import Path
 
 SERVICE = "polymarket861-season.service"
 WINDOW = timedelta(minutes=15)
+RESTART_BUDGET = timedelta(minutes=6, seconds=30)
+FORECAST_OPEN = timedelta(minutes=5)
 
 
 def stamp(at):
     return at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def sealing_conflict(db, now):
+    """A complete stop/start must finish before a formal window opens."""
+    last_deadline = now + RESTART_BUDGET + FORECAST_OPEN
+    current = db.execute(
+        "SELECT 1 FROM forecast_dispatch WHERE current_schedule=1 AND mode='formal' "
+        "AND horizon IN ('T-24h','T-60m') AND cutoff BETWEEN ? AND ? LIMIT 1",
+        (stamp(now), stamp(last_deadline)),
+    ).fetchone()
+    if current:
+        return True
+    # The EPL collector can discover or revise an event before the forecast runner registers a dispatch.
+    limits = [stamp(bound + offset) for offset in (timedelta(hours=24), timedelta(minutes=60))
+              for bound in (now, last_deadline)]
+    return db.execute("SELECT 1 FROM season_fixtures WHERE kickoff BETWEEN ? AND ? OR kickoff BETWEEN ? AND ? LIMIT 1",
+                      limits).fetchone() is not None
 
 
 def stalled(db, now):
@@ -82,7 +101,8 @@ def main(path):
         return 1
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=3)) as db:
         db.execute("PRAGMA query_only=ON")
-        if not stalled(db, datetime.now(timezone.utc)):
+        now = datetime.now(timezone.utc)
+        if sealing_conflict(db, now) or not stalled(db, now):
             return 1
         try:
             if not upstream_reachable(db):
@@ -92,6 +112,8 @@ def main(path):
             print(f"Fresh upstream probe failed ({type(error).__name__})")
             return 1
         if active_process() != pid or not stalled(db, datetime.now(timezone.utc)):
+            return 1
+        if sealing_conflict(db, datetime.now(timezone.utc)):
             return 1
     print(f"EPL PID {pid}: persistent Gamma and CLOB timeouts with healthy fresh connections", flush=True)
     return 0

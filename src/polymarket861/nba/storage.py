@@ -13,6 +13,7 @@ DATABASE = "nba.sqlite3"
 _FOOTBALL_DATABASE = "runtime.sqlite3"
 APPLICATION_ID = 0x4E424131  # NBA1
 _CLAIM_PREFIX = ".pm861-domain-claim-"
+ODDS_ID = 0x4F444431
 
 
 def _owner(root: Path) -> str | None:
@@ -30,6 +31,8 @@ def _owner(root: Path) -> str | None:
         return None
     if domain == b"football11\n":
         return "football11"
+    if domain == b"sports-odds\n":
+        return "sports-odds"
     if domain == b"nba\n":
         return "nba"
     if domain == b"football\n":
@@ -39,6 +42,10 @@ def _owner(root: Path) -> str | None:
 
 def _root(path: Path | str) -> Path:
     return Path(path).expanduser().resolve()
+
+
+def odds_directory(path):
+    return _owner(path) == "sports-odds" or (path / "sports-odds" / "odds.sqlite3").is_file()
 
 
 def check_football_root(path: Path | str) -> None:
@@ -54,6 +61,8 @@ def check_football_root(path: Path | str) -> None:
     for path_root in paths:
         for parent in (path_root, *path_root.parents):
             owner = _owner(parent)
+            if odds_directory(parent):
+                raise ValueError(f"football cannot use sports odds data directory {parent}")
             if owner == "football11":
                 raise ValueError(f"football cannot use football11 data directory {parent}")
             if owner == "nba" or (parent / DATABASE).is_file():
@@ -64,6 +73,8 @@ def check_football_root(path: Path | str) -> None:
         with runtime.open("rb") as file:
             file.seek(68)  # SQLite file header application_id, big endian
             application = file.read(4)
+            if application == ODDS_ID.to_bytes(4,"big"):
+                raise ValueError("football cannot open a sports odds database")
             if application == b"F111":
                 raise ValueError("football cannot open a football11 database")
             if application == APPLICATION_ID.to_bytes(4, "big"):
@@ -82,6 +93,8 @@ def check_nba_root(path: Path | str) -> None:
     root = _root(path)
     for parent in (root, *root.parents):
         owner = _owner(parent)
+        if odds_directory(parent):
+            raise ValueError(f"NBA cannot use sports odds data directory {parent}")
         if owner == "football11":
             raise ValueError(f"NBA cannot use football11 data directory {parent}")
         if owner == "football":

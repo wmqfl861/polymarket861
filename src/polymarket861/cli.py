@@ -81,7 +81,12 @@ def main(argv=None):
     try:
         from .nba import storage
 
-        if args.command == "football11":
+        if args.command == "sports-odds":
+            if args.data_dir is None:
+                args.data_dir = Path(os.environ.get("PM861_SPORTS_ODDS_DATA_DIR", Path.home() / ".polymarket861-sports-odds"))
+            if not (args.odds_action == "status" and args.snapshot):
+                sports_odds.archive.check_root(args.data_dir)
+        elif args.command == "football11":
             if args.data_dir is None:
                 args.data_dir = Path(os.environ.get("PM861_FOOTBALL11_DATA_DIR", Path.home() / ".polymarket861-football11"))
             football11.check_root(args.data_dir)

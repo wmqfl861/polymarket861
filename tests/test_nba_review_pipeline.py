@@ -236,10 +236,9 @@ class TestNBAReviewPipeline(unittest.TestCase):
             self.assertEqual((g["state"], g["final"]), ("scored", list(FINAL)))
             self.assertEqual(set(g["benchmarks"]), FAMILIES)
             self.assertEqual(set(g["payout_reconciliation"]), FAMILIES)
-            self.assertEqual(
-                self.p.period_report()["report"]["horizons"]["T-60m"]["grades"],
-                {"scored": 1},
-            )
+            horizon = self.p.period_report()["report"]["horizons"]["T-60m"]
+            self.assertEqual(horizon["grades"], {})
+            self.assertEqual(horizon["other_grade_cohorts"]["cold"]["grades"], {"scored": 1})
         return pred
 
     def test_market_first_unknown_venue_uses_listed_home_and_scores_all_four(self):

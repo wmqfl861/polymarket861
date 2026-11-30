@@ -111,14 +111,14 @@ class SportsQuotes(unittest.TestCase):
             self.assertIn("source_sha256", outcome["quote"])
 
     def test_clock_depth_and_integrity_checks_reject_actionable_odds(self):
-        threshold = str(int((NOW - timedelta(seconds=61)).timestamp() * 1000))
+        threshold = str(int((NOW - timedelta(seconds=901)).timestamp() * 1000))
         future = str(int((NOW + timedelta(seconds=3)).timestamp() * 1000))
         cases = [
             ("stale_http", book("1"), {"age": "31"}, NOW),
             ("stale_http", book("1"), {"date": "invalid"}, NOW),
             ("stale_book", book("1", timestamp=threshold), {}, NOW),
-            ("stale_book", book("1", timestamp=future), {}, NOW),
-            ("stale_book", book("1"), {}, NOW + timedelta(seconds=61)),
+            ("future_book", book("1", timestamp=future), {}, NOW),
+            ("expired", book("1"), {}, NOW + quotes.DISPLAY_TTL),
             ("invalid_book", book("1", timestamp="?"), {}, NOW),
             ("empty_side", book("1", asks=[]), {}, NOW),
             ("empty_side", book("1", bids=[]), {}, NOW),
@@ -142,6 +142,24 @@ class SportsQuotes(unittest.TestCase):
                 if state == "wide_spread":
                     self.assertEqual("0.53", quote["best_ask"]["price"])
                     self.assertEqual("1.886792", quote["observed_decimal_odds"])
+
+    def test_quiet_book_has_independent_receipt_display_and_last_change_clocks(self):
+        fixture = market("3")
+        raw = book("3",timestamp=iso(NOW-timedelta(minutes=12)))
+        quotes.add_quotes([fixture],fetch=lambda *_:reply([raw]),clock=lambda:NOW)
+        q=fixture["outcomes"][0]["quote"]
+        self.assertEqual(q["state"],"ok")
+        self.assertEqual(q["valid_until"],iso(NOW+timedelta(minutes=3)))
+        self.assertTrue(quotes.snapshot_quote(q,kickoff=fixture["kickoff"],checked_at=NOW,now=NOW+timedelta(minutes=2)))
+        self.assertEqual(q["receipt_age_seconds"],120.0)
+        self.assertFalse(quotes.snapshot_quote(q,kickoff=fixture["kickoff"],checked_at=NOW,now=NOW+timedelta(minutes=3)))
+        settings=dict(requested_at=NOW, received_at=NOW, server_date=reply([]).headers["date"],
+                      age=None,exchange_at=NOW,kickoff=fixture["kickoff"],as_of=NOW)
+        for change,reason in (({"requested_at":None},"stale_http"),({"age":"31"},"stale_http"),
+                              ({"as_of":NOW-timedelta(seconds=1)},"stale_http"),
+                              ({"exchange_at":NOW+timedelta(milliseconds=1)},"future_book"),
+                              ({"kickoff":NOW},"late")):
+            self.assertEqual(quotes.book_clock_state(**(settings|change)),reason)
 
     def test_kickoff_during_fetch_and_publication(self):
         for kickoff, checked in (

@@ -41,11 +41,27 @@ pm861 --data-dir ./odds-study sports-odds status --fixture epl-cov-ips-2026-12-0
 | `spread`、`home_total`、`away_total`、`btts` | 分别为让球／让分、主队进球或得分大小、客队进球或得分大小、足球双方均进球。让分线以主队为准。例如客队让 3.5 分时主队 `handicap=3.5`、客队 `handicap=-3.5`。 |
 | `period`、`ot_basis` | 足球全场指 90 分钟及补时。NBA 单队大小的原文明确含全部加时，`ot_basis=explicit`。NBA 让分原文按整场胜分差结算，未单列加时的合约标记 `full_game_inferred`。取经原文核实的半球／半分线及其替代线，整数和四分之一线待取得对应结算规则后接入。 |
 | `best_bid`、`best_ask`、`decimal_odds` | 每个方向单独保存买一、卖一（美元／份）及对应挂单量（份）。有效时，十进制赔率按 `1 / best_ask.price` 计算，保留六位小数，未扣交易费。 |
-| `valid_until`、`quotes_at_collection`、`quotes` | HTTP 回执要求 30 秒内可核验，订单簿时间最长 60 秒，价差最多 0.04 美元且买一低于卖一。到达有效期或开赛即停用当前赔率。查询同时返回采集时和读取时的计数。保留的历史卖一换算值在 `observed_decimal_odds`。 |
+| `requested_at`、`received_at`、`exchange_at` | 请求至本机收件最多 30 秒，HTTP Date 与收件差最多 30 秒，有 Age 时最多 30 秒。交易所订单簿时间表示最后变动，须在实际收件前且相距最多 15 分钟。另核对原生条件和方向、两侧深度、非交叉及最大 0.04 美元价差。 |
+| `valid_until`、`receipt_age_seconds`、`snapshot_age_seconds` | 快照可展示至本机收到后 6 分钟、簿子最后变动后 15 分钟及开赛时刻三者的最早值，正好到期即停。6 分钟对应现有 5 分钟采集周期和最多 1 分钟展示余量。综合扫描和赔率查询均返回快照时龄，逐向明细另给实际收件时龄。历史卖一换算值保存在 `observed_decimal_odds`。 |
+| `quote_use`、`quotes_at_collection`、`quotes` | 显示采集时与读取时的有效数量。展示的赔率仅对应当次实收。进入推荐和模拟成交前，现有执行流程重新取实时订单簿，检查赛程、流动性、费用和价格。 |
 | `leagues`、`listed_families`、`order_books_at_collection` | 各联赛分别给出目录状态、赛程及每类已核实挂牌数，再报告订单簿回执状态。成功目录里无赛程或没有该类挂牌会显示零。请求失败、返回缺失或身份不符会报告 `partial` 或 `unavailable` 及原因，盘口过期、价差过大和挂单缺侧有独立计数。 |
 | `event_id`、`market_id`、`condition_id`、`token_id` 及 SHA-256 | 可按盘口和方向追溯比赛、原生合约、结算条款、Gamma 目录页和 CLOB 批量订单簿的原件。相互矛盾的合约或赛程在 `issues` 下记录。 |
 
 综合扫描把观察结果写在 `sports_odds`。进入 `research_picks` 需要预测模型、费用和执行深度核验，模拟入账由现有账本准入决定。赛前研究和模拟交易分析可用逐时归档对齐当时可见的报价。[综合扫描](../deploy/paper-automation/research/README.md)
+
+### 归档保留与磁盘告警
+
+独立默认目录为 `~/.polymarket861-sports-odds`，可用 `PM861_SPORTS_ODDS_DATA_DIR` 或 `--data-dir` 指定。足球、NBA、十一联赛和赔率四个数据根相互隔离。现役生产路径 `/mnt/d/polymarket861-sports-odds/state/sports-odds/odds.sqlite3` 可原地升级。首写会核验旧数据库身份，将历史快照与原件摘要关联，在原事务中登记独立 SQLite application ID。
+
+普通快照与原件滚动保留 **90 天**。每日至多清理一次，清理后页空间由 SQLite 复用。每次保留最新完整快照。需要长期保留的先导样本或模拟对账，请用 `pm861 --data-dir /path/to/state sports-odds protect --at <快照started_at> --reason "<研究或对账号>"` 固定，对应快照和全部原件持续保留。仍有其他快照引用的原件及迁移时无法识别归属的旧原件持续保留。清理只处理该数据库中可追溯所有权的普通快照及关联原件。
+
+每次归档写入 `archive`，报告剩余字节、可用百分比、清理数和 `disk_state`。可用空间低于 **15% 或 10 GiB** 时状态为 `warning`，服务日志和 `sports-odds status` 都可查。2026 年 11 月 30 日 12:56 UTC 数据盘已用约 62%，可用约 30.9 GB，赔率归档约 80 MiB。
+
+### 2026 年 11 月 30 日订单簿原件复核
+
+- 随仓 11 场 NBA 的 1,642 本原件逐份核对 SHA-256、原生 token、实际请求/收件、HTTP Date/Age 与开赛时间。810 本合格，808 本价差过宽，8 本缺侧，16 本距末次变动超过 15 分钟。原审核用旧 60 秒条件得到 494 本合格。[NBA 原件](../tests/fixtures/nba/market-lines-20261128.zip)
+- 生产前四次全球赔率扫描对同一足球 token 的相邻回执形成 966 对。362 对簿内容指纹与买卖各档一致，交易所时间也一致。604 对内容改变，交易所时间随之变化。首轮 790 个方向按旧条件合格 308、过期 400，按本机实收重判合格 478、价差过宽 122、缺侧 126、距末次变动超过 15 分钟 64。最后这 64 个均为足球盘口。
+- 现库首轮十一联赛 45 个历史样本，按可核实的请求/收件与 Date 重判，32 个双边合格、12 个价差过宽、1 个超过 15 分钟。旧程序未持久保存 Age，45 个结果均标为缺此项的回顾性测算。新采集会记录 Age 以及响应确实没有发送该头的情况。
 
 ## 现场验收与真实合约回放
 

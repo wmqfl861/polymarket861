@@ -160,16 +160,19 @@ class OperationsTests(unittest.TestCase):
         self.cycle()
         first = report(self.root, "week", "2026-11-23")
         grade = first["report"]["horizons"]["T-60m"]
-        self.assertEqual(grade["grades"], {"scored": 1})
+        self.assertEqual(grade["grades"], {})
+        self.assertEqual(grade["models"], {})
+        cold = grade["other_grade_cohorts"]["cold"]
+        self.assertEqual(cold["grades"], {"scored": 1})
         self.assertEqual(grade["readiness"]["cold_or_unverified_sealed_games"], 1)
         self.assertEqual(grade["readiness"]["qualifying_win_quote_games"], 0)
         self.assertEqual(grade["readiness"]["all_seals_win_pairing_rate"], 1)
-        self.assertEqual(grade["models"]["N0"]["games"], 1)
-        self.assertAlmostEqual(grade["models"]["N2"]["brier_win"], 0.09)
-        self.assertEqual(set(grade["market_comparisons"]), set(self.families))
+        self.assertEqual(cold["models"]["N0"]["games"], 1)
+        self.assertAlmostEqual(cold["models"]["N2"]["brier_win"], 0.09)
+        self.assertEqual(set(cold["market_comparisons"]), set(self.families))
         for family in self.families:
             self.assertEqual(
-                grade["market_comparisons"][family]["N2"]["closing_games"], 1
+                cold["market_comparisons"][family]["N2"]["closing_games"], 1
             )
         self.now += timedelta(minutes=3)
         self.add("final", self.now, home_score=112, away_score=118)
@@ -177,7 +180,7 @@ class OperationsTests(unittest.TestCase):
         second = report(self.root, "week", "2026-11-23")
         self.assertGreater(second["revision"], first["revision"])
         self.assertAlmostEqual(
-            second["report"]["horizons"]["T-60m"]["models"]["N2"]["brier_win"], 0.49
+            second["report"]["horizons"]["T-60m"]["other_grade_cohorts"]["cold"]["models"]["N2"]["brier_win"], 0.49
         )
         self.assertEqual(
             first, report(self.root, "week", "2026-11-23", first["revision"])
@@ -203,6 +206,18 @@ class OperationsTests(unittest.TestCase):
             ["awaiting_result", "scored", "scored", "awaiting_result", "scored"],
         )
         self.assertEqual(self.cycle()["report_versions"], 0)
+
+    def test_warm_seal_enters_primary_scores(self):
+        from polymarket861.nba import warmup
+
+        with patch.object(warmup, "coverage", return_value={"eligible": True}):
+            self.assertEqual(self.cycle()["sealed"], 1)
+        self.now = self.tip + timedelta(hours=3)
+        self.add("final", self.now, home_score=112, away_score=108)
+        self.cycle()
+        h = report(self.root, "day", "2026-11-24")["report"]["horizons"]["T-60m"]
+        self.assertEqual(h["models"]["N2"]["games"], 1)
+        self.assertTrue(all(not group["models"] for group in h["other_grade_cohorts"].values()))
 
     def test_late_schedule_and_restart_never_backfill(self):
         self.rows = []
@@ -370,7 +385,7 @@ class OperationsTests(unittest.TestCase):
             h = report(self.root, period, start)["report"]["horizons"]["T-60m"]
             self.assertEqual(h["missed_by_reason"], {"latest_schedule_sync_failed": 1})
 
-    def test_only_a_large_time_difference_seals_without_pairing(self):
+    def test_large_time_difference_withholds_seal_before_computation(self):
         match = {
             "status": "outside_tolerance",
             "reason": "venue_same_pair_schedule_mismatch",
@@ -384,10 +399,9 @@ class OperationsTests(unittest.TestCase):
             patch.object(markets, "schedule_match", return_value=match),
             patch.object(markets, "benchmark", return_value={}),
         ):
-            self.assertEqual(self.cycle()["sealed"], 1)
-        sealed = self.windows()[1]["prediction"]
-        self.assertEqual(sealed["market_schedule"], match)
-        self.assertEqual(sealed["market_at_prediction"], {})
+            self.assertEqual(self.cycle()["sealed"], 0)
+        self.assertFalse(any(w["sealed_at"] for w in self.windows()))
+        self.assertIn("venue_same_pair_schedule_mismatch", str(self.windows()))
 
     def test_unregistered_game_becomes_due_without_a_source_revision(self):
         self.rows = []
@@ -529,7 +543,7 @@ class OperationsTests(unittest.TestCase):
             self.add("final", self.now, home_score=112, away_score=108)
             self.cycle()
         week = report(self.root, "week", "2026-11-23")["report"]
-        h = week["horizons"]["T-60m"]
+        h = week["horizons"]["T-60m"]["other_grade_cohorts"]["cold"]
         self.assertEqual(
             h["market_coverage"]["away_total"]["missing_decision_quote"], 1
         )

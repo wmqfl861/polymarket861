@@ -3,6 +3,7 @@ set -eu
 
 research_dir=$(dirname -- "$(realpath -- "$0")")
 deployment=/mnt/d/polymarket861
+export PM861_SCAN_ARCHIVE="$deployment/.local-deploy/decision-evidence/history"
 if [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = --odds-detail ]; }; then
     set -- \
         --football-feed "$deployment/.local-deploy/five-automation/recommendation-feed/feed.json" \

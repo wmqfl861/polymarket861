@@ -87,7 +87,7 @@ class MarketReviewChecks(unittest.TestCase):
     def test_two_native_cutoffs_and_signed_mismatch(self):
         v = self.venue
         self.tick()
-        for minutes in (-30, -10, -2, 0, 2, 10, 30, 31, 180):
+        for minutes in (-180, -40, -30, -10, -2, 0, 2, 4, 10, 20, 30, 31, 40, 180):
             tip = v.tip + timedelta(minutes=minutes)
             with self.subTest(minutes=minutes):
                 r = self.compare(tip)
@@ -102,8 +102,9 @@ class MarketReviewChecks(unittest.TestCase):
                         else "outside_tolerance"
                     ),
                 )
-                self.assertIsNone(
-                    m.fixture_conflict(self.root, "NY", "MIA", tip, as_of=v.now)
+                self.assertEqual(
+                    m.fixture_conflict(self.root, "NY", "MIA", tip, as_of=v.now),
+                    "venue_same_pair_schedule_mismatch" if abs(minutes) > 30 else None,
                 )
                 # Observation and publication must fit both providers' named windows.
                 paired = self.book(tip)

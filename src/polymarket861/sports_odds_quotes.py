@@ -13,8 +13,60 @@ from .store import iso
 
 
 BATCH_SIZE = 100
-BOOK_TTL = timedelta(seconds=60)
+MAX_BOOK_AGE = timedelta(minutes=15)
+DISPLAY_TTL = timedelta(minutes=6)
+BOOK_TTL = DISPLAY_TTL
 MAX_SPREAD = Decimal("0.04")
+
+
+def _book_time(received, exchange, kickoff, fresh_http, as_of=None):
+    if received >= kickoff or (as_of is not None and as_of >= kickoff):
+        return "late"
+    if not fresh_http or (as_of is not None and received > as_of):
+        return "stale_http"
+    if exchange > received:
+        return "future_book"
+    if received - exchange > MAX_BOOK_AGE:
+        return "stale_book"
+    return "ok"
+
+
+def book_clock_state(*, requested_at, received_at, server_date, age, exchange_at, kickoff, as_of=None):
+    """Validate a historical HTTP observation and the exchange clock independently."""
+    try:
+        headers = {"date": server_date}
+        if age is not None:
+            headers["age"] = age
+        fresh_http = api.fresh_observation(api.Reply(b"", requested_at, received_at, headers, ""))
+        return _book_time(api.moment(received_at), api.moment(exchange_at), api.moment(kickoff), fresh_http,
+                          api.moment(as_of) if as_of is not None else None)
+    except (ValueError, TypeError, OverflowError, OSError):
+        return "invalid_clock"
+
+
+def snapshot_quote(quote, *, kickoff, checked_at, now):
+    """Recheck the observation at display time. This snapshot cannot authorize an execution."""
+    quote["receipt_age_seconds"] = None
+    try:
+        checked, tip, at = (api.moment(t) for t in (checked_at, kickoff, now))
+        received = api.moment(quote["received_at"])
+        quote["receipt_age_seconds"] = (at - received).total_seconds()
+        if quote["state"] != "ok":
+            return False
+        state = book_clock_state(requested_at=quote["requested_at"], received_at=received,
+                                 server_date=quote["server_date"], age=quote["age"], exchange_at=quote["exchange_at"],
+                                 kickoff=tip, as_of=checked)
+        limit = min(api.moment(quote["valid_until"]), received + DISPLAY_TTL,
+                    api.moment(quote["exchange_at"]) + MAX_BOOK_AGE, tip)
+        if checked > at or not received <= checked or state != "ok" or at >= limit:
+            quote.update(state="expired", decimal_odds=None)
+            return False
+        quote["valid_until"] = iso(limit)
+        return True
+    except (KeyError, ValueError, TypeError, OverflowError, OSError):
+        if quote.get("state") == "ok":
+            quote.update(state="invalid_receipt", decimal_odds=None)
+        return False
 
 
 def _quote(state, receipt=None):
@@ -47,15 +99,13 @@ def _book(raw, market, received_at, fresh_http, receipt):
             best_ask=asks[0] if asks else None,
             observed_decimal_odds=format(1 / ask, ".6f") if ask is not None else None,
             exchange_at=iso(exchange),
+            book_age_at_receipt_seconds=(received_at-exchange).total_seconds(),
             book_hash=raw.get("hash"),
         )
         kickoff = api.moment(market["kickoff"])
-        if received_at >= kickoff:
-            quote["state"] = "started"
-        elif not fresh_http:
-            quote["state"] = "stale_http"
-        elif not -timedelta(seconds=2) <= received_at - exchange <= BOOK_TTL:
-            quote["state"] = "stale_book"
+        time_state = _book_time(received_at, exchange, kickoff, fresh_http)
+        if time_state != "ok":
+            quote["state"] = "started" if time_state == "late" else time_state
         elif not bids or not asks:
             quote["state"] = "empty_side"
         else:
@@ -69,7 +119,7 @@ def _book(raw, market, received_at, fresh_http, receipt):
                     state="ok",
                     decimal_odds=quote["observed_decimal_odds"],
                     valid_until=iso(
-                        min(received_at + BOOK_TTL, exchange + BOOK_TTL, kickoff)
+                        min(received_at + DISPLAY_TTL, exchange + MAX_BOOK_AGE, kickoff)
                     ),
                 )
     except (KeyError, ValueError, TypeError, ArithmeticError, OSError):
@@ -151,7 +201,8 @@ def add_quotes(markets, *, fetch, clock):
                 <= now
                 < api.moment(quote["valid_until"])
             ):
-                quote.update(state="stale_book", decimal_odds=None, valid_until=None)
+                state = "stale_http" if api.moment(quote["received_at"]) > now else "expired"
+                quote.update(state=state, decimal_odds=None, valid_until=None)
         outcome["quote"] = quote
         states[quote["state"]] += 1
     return {"outcomes": len(pairs), "states": dict(sorted(states.items()))}

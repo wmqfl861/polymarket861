@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from contextlib import closing
 
 from . import jobs, research_workspace, store
 from .evidence_sources import coverage_gaps
+
+JOB_BURST_LIMIT = 10
+JOB_BURST_WINDOW = timedelta(minutes=15)
+SUBJECT_DAILY_LIMIT = 3
 
 
 _TASKS = {
@@ -231,7 +236,23 @@ def tick(data_dir):
                     (row["kind"], row["key"], row["updated_at"]),
                 )
         created.extend(_requeue_legacy_rounds(data_dir, db))
-    return {"new_jobs": created, "reviewed_reports": len(rows), "discovery_week": week}
+        now = store.instant(store.now_utc())
+        recent = db.execute(
+            "SELECT count(*) FROM research_jobs WHERE created BETWEEN ? AND ? AND "
+            "json_extract(inputs,'$.topic') IN ('incident','round','source','discovery')",
+            (store.iso(now-JOB_BURST_WINDOW),store.iso(now)),
+        ).fetchone()[0]
+        repeated = db.execute(
+            "SELECT m.topic,m.subject,count(*) FROM research_jobs j JOIN research_maintenance_subjects m "
+            "ON m.ref=json_extract(j.inputs,'$.source_ref') WHERE j.created BETWEEN ? AND ? "
+            "GROUP BY m.topic,m.subject HAVING count(*)>? ORDER BY count(*) DESC,m.topic,m.subject",
+            (store.iso(now-timedelta(days=1)),store.iso(now),SUBJECT_DAILY_LIMIT),
+        ).fetchall()
+    return {"new_jobs": created, "reviewed_reports": len(rows), "discovery_week": week,
+            "queue_watch": {"state": "warning" if repeated or max(recent,len(created)) > JOB_BURST_LIMIT else "ok",
+                            "new_this_tick":len(created), "new_last_15_minutes":recent,"threshold":JOB_BURST_LIMIT,
+                            "subject_24h_threshold": SUBJECT_DAILY_LIMIT,
+                            "repeated_subjects_last_24h": [{"topic":r[0],"subject":r[1],"jobs":r[2]} for r in repeated]}}
 
 
 def register(subparsers):

@@ -23,6 +23,8 @@ class EplHttpRecovery(unittest.TestCase):
         self.db.executescript("""
             CREATE TABLE ma_requests(id INTEGER PRIMARY KEY, operation, received_at, status, detail);
             CREATE TABLE ma_cooldown(endpoint, not_before);
+            CREATE TABLE forecast_dispatch(current_schedule, mode, horizon, cutoff);
+            CREATE TABLE season_fixtures(fixture, kickoff);
         """)
         self.now = datetime.now(timezone.utc)
 
@@ -90,3 +92,31 @@ class EplHttpRecovery(unittest.TestCase):
         with patch.object(recovery, "active_process", return_value=123):
             with patch.object(recovery, "upstream_reachable", side_effect=recovered):
                 self.assertEqual(recovery.main(self.path), 1)
+
+    def test_schedule_and_dispatch_protect_full_stop_start_and_seal_window(self):
+        boundary = self.now + timedelta(minutes=11, seconds=30)
+        for offset in (timedelta(hours=24),timedelta(hours=1)):
+            with self.db:
+                self.db.execute("DELETE FROM season_fixtures")
+                self.db.execute("INSERT INTO season_fixtures VALUES('new',?)",(recovery.stamp(boundary+offset),))
+            self.assertTrue(recovery.sealing_conflict(self.db,self.now))
+            self.assertFalse(recovery.sealing_conflict(self.db,self.now-timedelta(seconds=1)))
+        with self.db:
+            self.db.execute("DELETE FROM season_fixtures")
+            for current,mode in ((0,"formal"),(1,"technical")):
+                self.db.execute("INSERT INTO forecast_dispatch VALUES(?,?,'T-60m',?)",(current,mode,recovery.stamp(boundary)))
+        self.assertFalse(recovery.sealing_conflict(self.db,self.now))
+        with self.db:
+            self.db.execute("INSERT INTO forecast_dispatch VALUES(1,'formal','T-24h',?)",(recovery.stamp(boundary),))
+        self.assertTrue(recovery.sealing_conflict(self.db,self.now))
+
+    def test_schedule_revision_during_probe_prevents_restart(self):
+        self.add("event",12)
+        self.add("books",1)
+        def changed(_db):
+            with self.db:
+                self.db.execute("INSERT INTO season_fixtures VALUES('late-update',?)",
+                                (recovery.stamp(self.now+timedelta(hours=1,minutes=6)),))
+            return True
+        with patch.object(recovery,"active_process",return_value=123),patch.object(recovery,"upstream_reachable",side_effect=changed):
+            self.assertEqual(recovery.main(self.path),1)

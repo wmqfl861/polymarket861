@@ -40,8 +40,8 @@ def publish():
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in {"collect", "lineups", "scan"}:
-        raise SystemExit("Select collect, lineups or scan")
+    if len(sys.argv) != 2 or sys.argv[1] not in {"collect", "lineups", "scan", "pilot-markets"}:
+        raise SystemExit("Select collect, lineups, scan or pilot-markets")
     parser = argparse.ArgumentParser(prog="pm861")
     football11.register(parser.add_subparsers(dest="command", required=True))
     args = parser.parse_args(["football11", sys.argv[1]])
@@ -49,7 +49,8 @@ def main():
         args.data_dir = football11.check_root(BASE)
         result = args.func(args)
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False, default=str), flush=True)
-        publish()
+        if args.action != "pilot-markets" or result.get("attempts"):
+            publish()
     except (KeyError, OSError, ValueError, sqlite3.Error) as exc:
         print(f"pm861: {exc}", file=sys.stderr)
         return 2

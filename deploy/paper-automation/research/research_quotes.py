@@ -11,6 +11,7 @@ import time
 from urllib.parse import quote
 
 from polymarket861 import ledger_rules as rules, market_provider as provider, shadow_market
+from polymarket861.nba.markets_contracts import fixture as nba_fixture
 
 # Use the same CLOB binding, freshness, ordering, liquidity and fee code as the paper scanner.
 PAPER = Path(__file__).resolve().parents[1] / "paper-10000"
@@ -18,9 +19,12 @@ sys.path.insert(0, str(PAPER))
 spec = importlib.util.spec_from_file_location("research_paper_watch", PAPER / "watch-picks.py")
 watch = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(watch)
-ERRORS = watch.ERRORS + (watch.Closed,)
+ERRORS = watch.ERRORS + (AttributeError, watch.Closed)
 MIN_EDGE = {"football": D(".03"), "nba": D(".05")}
 BOOK_TTL = timedelta(seconds=90)
+# Both directions may share metadata only when they describe the same contract.
+CONTRACT_FIELDS = ("sport", "game_id", "kickoff", "home", "away", "fixture", "event_id", "market_id",
+                   "market_slug", "condition", "family", "line", "rule", "fees_enabled", "fee_schedule")
 
 
 def fresh_reply(url):
@@ -30,12 +34,22 @@ def fresh_reply(url):
 
 
 def live_market(row):
-    lookup = ("slug/" + quote(row["market_slug"], safe="") if row["sport"] == "football"
-              else quote(row["market_id"], safe=""))
-    reply = fresh_reply(provider.GAMMA + "/markets/" + lookup)
+    if row["sport"] == "football":
+        path = "/markets/slug/" + quote(row["market_slug"], safe="")
+    else:
+        path = "/events/" + quote(row["event_id"], safe="")
+    reply = fresh_reply(provider.GAMMA + path)
     raw = json.loads(reply.body)
     at = provider.moment(reply.received_at)
     kickoff = provider.moment(row["kickoff"])
+    if row["sport"] == "nba":
+        game = nba_fixture(raw)
+        watch.require(game["pregame"] and game["id"] == row["event_id"]
+                      and (game["home"], game["away"]) == (row["home"], row["away"])
+                      and provider.moment(game["kickoff"]) == kickoff, "NBA event changed or started")
+        matching = [m for m in raw["markets"] if str(m.get("id")) == row["market_id"]]
+        watch.require(len(matching) == 1, "NBA market missing or ambiguous on its event")
+        raw = matching[0]
     watch.require(at < kickoff == provider.moment(raw["gameStartTime"])
                   and raw["active"] is True and raw["closed"] is False and raw["archived"] is False
                   and raw["acceptingOrders"] is True and raw["enableOrderBook"] is True, "closed or rescheduled")
@@ -45,8 +59,6 @@ def live_market(row):
             and provider.moment(event["startTime"]) == kickoff and event["active"] is True
             and event["closed"] is False and event.get("live") is not True and event.get("ended") is not True
             for event in raw["events"]), "football event changed")
-    else:
-        watch.require(str(raw["id"]) == row["market_id"], "NBA market changed")
     version = raw["version"]
     ids = provider.sequence(raw[{"v1": "clobTokenIds", "v2": "positionIds"}[version]])
     labels = provider.sequence(raw["outcomes"])
@@ -76,6 +88,8 @@ def live_market(row):
 
 def evaluate(row, market, fee, first, second):
     labels = {t["token_id"]: t["outcome"] for t in market["tokens"]}
+    if row.get("opposite"):
+        watch.require({row["token"], row["opposite"]} == labels.keys(), "opposite token changed")
     label = labels[row["token"]].casefold()
     expected = row["outcome"].casefold()
     if row["sport"] == "nba" and row["family"] == "win":
@@ -108,16 +122,16 @@ def evaluate(row, market, fee, first, second):
     # The displayed ceiling itself must still clear the edge, including rounded taker fees.
     at_cap = rules.price_fill([(price, shares, price, price)], shares, fee)
     edge = row["fair"] - max(at_cap["cost"], fill["cost"])
-    if edge < MIN_EDGE[row["sport"]]:
+    if row["sport"] == "football" and edge < MIN_EDGE["football"]:
         return None
-    return dict(row, price=price, edge=edge, quoted=provider.moment(b["received_at"]),
+    return dict(row, price=price, executable_cost=max(at_cap["cost"], fill["cost"]), edge=edge, quoted=provider.moment(b["received_at"]),
                 quote_hashes=[a["source_sha256"], b["source_sha256"]], gamma_hash=market["source_sha256"])
 
 
 def ranked(rows):
     if not rows:
         return []
-    unique = {r["condition"]: r for r in rows}
+    unique = {(r["sport"], r["game_id"], r["condition"]): r for r in rows}
     markets = {}
     with ThreadPoolExecutor(max_workers=4) as pool:
         jobs = {pool.submit(live_market, row): key for key, row in unique.items()}
@@ -137,10 +151,11 @@ def ranked(rows):
         print(f"unavailable CLOB tokens: {len(set(errors_a) | set(errors_b))}", file=sys.stderr)
     picks = []
     for row in rows:
-        if row["condition"] not in markets:
+        key = (row["sport"], row["game_id"], row["condition"])
+        if key not in markets or any(row.get(k) != unique[key].get(k) for k in CONTRACT_FIELDS):
             continue
         try:
-            pick = evaluate(row, *markets[row["condition"]], first, second)
+            pick = evaluate(row, *markets[key], first, second)
         except ERRORS as exc:
             print(f"direction skipped {row['game_id']}: {exc}", file=sys.stderr)
             continue
