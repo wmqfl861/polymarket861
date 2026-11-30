@@ -223,6 +223,12 @@ class ConfirmedKickoffTests(unittest.TestCase):
                 older, errors = inspect(store.instant(first))
                 self.assertEqual(errors, [])
                 self.assertEqual([(r["sha256"], r["received_at"]) for r in older], [(sha, first)])
+            # Reuse a warmed grade only while the row still binds the main fixture.
+            db.execute("UPDATE ma_events SET fixture='unrelated' WHERE sha=?", (page_sha,))
+            rows, errors = inspect(now)
+            self.assertEqual(rows, [])
+            self.assertTrue(errors)
+            db.rollback()
             db.execute("UPDATE ma_events SET event_id='changed' WHERE sha=?", (page_sha,))
             rows, errors = inspect(now)
             self.assertEqual(rows, [])

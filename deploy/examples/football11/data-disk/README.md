@@ -42,7 +42,8 @@ sudo install -m 0755 "$example/data-disk/run-and-publish.py" /usr/local/libexec/
 sudo systemctl daemon-reload
 sudo systemctl start pm861-football11@collect.service
 sudo systemctl start pm861-football11@lineups.service pm861-football11@scan.service
-sudo systemctl enable --now pm861-football11-collect.timer pm861-football11-lineups.timer pm861-football11-scan.timer
+sudo systemctl enable --now pm861-football11-collect.timer pm861-football11-lineups.timer pm861-football11-scan.timer pm861-football11-pilot-markets.timer
+sudo systemctl start pm861-football11@pilot-markets.service
 ```
 
 用 `sudoedit /etc/polymarket861/football11.env` 在主机填写 `BZZOIRO_API_TOKEN`。该文件归 `root:root`，权限为 `0600`，由 systemd 在启动实例时读取。保存后可以直接运行 `sudo systemctl start pm861-football11@collect.service` 立即获取已授权的赛程。报价扫描独立运行。
@@ -52,7 +53,10 @@ systemctl list-timers --all 'pm861-football11-*'
 sudo journalctl -u 'pm861-football11@*.service' -n 80
 sudo -u pm861-football11 /mnt/d/polymarket861-football11/current/bin/pm861 \
     --data-dir /mnt/d/polymarket861-football11/state football11 status
+systemctl show pm861-football11@pilot-markets.service -p Result -p ExecMainStatus
 stat -c '%U:%G %a %n' /var/lib/polymarket861-research/football11/observations.json
 ```
 
 每个实例在专用 Python 进程中使用原生 `football11` 参数注册、数据域检查和采集函数。采集完成后，同一进程在独占锁内调用项目的 `football11.status`，校验 11 个研究条目，在同目录原子替换 `observations.json`。原始收据数据库归服务账号，权限为 `0600`。每项定时器都指定固定的 oneshot 实例，systemd 会合并同一实例重复的启动请求。
+
+逐场盘口实例每分钟的 05 和 35 秒核对到期窗口。空窗口返回空的 `attempts`，下次继续检查。用 `football11 status --detail` 查实际六个方向的回执，以及正式赛程、BSD 和交易场所各自的分母。[逐场盘口与首发回执](../../../../docs/football-11-plan/PILOT-MARKETS.md)

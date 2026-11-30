@@ -3,7 +3,10 @@
 import hashlib
 import re
 from collections import Counter, defaultdict
-from email.utils import parsedate_to_datetime
+from decimal import Decimal
+
+from .. import ledger_rules
+from ..sports_odds_quotes import book_clock_state
 
 from .. import market_provider as public
 from ..store import instant, iso
@@ -123,6 +126,8 @@ def contract(base, kickoff, teams, market):
     return slot, {
         "slug": slug,
         "token": str(ids[labels.index(label)]),
+        "opposite": str(ids[1 - labels.index(label)]),
+        "outcome": label,
         "condition": condition,
         "rules_sha256": hashlib.sha256(rules.encode()).hexdigest(),
         "version": market.get("version"),
@@ -135,12 +140,12 @@ def contract(base, kickoff, teams, market):
 
 def book(reader, subject, market, kickoff):
     sample = reader.get("clob", subject, "/book", {"token_id": market["token"]})
-    report = {
-        **market,
-        "receipt": sample.id,
-        "received_at": sample.at,
-        "state": sample.state,
-    }
+    return observed_book(sample, market, kickoff)
+
+
+def observed_book(sample, market, kickoff):
+    report = {**market, "receipt": sample.id, "requested_at": sample.requested_at, "received_at": sample.at,
+              "server_date": sample.date, "age": sample.age, "state": sample.state}
     if sample.state != "ok":
         return report
     data = sample.data
@@ -154,8 +159,8 @@ def book(reader, subject, market, kickoff):
         bids = public.levels(data.get("bids"), True)
         asks = public.levels(data.get("asks"), False)
         timestamp = public.moment(data["timestamp"])
-        recv = instant(sample.at)
-        server = parsedate_to_datetime(sample.date) if sample.date else None
+        clock_state = book_clock_state(requested_at=sample.requested_at, received_at=sample.at,
+                                     server_date=sample.date, age=sample.age, exchange_at=iso(timestamp), kickoff=kickoff)
         report.update(
             exchange_at=iso(timestamp),
             bid_levels=len(bids),
@@ -169,23 +174,51 @@ def book(reader, subject, market, kickoff):
             state = "empty_side"
         elif public.number(bids[0]["price"]) >= public.number(asks[0]["price"]):
             state = "crossed_book"
-        elif recv >= instant(kickoff):
-            state = "late"
-        elif (
-            not server
-            or abs((recv - server).total_seconds()) > 60
-            or not -2 <= (recv - timestamp).total_seconds() <= 60
-        ):
-            state = "stale_book"
+        elif clock_state != "ok":
+            state = clock_state
         elif public.number(asks[0]["price"]) - public.number(
             bids[0]["price"]
         ) > public.number("0.04"):
             state = "wide_spread"
         else:
+            best_ask, best_bid = Decimal(asks[0]["price"]), Decimal(bids[0]["price"])
+            report["mid"] = str((best_ask + best_bid) / 2)
+            report.update(cost_20(market, data, asks, sample.at, report["mid"]))
             state = "two_sided_observed"
     except (ValueError, KeyError, OverflowError, TypeError, OSError):
         state = "invalid_book"
     return {**report, "state": state}
+
+
+def cost_20(market, data, asks, at, mid):
+    from .. import shadow_market
+
+    try:
+        minimum = ledger_rules.number(data.get("min_order_size"))
+        tick = ledger_rules.number(data.get("tick_size"))
+        if (minimum <= 0 or minimum > 20 or tick <= 0 or tick >= 1
+                or (market.get("min_size") is not None and minimum != ledger_rules.number(market["min_size"]))
+                or (market.get("tick") is not None and tick != ledger_rules.number(market["tick"]))):
+            raise ValueError("ineligible_minimum_or_tick")
+        observed = {"protocol": market["version"], "venue": "polymarket.com", "condition_id": market["condition"],
+                    "fee_schedule": market["fees"], "fees_enabled": market["fees_enabled"],
+                    "source_sha256": market["gamma_sha256"], "recorded_at": market["gamma_received_at"]}
+        fee = shadow_market._fee(None, observed, at)
+        depth = []
+        for level in asks:
+            price, qty = Decimal(level["price"]), Decimal(level["size"])
+            if price % tick or not 0 < price < 1 or qty <= 0:
+                raise ValueError("invalid_ladder")
+            depth.append((price, qty, price, price))
+        filled = ledger_rules.price_fill(depth, Decimal(20), fee)
+        if filled["gross"] != 20 or filled["net"] <= 0:
+            raise ValueError("insufficient_20_share_depth")
+        return {"cost_state": "ok", "cost_per_net_share": str(filled["cost"]),
+                "cost_minus_mid": str(filled["cost"] - Decimal(mid)), "gross_shares": "20",
+                "net_shares": str(filled["net"]), "fee_policy": fee["version"],
+                "fees_paid": str(filled["fees"]), "research_fee_assumption": bool(fee.get("research_assumption"))}
+    except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
+        return {"cost_state": "unavailable", "cost_reason": str(exc)}
 
 
 def scan(reader, profile, now, end, *, probe_books=True):
@@ -201,10 +234,12 @@ def scan(reader, profile, now, end, *, probe_books=True):
         "end_date_max": iso(end),
     }
     state = "ok"
+    receipts = []
     for _ in range(25):
         sample = reader.get(
             "gamma", profile.code + ":catalog", "/events/keyset", params
         )
+        receipts.append(sample.id)
         page = sample.data
         if (
             sample.state != "ok"
@@ -233,12 +268,17 @@ def scan(reader, profile, now, end, *, probe_books=True):
                     "events": {},
                     "home": teams["home"]["name"],
                     "away": teams["away"]["name"],
+                    "aliases": {side: teams[side].get("alias") for side in ("home", "away")},
                 },
             )
             if entry["identity"] != key:
                 conflict.add(base)
                 continue
-            entry["events"][event["slug"]] = str(event.get("id"))
+            event_id = str(event.get("id") or "")
+            if not event_id or (event["slug"] in entry["events"] and entry["events"][event["slug"]] != event_id):
+                conflict.add(base)
+                continue
+            entry["events"][event["slug"]] = event_id
             for m in event.get("markets") or []:
                 try:
                     choice = (
@@ -309,6 +349,8 @@ def scan(reader, profile, now, end, *, probe_books=True):
                 "home_id": entry["identity"][2],
                 "away_id": entry["identity"][3],
                 "slots": gameslots,
+                "event_ids": entry["events"],
+                "aliases": entry["aliases"],
                 "bindings": bindings,
             }
         )
@@ -335,6 +377,7 @@ def scan(reader, profile, now, end, *, probe_books=True):
     )
     return {
         "state": state,
+        "catalog_receipts": receipts,
         "availability": availability,
         "window_end": iso(end),
         "platform_fixtures": len(fixtures),

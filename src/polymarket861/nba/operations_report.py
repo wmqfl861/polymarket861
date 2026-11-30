@@ -348,6 +348,88 @@ def _readiness(games, windows, horizon, now):
     }
 
 
+def _grade_group(grades, windows):
+    states = Counter()
+    market_counts, closing_counts = Counter(), Counter()
+    sums = defaultdict(Counter)
+    paired = defaultdict(lambda: defaultdict(Counter))
+    by_day = defaultdict(lambda: defaultdict(lambda: defaultdict(lambda: [0.0, 0])))
+    for raw in grades:
+        g = _unpack(raw)
+        states[g["state"]] += 1
+        if g["state"] != "scored":
+            continue
+        for name, score in g["models"].items():
+            sums[name].update(score)
+            sums[name]["games"] += 1
+        for family, ref in g["benchmarks"].items():
+            market_counts[family] += 1
+            closing_counts[family] += int(ref["close_probability"] is not None)
+            for name, scores in ref["models"].items():
+                acc = paired[family][name]
+                acc["games"] += 1
+                cluster = by_day[family][name][raw["game_day"]]
+                cluster[0] += scores["brier_difference"]
+                cluster[1] += 1
+                for key in ("model_brier", "market_brier", "brier_difference"):
+                    acc[key] += scores[key]
+                if scores["model_vs_close_squared"] is not None:
+                    acc["closing_games"] += 1
+                    acc["close_squared_sum"] += scores["model_vs_close_squared"]
+                    acc["market_close_squared_sum"] += scores[
+                        "market_vs_close_squared"
+                    ]
+    comp = {k: {} for k in ("win", "total", "home_total", "away_total")}
+    for family, arms in paired.items():
+        comp[family] = {}
+        for name, a in arms.items():
+            comp[family][name] = {
+                k: a[k] / a["games"]
+                for k in ("model_brier", "market_brier", "brier_difference")
+            }
+            comp[family][name].update(
+                games=a["games"],
+                closing_games=a["closing_games"],
+                brier_difference_interval=_difference_interval(
+                    by_day[family][name]
+                ),
+                market_vs_close_mse=a["market_close_squared_sum"]
+                / a["closing_games"]
+                if a["closing_games"]
+                else None,
+                model_vs_close_mse=a["close_squared_sum"] / a["closing_games"]
+                if a["closing_games"]
+                else None,
+            )
+    return {
+        "grades": dict(states),
+        "models": {
+            k: {
+                "games": v["games"],
+                **{m: t / v["games"] for m, t in v.items() if m != "games"},
+            }
+            for k, v in sums.items()
+        },
+        "market_comparisons": comp,
+        "market_coverage": {
+            k: {
+                "scored": states["scored"],
+                "interval_unavailable_reason": "no_paired_decision_quotes"
+                if not market_counts[k]
+                else None,
+                "with_decision_quote": market_counts[k],
+                "sealed_with_decision_quote": sum(
+                    k in w["decision"] for w in windows if w["state"] == "sealed"
+                ),
+                "missing_decision_quote": states["scored"] - market_counts[k],
+                "with_same_token_close": closing_counts[k],
+                "decision_without_close": market_counts[k] - closing_counts[k],
+            }
+            for k in comp
+        },
+    }
+
+
 def _period(db, start, end, now):
     from . import reconciliation
 
@@ -380,14 +462,19 @@ def _period(db, start, end, now):
                 "assessed_at",
             )
         }
+        eligibility = seal.get("warmup", {}).get("eligible")
+        cohort = "warm" if eligibility is True else "cold" if eligibility is False else "unverified"
+        if schedule.get("status") == "outside_tolerance":
+            cohort = "schedule_conflict"
         window.update(
+            grade_cohort=cohort,
             venue_id=schedule.get("venue_event_id"),
             match_status=schedule.get("status"),
             quote_state=seal.get("decision_quote_state", "unrecorded"),
             home_abbr=seal.get("game", {}).get("home_abbr"),
             away_abbr=seal.get("game", {}).get("away_abbr"),
             decision=decision.keys(),
-            warm=seal.get("warmup", {}).get("eligible") is True,
+            warm=cohort == "warm",
             win_by_deadline=row["win_quote"] is not None,
         )
         windows.append(window)
@@ -403,7 +490,7 @@ def _period(db, start, end, now):
     }
     relevant = games.keys()
     grades = db.execute(
-        """SELECT w.horizon,w.game_day,g.payload,g.sha256 FROM nba_windows w JOIN nba_grade_versions g
+        """SELECT w.game_id,w.horizon,w.game_day,g.payload,g.sha256 FROM nba_windows w JOIN nba_grade_versions g
         USING (game_id,epoch,horizon) WHERE w.active=1 AND w.game_day>=? AND w.game_day<?
         AND g.revision=(SELECT MAX(p.revision) FROM nba_grade_versions p
             WHERE p.game_id=w.game_id AND p.epoch=w.epoch AND p.horizon=w.horizon)""",
@@ -416,60 +503,12 @@ def _period(db, start, end, now):
             w["state"] for w in windows if w["horizon"] == horizon and not w["active"]
         )
         counts = Counter(w["state"] for w in wr)
-        states = Counter()
-        market_counts, closing_counts = Counter(), Counter()
-        sums = defaultdict(Counter)
-        paired = defaultdict(lambda: defaultdict(Counter))
-        by_day = defaultdict(lambda: defaultdict(lambda: defaultdict(lambda: [0.0, 0])))
-        for raw in grades:
-            if raw["horizon"] != horizon:
-                continue
-            g = _unpack(raw)
-            states[g["state"]] += 1
-            if g["state"] != "scored":
-                continue
-            for name, score in g["models"].items():
-                sums[name].update(score)
-                sums[name]["games"] += 1
-            for family, ref in g["benchmarks"].items():
-                market_counts[family] += 1
-                closing_counts[family] += int(ref["close_probability"] is not None)
-                for name, scores in ref["models"].items():
-                    acc = paired[family][name]
-                    acc["games"] += 1
-                    cluster = by_day[family][name][raw["game_day"]]
-                    cluster[0] += scores["brier_difference"]
-                    cluster[1] += 1
-                    for key in ("model_brier", "market_brier", "brier_difference"):
-                        acc[key] += scores[key]
-                    if scores["model_vs_close_squared"] is not None:
-                        acc["closing_games"] += 1
-                        acc["close_squared_sum"] += scores["model_vs_close_squared"]
-                        acc["market_close_squared_sum"] += scores[
-                            "market_vs_close_squared"
-                        ]
-        comp = {k: {} for k in ("win", "total", "home_total", "away_total")}
-        for family, arms in paired.items():
-            comp[family] = {}
-            for name, a in arms.items():
-                comp[family][name] = {
-                    k: a[k] / a["games"]
-                    for k in ("model_brier", "market_brier", "brier_difference")
-                }
-                comp[family][name].update(
-                    games=a["games"],
-                    closing_games=a["closing_games"],
-                    brier_difference_interval=_difference_interval(
-                        by_day[family][name]
-                    ),
-                    market_vs_close_mse=a["market_close_squared_sum"]
-                    / a["closing_games"]
-                    if a["closing_games"]
-                    else None,
-                    model_vs_close_mse=a["close_squared_sum"] / a["closing_games"]
-                    if a["closing_games"]
-                    else None,
-                )
+        groups = {w["game_id"]: w["grade_cohort"] for w in wr}
+        cohorts = {
+            name: _grade_group([g for g in grades if g["horizon"] == horizon and groups.get(g["game_id"]) == name],
+                               [w for w in wr if w["grade_cohort"] == name])
+            for name in ("warm", "cold", "unverified", "schedule_conflict")
+        }
         by_horizon[horizon] = {
             "states": dict(counts),
             "missed_by_reason": dict(
@@ -497,34 +536,13 @@ def _period(db, start, end, now):
             "registered_windows": len(wr),
             "without_registered_window": len(relevant - ids),
             "superseded_states": dict(superseded),
-            "grades": dict(states),
-            "models": {
-                k: {
-                    "games": v["games"],
-                    **{m: t / v["games"] for m, t in v.items() if m != "games"},
-                }
-                for k, v in sums.items()
-            },
-            "market_comparisons": comp,
-            "market_coverage": {
-                k: {
-                    "scored": states["scored"],
-                    "interval_unavailable_reason": "no_paired_decision_quotes"
-                    if not market_counts[k]
-                    else None,
-                    "with_decision_quote": market_counts[k],
-                    "sealed_with_decision_quote": sum(
-                        k in w["decision"] for w in wr if w["state"] == "sealed"
-                    ),
-                    "missing_decision_quote": states["scored"] - market_counts[k],
-                    "with_same_token_close": closing_counts[k],
-                    "decision_without_close": market_counts[k] - closing_counts[k],
-                }
-                for k in comp
-            },
+            "score_cohort": "warm",
+            **cohorts.pop("warm"),
+            "other_grade_cohorts": cohorts,
         }
     start_week = start - timedelta(days=start.weekday())
     return {
+        "grading_revision": 2,
         "start": str(start),
         "end_exclusive": str(end),
         "timezone": "America/New_York",
@@ -541,6 +559,13 @@ def _period(db, start, end, now):
 
 def refresh_reports(db, now):
     count = 0
+    # Reissue each previously published period once with explicit grading cohorts.
+    # Prior revisions and their original forecast seals stay independently addressable.
+    with db:
+        db.execute("""INSERT OR IGNORE INTO nba_report_queue(kind,period)
+            SELECT r.kind,r.period FROM nba_period_reports r
+            JOIN (SELECT kind,period,MAX(revision) AS revision FROM nba_period_reports GROUP BY kind,period) latest
+            USING(kind,period,revision) WHERE json_extract(r.payload,'$.grading_revision') IS NULL""")
     pending = db.execute(
         "SELECT kind,period FROM nba_report_queue ORDER BY kind,period"
     ).fetchall()

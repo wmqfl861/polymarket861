@@ -49,6 +49,15 @@ def verify_comparison_receipt(pick, at):
         raise ValueError("external odds receipt outside pregame validity")
 
 
+def comparison_allowed(pick, at, stage):
+    try:
+        verify_comparison_receipt(pick, at)
+    except (KeyError, ValueError, TypeError, OSError) as exc:
+        log(at, "external-odds-hold", {"id": pick["id"], "stage": stage, "reason": str(exc)})
+        return False
+    return True
+
+
 def plan(spec,b,first_terms):
     fee=first_terms['fee'];bid=D(b['bids'][0]['price']);ask=D(b['asks'][0]['price'])
     fair=D(spec['fair']);mid=(bid+ask)/2
@@ -71,11 +80,10 @@ def main():
     shortlist=load(ROOT/'slate.json');dbfile=ROOT/'account-input.json';picksfile=ROOT/'picks.json'
     doc=load(dbfile) if dbfile.exists() else {'schema':budget.SCHEMA,'evidence_mode':'local_receipts','account_policy':POLICY,'originals':{},'books':[],'intents':[],'redemptions':[]}
     filled_ids = {op['id'] for op in doc['intents']}
-    pending = [pick for pick in shortlist if pick['id'] not in filled_ids]
+    pending = [pick for pick in shortlist if pick['id'] not in filled_ids
+               and comparison_allowed(pick, store.now_utc(), "admission")]
     if not pending:
         return
-    for pick in pending:
-        verify_comparison_receipt(pick, store.now_utc())
     latest={s['id']:s for s in load(picksfile)} if picksfile.exists() else {}
     eligible = []
     for s in pending:
@@ -102,7 +110,8 @@ def main():
         plans={}
         for s in todo:
             book=first[s['id']]
-            verify_comparison_receipt(s, decision_time)
+            if not comparison_allowed(s, decision_time, "pricing"):
+                continue
             splan=plan(s,book,s['terms'])
             if splan:
                 try:
@@ -127,7 +136,8 @@ def main():
             if pl is None:continue
             if not target<=store.instant(r2.requested_at)<=end<=target+timedelta(seconds=5):continue
             if not target<=store.instant(b['exchange_at'])<=end:continue
-            verify_comparison_receipt(s, r.iso(end))
+            if not comparison_allowed(s, r.iso(end), "execution"):
+                continue
             a=as_input(first[key],s,'decision');z=as_input(b,s,'execution')
             op={'id':key,'fixture_id':s['fixture_id'],'kickoff':s['kickoff'],'decision_at':decision_time,'rank':s['rank'],'shares':str(pl['shares']),'limit_price':s['limit_price'],'decision_book':a['id'],'execution_book':z['id'],'sizing':{k:str(v) for k,v in pl.items()},**s['terms']}
             try:
@@ -148,6 +158,8 @@ def main():
                 print('RECHECK',key,got['outcome'],got.get('reason',''),flush=True);continue
             if any(d['outcome']!='filled' for d in report['decisions']):raise ValueError('prior verified fill changed')
             candidate=json.loads(json.dumps(candidate,default=str))
+            if not comparison_allowed(s, store.now_utc(), "commit"):
+                continue
             save(dbfile,candidate);doc=candidate
             save(ROOT/'entry-report.json',report)
             filled_ids.add(key);new.append(key)

@@ -304,6 +304,8 @@ def _make_seal(root, db, game, window, history, start, clock):
     schedule_proof = _schedule_proof(root, db, game, start)
     match_args = (root, game["home_abbr"], game["away_abbr"], game["kickoff"])
     match = markets.schedule_match(*match_args, as_of=start)
+    if match["status"] == "outside_tolerance":
+        raise ValueError("market schedule conflict: venue_same_pair_schedule_mismatch")
     source_epoch_at = None
     if window["epoch"] > 1:
         versions = data.game_versions(root, game_id=game["game_id"], as_of=start)
@@ -323,8 +325,7 @@ def _make_seal(root, db, game, window, history, start, clock):
         horizon,
         source_epoch_at,
     )
-    # After the intersection closes a new receipt cannot qualify. A disjoint
-    # clock still permits an unpaired sporting forecast on the source clock.
+    # After the intersection closes a new receipt cannot qualify.
     opened, deadline = _decision_bounds(
         game["kickoff"],
         match.get("venue_kickoff") or game["kickoff"],
@@ -333,7 +334,6 @@ def _make_seal(root, db, game, window, history, start, clock):
     )
     if (
         "win" not in reference
-        and match["status"] != "outside_tolerance"
         and max(opened, instant(start)) < deadline
         and instant(window["deadline"]) - instant(start) > FINAL_SEAL_MARGIN
     ):

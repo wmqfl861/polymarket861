@@ -49,6 +49,8 @@ class Sample:
     at: str
     data: object = None
     date: str | None = None
+    requested_at: str | None = None
+    age: str | None = None
 
 
 class Reader:
@@ -68,7 +70,7 @@ class Reader:
             "User-Agent": "polymarket861-football11/1",
             "Cache-Control": "no-cache",
         }
-        state, status, date, body, parsed = "ok", None, None, None, None
+        state, status, date, age, body, parsed = "ok", None, None, None, None, None
         if source == "bsd":
             state = (
                 (storage.budget(self.db, start) or "ok")
@@ -83,6 +85,7 @@ class Reader:
                     "GET", url, headers=headers, follow_redirects=False
                 ) as response:
                     status, date = response.status_code, response.headers.get("date")
+                    age = response.headers.get("age")
                     if status == 429:
                         state = "rate_limited"
                         if source == "bsd":
@@ -121,6 +124,6 @@ class Reader:
                 state = "network_error"
         end = iso(self.clock())
         rid = storage.receipt(
-            self.db, source, subject, url, start, end, status, state, date, body
+            self.db, source, subject, url, start, end, status, state, date, body, http_headers={"age": age}
         )
-        return Sample(rid, state, end, parsed, date)
+        return Sample(rid, state, end, parsed, date, start, age)

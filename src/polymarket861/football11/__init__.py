@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .. import market_provider as public
 from ..store import iso
-from . import calendar, markets, sports, storage
+from . import calendar, markets, pilot, pilot_coverage, sports, storage
 from .http import Reader, client as http_client
 from .registry import FAMILIES, LEAGUES, League
 
@@ -67,7 +67,8 @@ def status(path, *, detail=False, leagues=None):
                         data.pop("fixtures", None)
                         data.pop("book_probe", None)
                     row["market_scan"] = {**data, "checked_at": scan["finished"]}
-                row["lineups"] = sports.lineup_coverage(db, code)
+                row["lineups"] = sports.lineup_coverage(db, code, at=report["checked_at"], detail=detail)
+                row["market_pilot"] = pilot_coverage.summary(db, code, report["checked_at"], detail=detail)
             report["leagues"].append(row)
         if db is not None:
             control = db.execute(
@@ -98,6 +99,9 @@ def run(args):
     with storage.database(args.data_dir, write=True):
         pass
     with http_client() as client:
+        if args.action == "pilot-markets":
+            return {"mode": "research_only", "started_at": iso(now),
+                    "attempts": pilot.run(args.data_dir, profiles, client, clock=lambda: datetime.now(UTC))}
 
         def run_one(profile):
             with storage.database(args.data_dir, write=True) as db:
@@ -116,7 +120,7 @@ def run(args):
                         )
                 elif args.action == "scan":
                     result = markets.scan(
-                        reader, profile, now, end, probe_books=not args.catalog_only
+                        reader, profile, now, end, probe_books=profile == CONTROL and not args.catalog_only
                     )
                     with db:
                         db.execute(
@@ -179,10 +183,14 @@ def register(commands):
         sub = actions.add_parser(name, help=title)
         sub.add_argument("--file", type=Path, required=True)
         sub.set_defaults(func=calendar.import_file)
+    score = actions.add_parser("score-audit", help="只读审计历史比分来源")
+    score.add_argument("--league", choices=LEAGUES, dest="leagues", nargs="+")
+    score.set_defaults(func=lambda args: sports.score_audit(args.data_dir, args.leagues))
     for action, help_text in (
         ("collect", "采集 BSD 赛程及赛果候选"),
         ("lineups", "采集本分钟到期的正式首发观察"),
-        ("scan", "扫描 Gamma 目录并采样六种实际 CLOB 合约"),
+        ("scan", "扫描 Gamma 目录并保留同机市场对照"),
+        ("pilot-markets", "采集本时段逐场先导盘口及收盘凭证"),
         ("status", "从独立数据库读最近结果"),
     ):
         sub = actions.add_parser(action, help=help_text)

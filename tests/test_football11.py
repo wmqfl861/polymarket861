@@ -183,15 +183,15 @@ class FootballElevenTests(unittest.TestCase):
 
     def test_results_are_regulation_candidates_with_separate_decision(self):
         r = match(
-            status="penalties",
+            status="finished",
             home_score=3,
             away_score=3,
             extra_time_score={"home": 1, "away": 1},
             penalty_shootout={"home": 4, "away": 3},
         )
-        self.assertEqual(sports.fixture(r, LEAGUE)["score90_candidate"], [2, 2])
+        self.assertEqual(sports.fixture(r, LEAGUE)["score90_candidate"], [3, 3])
         r["extra_time_score"] = None
-        self.assertIsNone(sports.fixture(r, LEAGUE)["score90_candidate"])
+        self.assertEqual(sports.fixture(r, LEAGUE)["score90_candidate"], [3, 3])
         self.assertIsNone(
             sports.fixture(match(status="awarded", home_score=3, away_score=0), LEAGUE)[
                 "score90_candidate"
@@ -340,8 +340,9 @@ class FootballElevenTests(unittest.TestCase):
             do({**raw, "market": "foreign"})["book_states"]["wrong_book"], 1
         )
         self.assertEqual(do({**raw, "bids": []})["book_states"]["empty_side"], 1)
+        self.assertEqual(do({**raw, "timestamp": int(NOW.timestamp() - 600)})["book_states"]["two_sided_observed"], 1)
         self.assertEqual(
-            do({**raw, "timestamp": int(NOW.timestamp() - 600)})["book_states"][
+            do({**raw, "timestamp": int(NOW.timestamp() - 901)})["book_states"][
                 "stale_book"
             ],
             1,

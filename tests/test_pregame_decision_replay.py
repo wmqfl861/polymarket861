@@ -82,6 +82,36 @@ class DecisionReplay(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "differs from the account"):
             tool.replay([], account=a, original_bytes=b'{"intents":[]}')
 
+    def test_distinct_nba_gaps_use_bound_close_and_native_payout(self):
+        import json
+
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        p = Pipeline(Path(folder) / "nba")
+        self.enterContext(patch.dict(os.environ, {"BALLDONTLIE_API_KEY": "offline-replay-key"}))
+        self.enterContext(patch.object(markets.api, "get", p.http))
+        p.start()
+        p.finish(run_forecast=False)
+        with closing(storage.open_existing(p.root)) as db:
+            c = db.execute("SELECT * FROM nba_market_choices WHERE window='T-60m' AND family='win' AND quality='ok'").fetchone()
+            contract = json.loads(c["contract"])
+            native = db.execute("SELECT * FROM nba_market_games WHERE id=?", (c["id"],)).fetchone()
+        seen = store.iso(p.tip - timedelta(minutes=20))
+        row = dict(sport="nba", game_id="bdl:1", event_id=c["id"], family="win", line=contract["line"],
+                   token=contract["token_id"], opposite=contract["opposite"], condition=contract["condition_id"],
+                   rule=hashlib.sha256(contract["rules"].encode()).hexdigest(), horizon="T-60m",
+                   home=native["home"], away=native["away"], kickoff=store.iso(p.tip), quoted=seen,
+                   price=".48", n1=".50", n2=".52", outcome="home")
+        entries = [row, dict(row, token=row["opposite"], opposite=row["token"], outcome="away", price=".53")]
+        scan = dict(checked_at=seen, research_picks=[], nba_gap_observations=entries)
+        def review():
+            return tool.replay([scan, scan], nba_db=p.root / storage.DATABASE)["nba_model_market_gaps"]
+        result = review()
+        self.assertEqual((result["observations"], result["unique_market_directions"], result["verified_closes"],
+                          result["binary_settled"]), (4, 2, 2, 2))
+        self.assertEqual(sum(Decimal(d["close"]["midpoint"]) for d in result["directions"]), 1)
+        row["rule"] = "b" * 64
+        self.assertEqual(review()["verified_closes"], 1)
+
     def test_native_nba_terminal_evidence_scores_archived_probability_only(self):
         folder = self.enterContext(tempfile.TemporaryDirectory())
         p = Pipeline(Path(folder) / "nba")

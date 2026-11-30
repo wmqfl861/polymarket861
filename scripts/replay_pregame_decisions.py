@@ -1,6 +1,7 @@
 """Re-evaluate archived research candidates and paper fills with their original pregame evidence."""
 
 import argparse
+import importlib.util
 import hashlib
 import json
 import os
@@ -16,6 +17,10 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from polymarket861 import pregame_evidence, store
+
+_spec = importlib.util.spec_from_file_location("nba_gap_review", Path(__file__).with_name("nba_gap_review.py"))
+nba_gap_review = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(nba_gap_review)
 
 KEYS = ("sport", "game_id", "home", "away", "kickoff", "seal")
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -257,9 +262,16 @@ def native_outcomes(records, sport, database, cutoff, *, skip=()):
 def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, football_archive=None, cutoff=None):
     cutoff = store.iso(cutoff or store.now_utc())
     records = []
-    research = (rec for scan in scans for rec in scan_rows(scan))
+    gap_rows = {}
+
+    def research():
+        for scan in scans:
+            if scan.get("nba_gap_observations"):
+                nba_gap_review.record_gaps(scan, gap_rows)
+            yield from scan_rows(scan)
+
     paper = account_rows(account, slate, original_bytes) if account is not None else ()
-    for rec in chain(research, paper):
+    for rec in chain(research(), paper):
         row = rec["row"]
         # Whole original team reports are verified and discarded one scan at a time.
         # A daily run retains just the fields needed for settlement joins and metrics.
@@ -327,7 +339,8 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
         stages[stage]["by_league_market"] = [
             {"sport": k[0], "league": k[1], "family": k[2], **report_group(v)} for k, v in sorted(grouped.items())
         ]
-    return {"schema": "pregame-admission-replay-v1", "outcome_cutoff": cutoff, "stages": stages, "observations": items}
+    return {"schema": "pregame-admission-replay-v1", "outcome_cutoff": cutoff, "stages": stages, "observations": items,
+            "nba_model_market_gaps": nba_gap_review.summarize(gap_rows, nba_db, cutoff, nba_terminal)}
 
 
 def report_group(rows):
@@ -450,6 +463,7 @@ def main():
                              "last": store.iso(paths[-1][1]) if paths else None}
     if args.summary_only:
         del output["observations"]
+        del output["nba_model_market_gaps"]["directions"]
     if args.output:
         publish(args.output, output)
     else:

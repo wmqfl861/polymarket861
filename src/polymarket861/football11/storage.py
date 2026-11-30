@@ -1,7 +1,6 @@
 """Private, versioned receipts for football11; no paper ledger or trading state."""
 
 import hashlib
-import json
 from contextlib import closing, contextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -23,6 +22,7 @@ CREATE TABLE IF NOT EXISTS receipts(
  requested_at TEXT NOT NULL, received_at TEXT NOT NULL, http INTEGER, state TEXT NOT NULL,
  server_date TEXT, sha TEXT REFERENCES bodies);
 CREATE INDEX IF NOT EXISTS receipts_by_subject ON receipts(source,subject,received_at);
+CREATE TABLE IF NOT EXISTS receipt_http(receipt INTEGER PRIMARY KEY REFERENCES receipts, age TEXT);
 CREATE TABLE IF NOT EXISTS receipt_policies(
  receipt INTEGER PRIMARY KEY REFERENCES receipts, policy TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS slots(
@@ -51,6 +51,16 @@ CREATE TABLE IF NOT EXISTS scans(
  id INTEGER PRIMARY KEY, league TEXT NOT NULL, started TEXT NOT NULL, finished TEXT NOT NULL,
  window_end TEXT NOT NULL, report TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS scans_by_league ON scans(league,finished);
+CREATE TABLE IF NOT EXISTS pilot_leagues(league TEXT PRIMARY KEY, started_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pilot_fixtures(
+ id INTEGER PRIMARY KEY, league TEXT NOT NULL, key TEXT NOT NULL, kickoff TEXT NOT NULL,
+ epoch TEXT NOT NULL, first_seen TEXT NOT NULL, active INTEGER NOT NULL, retired_at TEXT, document TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS active_pilot_fixture ON pilot_fixtures(league,key) WHERE active=1;
+CREATE INDEX IF NOT EXISTS pilot_fixture_scope ON pilot_fixtures(league,active,kickoff);
+CREATE TABLE IF NOT EXISTS pilot_attempts(
+ id INTEGER PRIMARY KEY, fixture INTEGER NOT NULL REFERENCES pilot_fixtures, window TEXT NOT NULL,
+ started TEXT NOT NULL, finished TEXT NOT NULL, scan INTEGER REFERENCES scans, gamma TEXT NOT NULL, slots TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS pilot_window ON pilot_attempts(fixture,window,finished);
 """
 
 
@@ -58,6 +68,8 @@ def check_root(path):
     root = Path(path).expanduser().resolve()
     for base in (root, *root.parents):
         owner = domains._owner(base)
+        if domains.odds_directory(base):
+            raise ValueError(f"football11 cannot use sports odds data directory {base}")
         if owner and (base != root or owner != DOMAIN):
             raise ValueError(f"football11 requires a separate data directory: {base}")
         if (base / domains.DATABASE).exists() or (base / "runtime.sqlite3").is_file():
@@ -161,7 +173,7 @@ def pause(db, at, seconds):
         )
 
 
-def receipt(db, source, subject, url, start, end, status, state, date=None, body=None):
+def receipt(db, source, subject, url, start, end, status, state, date=None, body=None, *, http_headers=None):
     sha = hashlib.sha256(body).hexdigest() if body is not None else None
     with db:
         if (
@@ -183,17 +195,13 @@ def receipt(db, source, subject, url, start, end, status, state, date=None, body
             "clob": "public order book | observation 2026-11-30 | https://docs.polymarket.com/api-reference/market-data/get-order-book",
         }[source]
         db.execute("INSERT INTO receipt_policies VALUES(?,?)", (row.lastrowid, policy))
+        if source in {"gamma", "clob"} and http_headers is not None:
+            # A row with NULL means that HTTP Age was absent. No row means it was never recorded.
+            db.execute("INSERT INTO receipt_http VALUES(?,?)", (row.lastrowid, http_headers.get("age")))
     return row.lastrowid
 
 
 def latest_fixtures(db, league, at=None):
-    rows = db.execute(
-        """
-        WITH versions AS (
-          SELECT f.*, ROW_NUMBER() OVER(PARTITION BY event ORDER BY r.received_at DESC,r.id DESC) AS n
-          FROM fixtures f JOIN receipts r ON r.id=f.receipt WHERE league=? AND (? IS NULL OR r.received_at<=?)
-        ) SELECT data FROM versions WHERE n=1 ORDER BY event
-    """,
-        (league, at, at),
-    )
-    return [json.loads(row[0]) for row in rows]
+    from .score_audit import current_fixtures
+
+    return current_fixtures(db, league, at)

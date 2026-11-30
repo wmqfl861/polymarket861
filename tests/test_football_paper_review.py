@@ -66,8 +66,8 @@ class FootballPaperReview(unittest.TestCase):
                 "bookmaker": {"receipt": "2026-11-27T09:40:00Z", "permission_sha256": "approved"}}
         (self.root / "slate.json").write_text(json.dumps([pick]))
         with patch.object(opening, "ROOT", self.root):
-            with self.assertRaisesRegex(ValueError, "no_reviewed_free"):
-                opening.main()
+            opening.main()
+            self.assertIn("no_reviewed_free", (self.root / "entry-attempts.jsonl").read_text())
         self.assertFalse((self.root / "account-input.json").exists())
         with patch.object(odds, "permission_digest", return_value="approved"):
             with self.assertRaisesRegex(ValueError, "outside pregame"):

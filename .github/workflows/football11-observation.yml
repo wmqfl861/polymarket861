@@ -2,9 +2,11 @@ name: Eleven-league live observation check
 on:
   workflow_dispatch:
   push:
-    branches: [development/football11-phase1]
+    branches: [main, development/football11-phase1]
     paths:
       - 'src/polymarket861/football11/**'
+      - 'src/polymarket861/sports_odds_quotes.py'
+      - 'deploy/examples/football11/**'
       - '.github/workflows/football11-observation.yml'
 permissions:
   contents: read
@@ -33,6 +35,7 @@ jobs:
         run: |
           umask 077
           pm861 --data-dir "$RUNNER_TEMP/football11-private" football11 scan > "$RUNNER_TEMP/football11-summary/markets.json"
+          pm861 --data-dir "$RUNNER_TEMP/football11-private" football11 pilot-markets > "$RUNNER_TEMP/football11-summary/pilot.json"
           pm861 --data-dir "$RUNNER_TEMP/football11-private" football11 status > "$RUNNER_TEMP/football11-summary/status.json"
           python - <<'PY'
           import json, os

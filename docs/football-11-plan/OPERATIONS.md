@@ -10,6 +10,7 @@
 pm861 football11 collect
 pm861 football11 lineups
 pm861 football11 scan
+pm861 football11 pilot-markets
 pm861 football11 status
 pm861 football11 status --detail --league por mls
 ```
@@ -18,7 +19,8 @@ pm861 football11 status --detail --league por mls
 |---|---|
 | `collect` | 以已有的 Bzzoiro 免费凭据 `BZZOIRO_API_TOKEN` 从认证接口按联赛分页获取近两日及未来七天赛事。采集源比赛 ID、季 ID、阶段、轮次、主客队、开球时刻及赛果版本。常规时间候选、加时和点球分别保存，无法确定时保留空值。改期与撤换保留历史版本 |
 | `lineups` | 从已采赛程找本分钟到期的比赛。在 T−75 至 T−15 每分钟观察，另有 T−24h、T−3h 和 T−10/5/1 分钟补点。确认须同时符合供应商状态、球队 ID 和 11 个不同首发球员。主客分别记录，保留预测、空名单、单侧与迟到。可用本机收件复查各侧、双侧同表的提前量和删失 |
-| `scan` | 无需账户。按原生系列、球队、赛事 ID 和开球时间匹配 Gamma 主事件与附属盘口。每联赛选取可取得最多目标标的的一场，同等条件取最早开球，检查主／平／客 YES、总大 2.5、主大／客大 1.5 的真实 token。结果区分未挂牌、缺盘、HTTP 拒绝、过期、过宽和合格双边。附同机英超对照。用 `--catalog-only` 仅采目录，`--league por` 可限范围 |
+| `scan` | 每半小时按原生系列、主客 ID 及开球归档十一联赛的 Gamma 目录与六个方向的挂牌状态，并保留同机英超盘口探针。`--catalog-only` 可跳过对照盘口，`--league por` 可指定联赛。 |
+| `pilot-markets` | 按场采集 T−180、T−30 和开球前 120 至 10 秒的双边盘口。查看 `status --detail` 的市场方向、首发子集、决策与收盘配对、20 份含费成本及缺项原因。[固定窗口与统计分母](PILOT-MARKETS.md) |
 | `status` | 只读汇总每个联赛最近一次赛程、盘口及首发结果，显示各自的时间。首次未采、来源失败和在所查市场窗口内零挂牌均有区别。总评分状态为 `research_only`。既有综合扫描器可传 `--football11-data-dir /path/to/study` 取得相同观察区，原有入选项仍走原入口 |
 
 单次 `lineups` 只观察当前时点。持续了解两队何时实际公布，需要部署端定时运行，并增加获准官方渠道的独立现场收件。BSD 的首次响应是供应商到达证据。当前窗口尚未冻结。挂牌、双边报价和完整季赛程各有自己的分母。[先导协议](PILOT.md)
@@ -42,13 +44,13 @@ pm861 football11 backtest --archives /data/openfootball
 
 ## 持续运行与回执
 
-部署机可将本版装到专用虚拟环境 `/opt/pm861-football11`，在 `/etc/polymarket861/football11.env` 由管理员配置上述变量并限制文件权限。仓库提供一个独立服务模板和三个定时器。专用状态目录为 `/var/lib/pm861-football11`。[systemd 单元](../../deploy/examples/football11)
+部署机可将本版装到专用虚拟环境 `/opt/pm861-football11`，在 `/etc/polymarket861/football11.env` 由管理员配置上述变量并限制文件权限。仓库提供一个独立服务模板和四个定时器。专用状态目录为 `/var/lib/pm861-football11`。[systemd 单元](../../deploy/examples/football11)
 
 ```bash
 sudo install -m 0644 deploy/examples/football11/pm861-football11* /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl start pm861-football11@collect.service
-sudo systemctl enable --now pm861-football11-collect.timer pm861-football11-lineups.timer pm861-football11-scan.timer
+sudo systemctl enable --now pm861-football11-collect.timer pm861-football11-lineups.timer pm861-football11-scan.timer pm861-football11-pilot-markets.timer
 systemctl list-timers 'pm861-football11-*'
 ```
 
@@ -84,15 +86,15 @@ systemctl list-timers 'pm861-football11-*'
 | 程序 | `/mnt/d/polymarket861-football11/current/bin/pm861`。交接时 `current` 指向 `releases/2f1db4a43b3ea8cd8f29eb59edf7afefd1e1d45d`。 |
 | 数据 | `/mnt/d/polymarket861-football11/state/football11.sqlite3`。目录属主为 `pm861-football11`，权限 `0700`，保存本机原始收件与观察。 |
 | 服务凭据 | systemd 读取 `/etc/polymarket861/football11.env`（`root:root`，`0600`）。Bzzoiro 使用变量 `BZZOIRO_API_TOKEN`。 |
-| 综合扫描摘要 | `/var/lib/polymarket861-research/football11/observations.json`（`pm861-football11:ubuntu`，`0640`），由三个服务在运行后原子发布。默认状态省略逐场原件与订单簿明细，`ubuntu` 从 `football11_observations` 读取十一行研究观察。 |
+| 综合扫描摘要 | `/var/lib/polymarket861-research/football11/observations.json`（`pm861-football11:ubuntu`，`0640`），由采集服务在运行后原子发布，逐场盘口实例在有到期工作时发布。默认状态省略逐场原件与订单簿明细，`ubuntu` 从 `football11_observations` 读取十一行研究观察。 |
 | 本机验收 | `/mnt/d/polymarket861/.local-deploy/football11/` 下的 `ops/authenticated-acceptance.json` 保存认证与切换回执，`acceptance/` 保存首六仓校验，`history/` 保存固定公开档案和回放输出。 |
 
 三个已启用的系统定时器复用同一个 systemd 服务模板，本机数据盘的配置和摘要发布程序见[数据盘部署模板](../../deploy/examples/football11/data-disk/)。日常查状态和恢复使用以下入口。手工启动已在运行的同一实例会由 systemd 合并。
 
 ```bash
 TZ=Asia/Shanghai systemctl list-timers --all 'pm861-football11-*'
-systemctl is-enabled pm861-football11-{collect,lineups,scan}.timer
-sudo systemctl enable --now pm861-football11-{collect,lineups,scan}.timer
+systemctl is-enabled pm861-football11-{collect,lineups,scan,pilot-markets}.timer
+sudo systemctl enable --now pm861-football11-{collect,lineups,scan,pilot-markets}.timer
 sudo -u pm861-football11 /mnt/d/polymarket861-football11/current/bin/pm861 \
   --data-dir /mnt/d/polymarket861-football11/state football11 status --detail
 ```
@@ -127,4 +129,4 @@ sudo systemctl start pm861-football11@lineups.service
 
 十一联赛使用 `research_only`。完整官方阶段赛历和逐队来源许可的本机登记数在此次验收时均为 0。正式预测、推荐和资金分配按先导协议另行审核，须持续收满相应轮次的真实首发和可核验报价。[四轮先导要求](PILOT.md)
 
-独立停用十一联赛时，以 `sudo systemctl disable --now pm861-football11-{collect,lineups,scan}.timer` 停止触发，以 `sudo systemctl stop pm861-football11@{collect,lineups,scan}.service` 等待正在执行的实例停止。保留数据盘原件。程序回退可将 `current` 原子指回已验收且与现有数据库兼容的版本，再启用同组定时器。综合扫描器默认读取已发布的摘要，判断新鲜度请使用各来源记录的时间。
+独立停用十一联赛时，以 `sudo systemctl disable --now pm861-football11-{collect,lineups,scan,pilot-markets}.timer` 停止触发，以 `sudo systemctl stop pm861-football11@{collect,lineups,scan,pilot-markets}.service` 等待正在执行的实例停止。保留数据盘原件。程序回退可将 `current` 原子指回已验收且与现有数据库兼容的版本，再启用同组定时器。综合扫描器默认读取已发布的摘要，判断新鲜度请使用各来源记录的时间。

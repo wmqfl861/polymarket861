@@ -5,6 +5,7 @@ import json
 import os
 import sqlite3
 import tempfile
+import threading
 import zlib
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -13,12 +14,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from . import market_provider as api
+from . import sports_odds_storage as archive
 from .sports_odds_catalog import SERIES, catalogue, market_identifiers
+from .sports_odds_quotes import snapshot_quote
 from .store import iso
 
 SCHEMA = "polymarket-sports-odds-v1"
 FAMILIES = ("spread", "home_total", "away_total", "btts")
-OBSERVED_BOOK_STATES = {"ok", "empty_side", "wide_spread", "stale_book", "started"}
+OBSERVED_BOOK_STATES = {"ok", "empty_side", "wide_spread", "stale_book", "expired", "started"}
 
 
 def _book_counts(markets, reports):
@@ -98,19 +101,9 @@ def scan(leagues, hours, *, fetch=api.get, clock=lambda: datetime.now(UTC)):
     elif states != {"ok"} or stats["states"].keys() - OBSERVED_BOOK_STATES:
         state = "partial"
     return {"schema": SCHEMA, "mode": "observed_odds", "state": state, "started_at": iso(start),
+            "quote_use": "historical_observation_verify_live_before_execution",
             "checked_at": iso(clock()), "window_end": iso(end), "leagues": reports,
             "quotes": stats, "markets": markets}
-
-
-def _archive(root):
-    root.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(root / "odds.sqlite3", timeout=30)
-    db.execute("PRAGMA journal_mode=WAL")
-    db.executescript("""
-        CREATE TABLE IF NOT EXISTS bodies(sha TEXT PRIMARY KEY, body_zlib BLOB NOT NULL);
-        CREATE TABLE IF NOT EXISTS snapshots(at TEXT PRIMARY KEY, report_zlib BLOB NOT NULL);
-    """)
-    return db
 
 
 def _publish(path, raw, at):
@@ -141,28 +134,32 @@ def _publish(path, raw, at):
 
 
 def collect(root, leagues, hours, *, publish=None, fetch=api.get, clock=lambda: datetime.now(UTC)):
-    root = Path(root) / "sports-odds"
-    with closing(_archive(root)) as db:
+    bodies, lock = {}, threading.Lock()
+    with closing(archive.database(root,write=True)) as db:
         def archived(url, params):
             reply = fetch(url, params)
             sha = hashlib.sha256(reply.body).hexdigest()
             compressed = zlib.compress(reply.body, level=3)
-            with closing(sqlite3.connect(root / "odds.sqlite3", timeout=30)) as writer, writer:
-                writer.execute("INSERT OR IGNORE INTO bodies VALUES (?,?)", (sha, compressed))
+            with lock:
+                bodies[sha] = compressed
             return reply
 
         report = scan(leagues, hours, fetch=archived, clock=clock)
-        raw = json.dumps(report, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
         with db:
+            db.execute("BEGIN IMMEDIATE")
+            report["archive"] = archive.maintain(db,root,clock())
+            db.executemany("INSERT OR IGNORE INTO bodies VALUES (?,?)", bodies.items())
+            raw = json.dumps(report, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
             db.execute("INSERT INTO snapshots VALUES (?,?)", (report["started_at"], zlib.compress(raw, level=3)))
+            db.executemany("INSERT INTO snapshot_bodies VALUES (?,?)",[(report["started_at"],sha) for sha in bodies])
+            db.execute("INSERT INTO indexed_snapshots VALUES(?)",(report["started_at"],))
         if publish is not None:
             _publish(Path(publish), raw, report["started_at"])
     return report
 
 
 def latest(root):
-    path = Path(root) / "sports-odds" / "odds.sqlite3"
-    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+    with closing(archive.database(root)) as db:
         row = db.execute("SELECT report_zlib FROM snapshots ORDER BY at DESC LIMIT 1").fetchone()
     if not row:
         raise ValueError("no sports odds snapshot yet")
@@ -184,10 +181,11 @@ def viewed(report, now, *, leagues=None, family=None, fixture=None):
         for outcome in market["outcomes"]:
             quote = outcome["quote"]
             collected[quote["state"]] += 1
-            if quote["state"] == "ok" and not api.moment(quote["received_at"]) <= now < api.moment(quote["valid_until"]):
-                quote.update(state="expired", decimal_odds=None)
+            snapshot_quote(quote, kickoff=market["kickoff"], checked_at=report["checked_at"], now=now)
             states[quote["state"]] += 1
     report.update(markets=markets, leagues=selected, read_at=iso(now),
+                  snapshot_age_seconds=(now-api.moment(report["checked_at"])).total_seconds(),
+                  quote_use="historical_observation_verify_live_before_execution",
                   quotes_at_collection={"outcomes": sum(collected.values()), "states": dict(collected)},
                   quotes={"outcomes": sum(states.values()), "states": dict(states)})
     return report
@@ -200,12 +198,20 @@ def summary(report):
                            "listed_families": row["listed_families"], "issues": row["issues"],
                            "order_books_at_collection": row["order_books_at_collection"]}
                     for code, row in report["leagues"].items()},
-    } | {k: report[k] for k in ("read_at", "quotes_at_collection") if k in report}
+    } | {k: report[k] for k in ("read_at", "quotes_at_collection", "snapshot_age_seconds", "quote_use", "archive") if k in report}
 
 
 def run(args):
     if args.odds_action == "scan":
         report = collect(args.data_dir, args.league or SERIES, args.hours, publish=args.publish)
+    elif args.odds_action == "protect":
+        if not args.reason.strip():
+            raise ValueError("pin reason required")
+        at=iso(api.moment(args.at))
+        with closing(archive.database(args.data_dir,write=True)) as db,db:
+            db.execute("INSERT INTO archive_pins VALUES(?,?) ON CONFLICT(at) DO UPDATE SET reason=excluded.reason",
+                       (at,args.reason.strip()))
+        return {"protected_snapshot":at}
     else:
         source = json.loads(args.snapshot.read_bytes()) if args.snapshot else latest(args.data_dir)
         if not isinstance(source, dict) or source.get("schema") != SCHEMA or source.get("mode") != "observed_odds":
@@ -222,6 +228,10 @@ def register(commands):
     collect_args.add_argument("--hours", type=int, default=24)
     collect_args.add_argument("--publish", type=Path, help="原子发布完整快照到指定 JSON 路径")
     status_args = actions.add_parser("status", help="读取最近一次归档快照")
+    protect_args = actions.add_parser("protect", help="长期保留一份研究快照和全部关联原件")
+    protect_args.add_argument("--at", required=True, help="要保留的快照 started_at")
+    protect_args.add_argument("--reason", required=True)
+    protect_args.set_defaults(func=run)
     status_args.add_argument("--snapshot", type=Path, help="从已发布的 JSON 读取，适用于无权访问原始归档的账号")
     status_args.add_argument("--league", choices=SERIES, nargs="+")
     status_args.add_argument("--family", choices=FAMILIES)

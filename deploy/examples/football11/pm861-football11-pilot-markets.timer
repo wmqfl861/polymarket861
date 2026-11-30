@@ -1,0 +1,10 @@
+[Unit]
+Description=Capture each scheduled eleven-league pilot market in its decision and closing windows
+
+[Timer]
+OnCalendar=*-*-* *:*:05,35
+AccuracySec=1s
+Unit=pm861-football11@pilot-markets.service
+
+[Install]
+WantedBy=timers.target

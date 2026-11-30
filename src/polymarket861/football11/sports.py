@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import timedelta
 
 from ..store import instant, iso
-from . import storage
+from . import lineup_timing, storage
 
 
 def positive(value):
@@ -16,6 +16,24 @@ def score(home, away):
     return (
         [home, away] if all(type(v) is int and v >= 0 for v in (home, away)) else None
     )
+
+
+# Official match reports distinguish a direct shootout from a cumulative legacy score.
+# Require the precise provider signature before applying these historical observations.
+_SCORE_WITNESSES = {
+    (18, 654261, 158, 294, 286, "2026-11-29T03:45:00.000000Z", (2, 2), (3, 5)): (
+        (2, 2),
+        (2, 2),
+        "https://www.mlssoccer.com/news/fc-dallas-down-portland-timbers-in-pks-to-complete-round-one-sweep",
+        "b28b1d2f3be674221de44006db27245285d04b313a7516fc85fe44e474ea4453",
+    ),
+    (18, 257477, 162, 292, 283, "2022-11-05T20:00:00.000000Z", (3, 3), (3, 0)): (
+        (2, 2),
+        (3, 3),
+        "https://www.mlssoccer.com/news/hollywood-ending-lafc-win-legendary-mls-cup-2022-over-philadelphia-union",
+        "28c41135f6e6c4deb8b941372e9059cc4ba0df4626b3bfe4301a3779b5d436b7",
+    ),
+}
 
 
 def fixture(row, league):
@@ -29,16 +47,50 @@ def fixture(row, league):
         raise ValueError("incomplete fixture identity")
     kickoff = iso(instant(row["event_date"]))
     status = str(row.get("status") or "unknown")
-    final = score(row.get("home_score"), row.get("away_score"))
+    regulation = score(row.get("home_score"), row.get("away_score"))
     et, pens = row.get("extra_time_score"), row.get("penalty_shootout")
-    regular = None
-    if not row.get("replaced_by") and final:
-        if status == "finished" and et is None and pens is None:
-            regular = final
-        elif status in ("finished", "aet", "penalties") and isinstance(et, dict):
-            extra = score(et.get("home"), et.get("away"))
-            if extra:
-                regular = score(final[0] - extra[0], final[1] - extra[1])
+    if status != "finished" or row.get("replaced_by"):
+        regulation = None
+    extra = score(et.get("home"), et.get("away")) if isinstance(et, dict) else None
+    total = None
+    if regulation and (et is None or extra):
+        total = [h + a for h, a in zip(regulation, extra or (0, 0))]
+    status90 = "provider_candidate" if regulation else "unavailable"
+    proof = None
+    if regulation and (et is not None or pens is not None):
+        status90 = "decider_requires_independent_confirmation"
+        penalty_score = (
+            score(pens.get("home"), pens.get("away"))
+            if isinstance(pens, dict)
+            else None
+        )
+        key = (
+            league.bsd,
+            row["id"],
+            row["season_id"],
+            row["home_team_id"],
+            row["away_team_id"],
+            kickoff,
+            tuple(regulation),
+            tuple(penalty_score or ()),
+        )
+        witness = _SCORE_WITNESSES.get(key) if et is None else None
+        if witness:
+            reg, full, url, sha = witness
+            status90 = (
+                "independently_corrected"
+                if list(reg) != regulation
+                else "independently_agreed"
+            )
+            regulation, total = list(reg), list(full)
+            proof = {"url": url, "sha256": sha}
+        elif (
+            et is not None
+            and extra is None
+            or pens is not None
+            and penalty_score is None
+        ):
+            regulation, total, status90 = None, None, "invalid_decider_fields"
     return {
         "event": row["id"],
         "league": league.code,
@@ -55,8 +107,12 @@ def fixture(row, league):
         "neutral": row.get("is_neutral_ground"),
         "status": status,
         "replaced_by": row.get("replaced_by"),
-        "score90_candidate": regular,
-        "final_no_shootout": final,
+        "score90_candidate": regulation,
+        "score_semantics": "bsd-regulation-v2",
+        "score90_state": status90,
+        "score90_witness": proof,
+        "score90_verified": regulation if proof else None,
+        "final_no_shootout": total,
         "extra_time": et,
         "shootout": pens,
     }
@@ -137,9 +193,20 @@ def lineup_state(data, game):
     for side in ("home", "away"):
         lineup = data["lineups"].get(side)
         players = lineup.get("players") if isinstance(lineup, dict) else None
+        if isinstance(lineup, dict) and "starters" in lineup:
+            players = lineup["starters"]
+        if isinstance(players, list) and any(
+            isinstance(p, dict) and "starter" in p for p in players
+        ):
+            if all(
+                isinstance(p, dict) and type(p.get("starter")) is bool for p in players
+            ):
+                players = [p for p in players if p["starter"]]
+            else:
+                players = []
         ids = (
-            [p.get("id") for p in players if isinstance(p, dict)]
-            if isinstance(players, list)
+            [p.get("id") for p in players]
+            if isinstance(players, list) and all(isinstance(p, dict) for p in players)
             else []
         )
         valid = (
@@ -162,7 +229,10 @@ def lineup_state(data, game):
 
 def poll_lineups(reader, league, now):
     states = Counter()
-    for game in storage.latest_fixtures(reader.db, league.code):
+    start = now.replace(second=0, microsecond=0)
+    games = storage.latest_fixtures(reader.db, league.code, iso(now))
+    due = []
+    for game in games:
         if game["replaced_by"] or game["status"] not in (
             "upcoming",
             "notstarted",
@@ -170,13 +240,23 @@ def poll_lineups(reader, league, now):
         ):
             continue
         kickoff = instant(game["kickoff"])
-        start = now.replace(second=0, microsecond=0)
         minutes = int(
             (kickoff.replace(second=0, microsecond=0) - start).total_seconds() // 60
         )
-        if not (15 <= minutes <= 75 or minutes in (1, 5, 10, 3 * 60, 24 * 60)):
-            continue
+        if minutes in lineup_timing.POLLS:
+            due.append(game)
+    if not due:
+        return {}
+    admitted = lineup_timing.day_sample(reader.db, start)
+    for game in due:
+        kickoff = instant(game["kickoff"])
         subject = f"{league.code}:{game['event']}"
+        if (league.code, game["event"], game["kickoff"]) not in admitted:
+            if storage.reserve_slot(
+                reader.db, "bsd_lineup_sampled_out", subject, iso(start)
+            ):
+                states["stratified_sample_omission"] += 1
+            continue
         if not storage.reserve_slot(reader.db, "bsd_lineup", subject, iso(start)):
             continue
         sample = reader.get(
@@ -206,47 +286,12 @@ def poll_lineups(reader, league, now):
     return dict(states)
 
 
-def lineup_coverage(db, code):
-    from math import ceil
+def lineup_coverage(db, code, *, at=None, detail=True):
+    return lineup_timing.coverage(db, code, at=at, detail=detail)
 
-    batches = db.execute(
-        """
-        SELECT l.event,l.kickoff,count(*) AS attempts,
-               min(CASE WHEN l.home_confirmed THEN r.received_at END) AS home_at,
-               min(CASE WHEN l.away_confirmed THEN r.received_at END) AS away_at,
-               min(CASE WHEN l.home_confirmed AND l.away_confirmed THEN r.received_at END) AS joint_at
-          FROM lineups l JOIN receipts r ON r.id=l.receipt
-         WHERE l.league=? GROUP BY l.event,l.kickoff
-    """,
-        (code,),
-    ).fetchall()
 
-    def minutes(side):
-        values = sorted(
-            (instant(r["kickoff"]) - instant(r[side])).total_seconds() / 60
-            for r in batches
-            if r[side] is not None
-        )
-        return {
-            f"p{q:02}": round(values[ceil(q / 100 * len(values)) - 1], 3)
-            if values
-            else None
-            for q in (5, 50, 95)
-        }
+def score_audit(data_dir, leagues=None):
+    from .score_audit import audit
 
-    attempted = db.execute(
-        "SELECT count(*) FROM slots WHERE kind='bsd_lineup' AND subject LIKE ?",
-        (code + ":%",),
-    ).fetchone()[0]
-    return {
-        "source": "bsd",
-        "fixture_kickoff_versions_polled": len(batches),
-        "slots_claimed": attempted,
-        "observations": sum(r["attempts"] for r in batches),
-        "both_confirmed_fixtures": sum(r["joint_at"] is not None for r in batches),
-        "both_missing_or_censored": sum(r["joint_at"] is None for r in batches),
-        "first_home_minutes_before": minutes("home_at"),
-        "first_away_minutes_before": minutes("away_at"),
-        "first_both_same_sheet_minutes_before": minutes("joint_at"),
-        "official_arrivals": "not_measured",
-    }
+    with storage.database(data_dir) as db:
+        return audit(db, leagues)

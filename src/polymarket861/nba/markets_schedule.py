@@ -147,7 +147,7 @@ def fixture_conflict(root, home, away, kickoff, *, as_of=None):
         )
         if veto:
             return veto
-    if result["reason"] and result["reason"] != "venue_same_pair_schedule_mismatch":
+    if result["reason"]:
         return result["reason"]
     if result["status"] in MATCHED and _as_of(as_of) >= moment(result["venue_kickoff"]):
         return "venue_scheduled_tip_reached"
@@ -276,7 +276,9 @@ def score_veto(db, game, observed, as_of):
         or _day(source) != _day(native)
     ):
         return "score_source_schedule_conflict"
-    if abs(moment(source) - moment(native)) <= PAIR_TOLERANCE and observed >= source:
+    if abs(moment(source) - moment(native)) > PAIR_TOLERANCE:
+        return "score_source_schedule_conflict"
+    if moment(observed) >= moment(source):
         return "score_source_scheduled_tip_reached"
     return None
 

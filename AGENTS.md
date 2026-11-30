@@ -1,6 +1,6 @@
 # 部署机更新任务
 
-在已有部署上收到“启动项目”时，复用五大联赛和 NBA 的现役服务，并同时核对英超 Codex 定时器、工作进程、研究队列和最近一次真实模型产物。另核对十一联赛独立的 `pm861-football11-{collect,lineups,scan}.timer`，从 `research_only` 汇总读取赛程、首发和盘口的最近实收。向负责人报告下次运行时间、积压数、十一联赛各联赛最近采集状态和研究结果。[启动与研究队列交接](docs/EPL-RESEARCH-OPERATIONS.md) · [十一联赛交接](docs/football-11-plan/OPERATIONS.md)
+在已有部署上收到“启动项目”时，复用五大联赛和 NBA 的现役服务，并同时核对英超 Codex 定时器、工作进程、研究队列和最近一次真实模型产物。另核对十一联赛独立的 `pm861-football11-{collect,lineups,scan,pilot-markets}.timer`，从 `research_only` 汇总读取赛程、首发和盘口的最近实收。向负责人报告下次运行时间、积压数、十一联赛各联赛最近采集状态和研究结果。[启动与研究队列交接](docs/EPL-RESEARCH-OPERATIONS.md) · [十一联赛交接](docs/football-11-plan/OPERATIONS.md)
 
 启动项目时还要检查 `pm861-sports-odds.timer` 及最近一次采集结果，通过 `pm861-sports-odds status` 核对 16 个足球联赛与 NBA 的目录状态、挂牌数和报价时间。[赛前赔率采集与查询](docs/SPORTS-MARKET-ODDS.md)
 

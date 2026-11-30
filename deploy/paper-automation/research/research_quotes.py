@@ -108,9 +108,9 @@ def evaluate(row, market, fee, first, second):
     # The displayed ceiling itself must still clear the edge, including rounded taker fees.
     at_cap = rules.price_fill([(price, shares, price, price)], shares, fee)
     edge = row["fair"] - max(at_cap["cost"], fill["cost"])
-    if edge < MIN_EDGE[row["sport"]]:
+    if row["sport"] == "football" and edge < MIN_EDGE["football"]:
         return None
-    return dict(row, price=price, edge=edge, quoted=provider.moment(b["received_at"]),
+    return dict(row, price=price, executable_cost=max(at_cap["cost"], fill["cost"]), edge=edge, quoted=provider.moment(b["received_at"]),
                 quote_hashes=[a["source_sha256"], b["source_sha256"]], gamma_hash=market["source_sha256"])
 
 
