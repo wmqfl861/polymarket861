@@ -8,6 +8,7 @@ import time
 from collections import Counter, OrderedDict, defaultdict
 from contextlib import ExitStack, closing, contextmanager, nullcontext
 from contextvars import ContextVar
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import timedelta
 from functools import partial
@@ -34,8 +35,9 @@ REFRESH = timedelta(hours=6)
 DECISION_LEAD = timedelta(hours=1)
 _dispatch_checks = ContextVar("fixed_b1_schedule_checks", default=None)
 _check_timings = ContextVar("fixed_b1_check_timings", default=None)
-_catalog_slugs = OrderedDict()
-_catalog_lock = Lock()
+_gamma_members = OrderedDict()
+_gamma_grades = OrderedDict()
+_gamma_lock = Lock()
 
 # Transactions publishing a schedule decision must notice edits and deletions
 # as well as new inputs. The other EPL workers can still collect books, news,
@@ -458,24 +460,99 @@ def _main_event(slug):
     return bool(match and not match[5])
 
 
-def _superseded_catalog(sha, stamp, latest):
-    # Only complete, verified JSON pages enter this cache. Recheck the receipt
-    # and the file's content hash before consulting its immutable membership.
-    with _catalog_lock:
-        slugs = _catalog_slugs.get(sha)
-        if slugs is None:
-            return False
-        _catalog_slugs.move_to_end(sha)
-    return all(slug in latest and latest[slug][0] > stamp for slug in slugs)
+def _gamma_cached(cache, key):
+    with _gamma_lock:
+        value = cache.get(key)
+        if value is not None:
+            cache.move_to_end(key)
+        return value
 
 
-def _remember_catalog(sha, slugs):
+def _remember_gamma(cache, key, value, limit):
+    with _gamma_lock:
+        cache[key] = value
+        cache.move_to_end(key)
+        if len(cache) > limit:
+            cache.popitem(last=False)
+
+
+@dataclass
+class _GammaPage:
+    """Reopen a known page once if a different cutoff selects a previously ungraded member."""
+
+    root: Path
+    sha: str
+    operation: str
+    events: dict | None = None
+
+    def native(self, slug):
+        if self.events is None:
+            data = json.loads(archive_proof._body(self.root, self.sha))
+            entries = [data] if self.operation == "event" else data
+            self.events = {event["slug"]: event for event in entries}
+        return self.events[slug]
+
+
+def _original_members(root, db, sha, stamp, operation, selector, orphan):
+    # Only complete, verified originals enter the cache. Keep duplicates in their
+    # original order so an ambiguous main slug still overrides its first entry.
+    key = (sha, operation)
+    members = _gamma_cached(_gamma_members, key)
+    if members is not None:
+        archive_proof.verify_membership_receipt(db, root, sha, stamp, operation, orphan=orphan)
+        if operation == "event" and members != (selector,):
+            raise ValueError("wrong native Gamma main event identity")
+        page = _GammaPage(root, sha, operation)
+        for slug in members:
+            yield slug, page
+        return
+
+    if orphan:
+        raw = archive_proof._body(root, sha)
+    else:
+        reply, _, _, _ = archive_proof.original_receipt(db, root, sha, stamp, {operation})
+        raw = reply.body
+    data = json.loads(raw)
+    if operation == "event":
+        if not isinstance(data, dict) or data.get("slug") != selector:
+            raise ValueError("wrong native Gamma main event identity")
+        entries = [data]
+    elif not isinstance(data, list):
+        raise ValueError("invalid original Gamma catalogue")
+    else:
+        entries = data
+    slugs = []
+    for event in entries:
+        if not isinstance(event, dict) or not isinstance(event.get("slug"), str):
+            raise ValueError("unknown original Gamma catalogue membership")
+        slug = event["slug"]
+        if _main_event(slug):
+            slugs.append(slug)
+            yield slug, event
     if len(slugs) <= 512:
-        with _catalog_lock:
-            _catalog_slugs[sha] = frozenset(slugs)
-            _catalog_slugs.move_to_end(sha)
-            if len(_catalog_slugs) > 512:
-                _catalog_slugs.popitem(last=False)
+        _remember_gamma(_gamma_members, key, tuple(slugs), 8192)
+
+
+def _grade_original(root, db, row, now, fresh, native):
+    # Only the content and the index's identity fields determine this grade.
+    # Receipt provenance, freshness, membership and index presence are per scan.
+    if fresh and now - store.instant(row["received_at"]) > MAX_AGE:
+        raise ValueError("stale Gamma archive")
+    key = (row["sha"], row["slug"], row["event_id"], row["kickoff"])
+    grade = _gamma_cached(_gamma_grades, key)
+    if grade is None:
+        if isinstance(native, _GammaPage):
+            native = native.native(row["slug"])
+        try:
+            pair, proof = _gamma(root, db, row, store.iso(now), fresh=False, native=native)
+            grade = (pair, proof, None)
+        except (ValueError, KeyError, TypeError) as exc:
+            grade = (None, None, str(exc))
+        _remember_gamma(_gamma_grades, key, grade, 4096)
+    pair, proof, error = grade
+    if error is not None:
+        raise ValueError(error)
+    return pair, deepcopy(proof) | {"received_at": row["received_at"]}
 
 
 def _events(root, db, now, *, since=None):
@@ -539,39 +616,13 @@ def _events(root, db, now, *, since=None):
             continue
 
         try:
-            if (
-                operation == "catalog" and _superseded_catalog(sha, stamp, latest)
-                or operation == "event" and selector in latest and latest[selector][0] > stamp
-            ):
+            if operation == "event" and selector in latest and latest[selector][0] > stamp:
                 archive_proof.verify_membership_receipt(
                     db, root, sha, stamp, operation, orphan=bool(orphan)
                 )
                 continue
-            if orphan:
-                raw = archive_proof._body(root, sha)
-            else:
-                reply, _, _, _ = archive_proof.original_receipt(
-                    db, root, sha, stamp, {operation}
-                )
-                raw = reply.body
-            data = json.loads(raw)
-            if operation == "event":
-                if not isinstance(data, dict) or data.get("slug") != selector:
-                    raise ValueError("wrong native Gamma main event identity")
-                entries = [data]
-            elif not isinstance(data, list):
-                raise ValueError("invalid original Gamma catalogue")
-            else:
-                entries = data
             found = set()
-            for event in entries:
-                if not isinstance(event, dict) or not isinstance(
-                    event.get("slug"), str
-                ):
-                    raise ValueError("unknown original Gamma catalogue membership")
-                slug = event["slug"]
-                if not _main_event(slug):
-                    continue
+            for slug, event in _original_members(root, db, sha, stamp, operation, selector, bool(orphan)):
                 issue = None
                 if orphan:
                     issue = "native Gamma original lacks its authenticated request"
@@ -581,8 +632,6 @@ def _events(root, db, now, *, since=None):
                     issue = "ambiguous native Gamma main event in catalogue"
                 remember(slug, stamp, sha, event, issue)
                 found.add(slug)
-            if operation == "catalog":
-                _remember_catalog(sha, found)
         except (ValueError, OSError, TypeError, KeyError) as exc:
             if operation == "event":
                 remember(selector, stamp, sha, error=str(exc))
@@ -596,9 +645,7 @@ def _events(root, db, now, *, since=None):
             try:
                 if error:
                     raise ValueError(error)
-                pair, verified = _gamma(
-                    root, db, index, at, fresh=since is None, native=event
-                )
+                pair, verified = _grade_original(root, db, index, now, since is None, event)
                 if store.instant(verified["kickoff"]) >= now - MAX_SHIFT:
                     by_pair[pair].append(verified)
             except (ValueError, OSError, TypeError, KeyError) as exc:

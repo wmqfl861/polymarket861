@@ -40,7 +40,7 @@ journalctl -u pm861-epl-research.service -n 25 --no-pager
 
 | 输入 | 本机取值 |
 | --- | --- |
-| 英超程序 | `/mnt/d/polymarket861/.local-deploy/epl-research/build-epl-rounds-20261130/venv/bin/pm861`，沿用英超足球版本 `83259fe`，同时为现有采集器和研究服务提供相同的维护队列实现 |
+| 英超程序 | `/mnt/d/polymarket861/.local-deploy/epl-research/build-epl-schedule-20261130/venv/bin/pm861`。采集器和研究服务使用同一安装。英超基线为 `83259fe`，正式 B1 配方为 `2fbf9356…`。 |
 | 研究服务程序入口 | `/mnt/d/polymarket861/.local-deploy/epl-research/runtime/bin/pm861` |
 | 研究服务 Codex CLI | `/usr/local/lib/pm861-codex/0.172.0/bin/codex`，服务以 `ubuntu` 身份非交互运行 |
 | `--data-dir` | `/mnt/d/polymarket861/.pm861` |
@@ -108,7 +108,7 @@ if done:
 
 复核发现，两条比分异常报告各因反复刷新而生成了 252 个历史任务。新发布的异常报告按实质内容去重，单独更新巡检时间会复用既有任务。旧的研究记录保留。对于赛果延期和冲突，Codex 读取当前常规时间比分准入记录中的受影响轮次及原因计数，盲态期间仍隐藏轮次；部署人员可在生产库按比赛核查原件。11 月 30 日核对时，伯恩茅斯–布伦特福德的两源比分冲突影响第 4 轮，考文垂–水晶宫的独立终场回执发生变动影响第 11 轮，利兹联–考文垂的来源比赛 ID 有歧义影响第 12 轮。核验受影响的比赛后，由既有赛果准入和轮报重算队列发布修订。[比分准入](../src/polymarket861/result_admission.py) · [研究取数](../src/polymarket861/research_workspace.py)
 
-当前研究安装保存在 `.local-deploy/epl-research/build-epl-rounds-20261130`。`identity.json` 记录足球基线、引用源码数、补丁模块哈希和安装包哈希。固定运行环境通过原有 `polymarket861-season.service` 接收采集消息；英超研究定时器另起两个 worker 消费同一队列。[英超采集器的 systemd 配置](../deploy/paper-automation/systemd/system/polymarket861-season.service.d/96-epl-research-producer.conf)
+首次生产轮报复盘使用的安装保存在 `.local-deploy/epl-research/build-epl-rounds-20261130`。`identity.json` 记录当时的足球基线、引用源码数、补丁模块哈希和安装包哈希。英超采集器和两个研究 worker 共用生产队列。[英超采集器的 systemd 配置](../deploy/paper-automation/systemd/system/polymarket861-season.service.d/96-epl-research-producer.conf)
 
 10:12:53，新版首个真实复盘完成。本机 10 个历史轮报触发均能定位唯一原版，第 8 和第 10 轮使用第 2 版。首项只取得 2026–27 第 1 轮 T−60 技术轮报第 1 版，报告 10 场均缺赛前预测，四项得分、Brier 损失和对数损失均为空。`jobs verify` 接受了这份 `note`，本机回执为 `.local-deploy/epl-research/round-v2-first-verified.json`。[研究材料与来源核验](../src/polymarket861/research_workspace.py) · [旧任务补做](../src/polymarket861/maintenance.py)
 
@@ -118,7 +118,7 @@ if done:
 
 Gamma 的 CDN 重复返回已过时的赛事分页，盘口看门狗据实连续报 `catalog_state=stale`。修复后的采集器在一次目录遍历中共享一个按 30 秒更新的查询参数，并继续用响应的日期和缓存年龄核验每页。北京时间 09:26，现有 `polymarket861-five-watch.service` 切换到 `0.5.0a4-five-catalog-20261130.1`。09:28:50 的看门狗回执显示德、法、西、意四国目录均完整且新鲜，各国最近一次成功距检查约 76 至 123 秒。`journalctl -u polymarket861-five-watchdog.service` 可复核逐国的 `last_success_at` 和后续结果。[采集器](../src/polymarket861/big5_market.py) · [分页回归](../tests/test_big5_catalog_recovery.py)
 
-## 英超心跳、采集回执和赛程候选
+## 英超心跳、采集回执和已签署的赛程修复
 
 2026-11-30 北京时间 11:13 至 11:23，原有 `polymarket861-watchdog.timer` 连续 11 次读到健康心跳。旧实现每次巡检都申请 SQLite 写锁，最近一次超时发生在 11:12:40。新实现先读协调器心跳，发现超过 90 秒再取得写锁并复读，仍过期时才登记告警。看门狗使用 `.local-deploy/epl-research/build-epl-watchdog-20261130/venv`。如需回退，将系统里的 `96-epl-heartbeat.conf` 移出该服务的 drop-in 目录，执行 `sudo systemctl daemon-reload`，用 `systemctl show -p ExecStart polymarket861-watchdog.service` 确认回到上一个安装，再由原定时器校验。[看门狗配置](../deploy/paper-automation/systemd/system/polymarket861-watchdog.service.d/96-epl-heartbeat.conf) · [写锁与心跳恢复回归](../tests/test_season_operations.py)
 
@@ -143,9 +143,9 @@ with closing(sqlite3.connect(dbfile.as_uri() + "?mode=ro", uri=True)) as db:
 PY
 ```
 
-同一批历史原件被目录、比分和新闻重复解析。现场四天有 832 份目录回执、830 个不同的内容摘要，原来的缓存只保留 512 页。候选补丁保留已解析的赛事清单与身份核验结果，每次重用仍校验文件、来源回执、索引及截止时间。在同一份 25 分钟样本中，重复检查耗时从 5.02 秒降到 0.59 秒，34 份原件、26 组球队及 60 条来源诊断均一致。25 项赛程测试覆盖原件篡改、来源回执撤回、同一时刻多个版本及历史截止点。[候选补丁和回归测试](../deploy/examples/epl-research-system/candidates/gamma-schedule-cache.patch)
+同一批历史原件被目录、比分和新闻重复解析。现场四天有 832 份目录回执、830 个不同的内容摘要，原来的缓存只保留 512 页。修复后保存已解析的赛事清单与身份核验结果，每次重用仍校验文件、来源回执、索引及截止时间。在同一份 25 分钟样本中，重复检查耗时从 5.02 秒降到 0.59 秒，34 份原件、26 组球队及 60 条来源诊断均一致。25 项赛程测试覆盖原件篡改、来源回执撤回、同一时刻多个版本及历史截止点。[赛程核验](../src/polymarket861/schedule_consensus.py) · [回归测试](../tests/test_schedule_confirmation.py)
 
-候选修改了正式配方涵盖的赛程准入代码。已使用 CPython 3.12 在 2021–22 至 2025–26 的 190 轮、1,900 场上与现役 `B1@18a8cf6c…` 逐场对照。候选 `B1@2fbf9356…` 的训练输入和预测各有 0 场变化，两版综合评分均为 75.447813。该历史样本按赛果延迟 24 小时回放，缺少逐场新闻及首发原件。11:29 已从英超生产库按摘要读回比较，和隔离回放一致，负责人决定字段为 `null`。候选仅以补丁交付，在独立检出中可执行 `git apply --check deploy/examples/epl-research-system/candidates/gamma-schedule-cache.patch` 验证可应用性。生产运行的配方和正式签署由项目版本登记表记录。[版本对照与签核流程](model-release-governance.md)
+使用 CPython 3.12 对照 `B1@18a8cf6c…` 和 `B1@2fbf9356…`，样本为 2021–22 至 2025–26 的 190 轮、1,900 场。训练输入和预测各有 0 场变化，两版综合评分均为 75.447813。该历史样本按赛果延迟 24 小时回放，缺少逐场新闻及首发原件。11:29 从英超生产库读回的比较摘要与隔离回放一致。11:51:17，负责人 `wmqfl861` 对该报告具名签核，生产正式 B1 切换生效。11:52:55 原有采集服务启动新进程。安装、批准和生效配方均已按摘要核对。[配方与签核范围](../scripts/football-recipe-baseline.json) · [版本对照与签核流程](model-release-governance.md)
 
 ```bash
 cd /mnt/d/polymarket861
@@ -154,4 +154,8 @@ report_sha=f97c6ec0ca7f10b1aa2e5d6ef89c93bb0e7ed58af68077346820e299c78f0f06
 "$research_dir/runtime/bin/pm861" --data-dir .pm861 forecast release-report "$report_sha"
 ```
 
-本机保存的候选安装在 `.local-deploy/epl-research/candidate-review/installed`，安装清单为同目录上一级的 `package.json`。具名批准时应使用与比较报告相符的候选安装核对实施指纹，批准后才切换现有采集器。已签署版本的回退需按同一流程反向比较并签署。比较回执可在本机 `.local-deploy/epl-research/candidate-review/production-verified.json` 复核。
+本机 `.local-deploy/epl-research/build-epl-schedule-20261130/` 下的 `identity.json`、`approval.json` 和 `release-readiness.json` 分别记录 122 个发行文件的核对结果、负责人签署及运行安装的身份。研究进程使用已核对的 17 个参考模块，11:51:50 通过文件和网络隔离检查。上一版安装保存在 `build-epl-rounds-20261130/venv`。回退正式版本时，用当前安装冻结基准，以上一版安装生成反向对照，按版本治理文档具名审核后再切换程序。
+
+切换前的业务回执中，11:43 的目录收到 21 场。比分轮询核对未来 20 场，赛季中 117 场有可用比分，3 场隔离、3 场逾期。11:44 新闻的 4 个订阅轮询成功，发布布伦特福德对阿森纳的一条更新，利物浦对桑德兰的更新因赛程证据变化暂缓。比分与新闻当次总状态均为 `degraded`，具体证据由原采集器保留。切换后的最新业务状态可按上面的只读命令逐项检查。
+
+并行排查另保留了一份调度实验，使目录、比分和新闻按到期先后依次核验历史档案。该方案连同两项回归存于独立补丁，供复现旧版本三个线程同时解析相同原件的争用。生产使用签核回放对应的原有并发调度。[调度实验和回归](../deploy/examples/epl-research-system/candidates/collector-schedule-dispatch.patch)

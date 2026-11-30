@@ -1,0 +1,130 @@
+diff --git a/src/polymarket861/season.py b/src/polymarket861/season.py
+index 04f8148191e54d53fac0961fba3f19016d7ac153..df70d95633d53ef471c063554b3c911f91b0151f 100644
+--- a/src/polymarket861/season.py
++++ b/src/polymarket861/season.py
+@@ -833,6 +833,7 @@ _SERVICES = {
+     "news": 60,
+ }
+ _SERVICE_LEASE = timedelta(minutes=5)
++_SCHEDULE_READERS = {"catalog", "results", "news"}
+
+
+ class Coordinator:
+@@ -1163,9 +1164,27 @@ class Coordinator:
+                 "UPDATE season_services SET until=? WHERE service=? AND owner=? AND until<=?",
+                 ((lease_until, name, self.identity, renew_by) for name in active_services),
+             )
+-            for name in _SERVICES:
++            # These three workers authenticate the same multi-day archive. When
++            # they run together, slow snapshots can repeatedly expire as the
++            # live metadata workers publish new evidence. Use the existing
++            # service leases, across coordinators, and let the oldest due run.
++            service_rows = {
++                row["service"]: row for row in db.execute(
++                    "SELECT service,next_at,owner,until FROM season_services"
++                )
++            }
++            schedule_busy = bool(active_services & _SCHEDULE_READERS) or any(
++                name in _SCHEDULE_READERS and row["owner"] and row["until"] > stamp
++                for name, row in service_rows.items()
++            )
++            for name in sorted(
++                _SERVICES,
++                key=lambda name: service_rows[name]["next_at"] if name in service_rows else "",
++            ):
+                 if name in active_services or (self.once and name in self.services_started):
+                     continue
++                if name in _SCHEDULE_READERS and schedule_busy:
++                    continue
+                 # A fresh runtime must finish its first catalogue attempt before
+                 # results reconcile the two sources, then news can claim verified games.
+                 dependency = {"results": "catalog", "news": "results"}.get(name)
+@@ -1201,6 +1220,8 @@ class Coordinator:
+                 )
+                 self.futures[fut] = ("service", dict(row))
+                 self.services_started.add(name)
++                if name in _SCHEDULE_READERS:
++                    schedule_busy = True
+                 added += 1
+             for stage, size in (
+                 ("book", self.workers),
+diff --git a/tests/test_season_dispatch_fairness.py b/tests/test_season_dispatch_fairness.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..864f51ba303c34dcf4cb954cca8005d00888c6b8
+--- /dev/null
++++ b/tests/test_season_dispatch_fairness.py
+@@ -0,0 +1,74 @@
++import unittest
++from concurrent.futures import Future
++from contextlib import ExitStack, closing
++from datetime import timedelta
++from pathlib import Path
++from tempfile import TemporaryDirectory
++from unittest.mock import patch
++
++from polymarket861 import season, store
++
++
++class SeasonDispatchFairness(unittest.TestCase):
++    def setUp(self):
++        self.stack = ExitStack()
++        self.addCleanup(self.stack.close)
++        self.root = Path(self.stack.enter_context(TemporaryDirectory()))
++        self.now = store.instant("2026-11-30T00:00:00Z")
++        self.stack.enter_context(patch.object(store, "now_utc", side_effect=lambda: store.iso(self.now)))
++        self.stack.enter_context(patch.object(season, "_plan"))
++        self.stack.enter_context(patch.object(season.season_readiness, "release", return_value={"ready": True}))
++        self.stack.enter_context(patch.object(season.season_health, "service_problems", return_value=[]))
++        services = {key: season._SERVICES[key] for key in ("catalog", "forecast", "results", "news")}
++        self.stack.enter_context(patch.dict(season._SERVICES, services, clear=True))
++        self.started = []
++        self.jobs = {}
++
++    def coordinator(self):
++        agent = season.Coordinator(self.root)
++        self.stack.callback(agent.close)
++
++        def submit(function, root, name, *args):
++            self.assertIs(function, season._service)
++            self.assertEqual(root, self.root)
++            future = Future()
++            self.jobs[name] = future
++            self.started.append(name)
++            self.stack.callback(future.cancel)
++            return future
++
++        for pool in ("service", "news"):
++            self.stack.enter_context(patch.object(agent.pools[pool], "submit", side_effect=submit))
++        return agent
++
++    def test_oldest_due_and_other_coordinator_respect_live_lease(self):
++        first, second = self.coordinator(), self.coordinator()
++        with closing(season._db(self.root)) as db, db:
++            for minutes, service in ((15, "results"), (10, "catalog"), (5, "news"), (1, "forecast")):
++                due = store.iso(self.now - timedelta(minutes=minutes))
++                db.execute(
++                    "INSERT INTO season_services(service,next_at,updated) VALUES(?,?,?)",
++                    (service, due, due),
++                )
++        self.assertEqual(first.tick(), 2)
++        self.assertCountEqual(self.started, ["results", "forecast"])
++        self.assertEqual(second.tick(), 0)
++        self.jobs["results"].set_exception(ValueError("inputs changed"))
++        self.jobs["forecast"].set_result({})
++        self.assertEqual(first.tick(), 1)
++        self.assertEqual(self.started[-1], "catalog")
++        self.now += timedelta(minutes=1)
++        self.assertEqual(second.tick(), 1)
++        self.assertEqual(self.started[-1], "forecast")
++        self.jobs["catalog"].set_result({})
++        self.assertEqual(first.tick(), 1)
++        self.assertEqual(self.started[-1], "news")
++
++    def test_first_catalog_then_results_then_news(self):
++        agent = self.coordinator()
++        self.assertEqual(agent.tick(), 2)
++        self.assertCountEqual(self.started, ["catalog", "forecast"])
++        for finished, expected in (("catalog", "results"), ("results", "news")):
++            self.jobs[finished].set_result({})
++            self.assertEqual(agent.tick(), 1)
++            self.assertEqual(self.started[-1], expected)

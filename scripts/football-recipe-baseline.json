@@ -1,23 +1,26 @@
 {
-  "source_commit": "6e303b5746657849e135ff4b8db8147f649e2128",
-  "release": "0.5.0a4-epl-20261128.3",
-  "approval_report": "cf4403a19af98ec8e898d0b59a90d18bf95697a1b5bf90aed21b60d18daa9ec7",
+  "source_commit": "83259fe3940d642fa9f1f3780060185c9f47a69c",
+  "patch_source_commit": "f3e3f3f9f2d7acdee68947785a3ddf528ea502c6",
+  "release": "B1@2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f",
+  "release_provenance_sha256": "27bd90b8af36f9ba922d7f1ee55a0b61a206229b23752016c439514307dd51d3",
+  "approval_report": "f97c6ec0ca7f10b1aa2e5d6ef89c93bb0e7ed58af68077346820e299c78f0f06",
+  "approval_scope": "B1/primary",
   "recipes": {
     "B0": {
-      "primary": "4ff5d9f2ab236ff5398ca396925a5888185f5e599f9860182c0652a74886e55f",
-      "paired": "0ac7ba9885b9a876dae60eb679c7ef65c673647865f7975e65a6c3fcd7bb8cb4"
+      "primary": "8fb91838a15b6a52510f1af829cb755cf0b0e8f9eb36f1bb120f0d13a7087022",
+      "paired": "464f83498f90489a65da5561ea78cb2baa0924bf518e5b837c41fad5c0bc5fdd"
     },
     "B1": {
-      "primary": "18a8cf6c61b599c29e3f0bba1b4cb34faf7d99f4cf2b571099e19dbde1e1e187",
-      "paired": "45e7ccb164b63cc2fe8be9862e48749a1c3c1fab8b1d5efabc145224892e50ab"
+      "primary": "2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f",
+      "paired": "0cc47b7f4b4dce838192d5e22e39c8e01782f423b6f930af91d50bf0f2fa60d0"
     },
     "B2": {
-      "primary": "23a1c405927265f09cdb213d71459271f98b5c471e85cf6cf61d7bf4a8452516",
-      "paired": "923e2732b5d6e473ae3b24ce30bfcf72756f95c94147d791fedeca0f424d7499"
+      "primary": "d87fa2b0c0e73945574f73b8b56dbf1067c748c39ef1781607b3135b65b82f54",
+      "paired": "f3989b10a769519b430ad0b1b607b346b43cd0619831852e1815ae82a2d92ef4"
     },
     "B3": {
-      "primary": "c6b4258b206a37fcb0fe5971d09acd5e6ffc9d31b6d57918fe820489c6829656",
-      "paired": "c6b4258b206a37fcb0fe5971d09acd5e6ffc9d31b6d57918fe820489c6829656"
+      "primary": "0422f5c057cc00ee417fbbf7d4d44fc0599a10e93227cbf4fb5e54fea012c269",
+      "paired": "0422f5c057cc00ee417fbbf7d4d44fc0599a10e93227cbf4fb5e54fea012c269"
     }
   }
 }
