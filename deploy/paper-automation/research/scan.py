@@ -3,10 +3,12 @@ import argparse
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 import json
+import os
 from pathlib import Path
 import sys
+from tempfile import NamedTemporaryFile
 
-from polymarket861 import ledger_rules as rules
+from polymarket861 import ledger_rules as rules, pregame_evidence
 from research_quotes import BOOK_TTL, ranked
 
 DAY = timedelta(days=1)
@@ -41,7 +43,7 @@ def fresh(stamp, now, period):
     return timedelta(0) <= now - rules.instant(stamp) <= period
 
 
-def football(feed, account, now):
+def football(feed, account, now, *, shadow=False):
     if (feed["policy_id"] not in FOOTBALL_POLICIES or feed["schema_version"] != 1
             or feed["status"] not in ("ok", "partial") or not fresh(feed["checked_at"], now, timedelta(minutes=15))):
         raise ValueError("football research feed unavailable or expired")
@@ -50,7 +52,7 @@ def football(feed, account, now):
     taken = {v for p in verified_positions(account)
              for v in (p.get("fixture"), p.get("fixture_id"), p.get("token_id")) if v}
     result = []
-    for p in feed["recommendations"]:
+    for p in feed.get("evidence_candidates", []) if shadow else feed["recommendations"]:
         if (p["league"] not in LEAGUES or taken.intersection((p["fixture"], p["fixture_id"], p["token_id"]))
                 or not now < rules.instant(p["kickoff"]) <= now + DAY
                 or not now < rules.instant(p["valid_until"]) or not fresh(p["checked_at"], now, timedelta(minutes=15))):
@@ -63,6 +65,8 @@ def football(feed, account, now):
         fair = min(model, rules.unit(r["no_news_probability"]), rules.unit(r["conservative_fair"]))
         result.append({
             "sport": "football", "game_id": p["fixture_id"], "fixture": p["fixture"], "kickoff": p["kickoff"],
+            "home": p.get("home"), "away": p.get("away"),
+            "decision_evidence": p.get("decision_evidence", r.get("decision_evidence")),
             "until": p["valid_until"], "league": p["league"], "display": p["display"],
             "market_slug": p["market_slug"], "family": p["family"], "outcome": p["outcome"], "line": p["line"],
             "condition": p["condition_id"], "token": p["token_id"], "rule": r["rule_sha256"], "seal": r["model_sha256"],
@@ -98,14 +102,109 @@ def shortlist(ordered, now):
     return result
 
 
-def inputs(args, now):
+def reviewed(row, now):
+    return pregame_evidence.evaluate(
+        row.get("decision_evidence"), sport=row["sport"], game_id=row.get("game_id"),
+        kickoff=row.get("kickoff"), home=row.get("home"), away=row.get("away"), seal=row.get("seal"), now=now)
+
+
+def inputs(args, now, holds=None, *, audit=False):
     rows = []
     if args.football_feed:
-        rows.extend(football(json.loads(args.football_feed.read_bytes()),
-                             json.loads(args.football_account.read_bytes()), now))
+        feed = json.loads(args.football_feed.read_bytes())
+        account = json.loads(args.football_account.read_bytes())
+        rows.extend(football(feed, account, now))
+        if audit:
+            rows.extend(dict(row, upstream_evidence_hold=True) for row in football(feed, account, now, shadow=True))
+        if holds is not None:
+            for match in feed.get("coverage", {}).get("fixture_results", []):
+                context = match.get("decision_evidence")
+                if not isinstance(context, dict) or not now < rules.instant(match["kickoff"]) <= now + DAY:
+                    continue
+                # This supplemental list explains a producer's exclusions. Admission always uses an actual candidate.
+                ref = {**context, "decision_evidence": context, "sport": "football", "kickoff": match["kickoff"]}
+                report = reviewed(ref, now)
+                if not report["eligible"]:
+                    holds[("football", match["fixture"])] = {"sport": "football", "fixture": match["fixture"],
+                        "game_id": context.get("game_id"), "kickoff": match["kickoff"], "reasons": report["reasons"],
+                        "evidence_sha256": report["evidence_sha256"]}
     if args.nba_feed:
         rows.extend(nba(json.loads(args.nba_feed.read_bytes()), now))
-    return rows
+    candidates = []
+    for row in rows:
+        decision = reviewed(row, now)
+        if decision["eligible"] and not row.get("upstream_evidence_hold"):
+            row = dict(row, until=min(rules.instant(row["until"]), rules.instant(decision["valid_until"])))
+        elif holds is not None:
+            key = (row["sport"], row.get("fixture") or row["game_id"])
+            holds[key] = {"sport": row["sport"], "game_id": row["game_id"], "home": row.get("home"),
+                          "away": row.get("away"), "kickoff": row["kickoff"],
+                          "reasons": decision["reasons"] or ["upstream_evidence_hold"],
+                          "evidence_sha256": decision["evidence_sha256"]}
+        if audit or decision["eligible"] and not row.get("upstream_evidence_hold"):
+            candidates.append(dict(row, evidence_sha256=decision["evidence_sha256"], decision_gate=decision))
+    return candidates
+
+
+def archive_decisions(directory, checked, picks, candidates):
+    directory.mkdir(parents=True, mode=0o700, exist_ok=True)
+    if directory.stat().st_mode & 0o077:
+        raise ValueError("decision archive requires a private directory (mode 0700)")
+    name = checked.strftime("%Y%m%dT%H%M%S.%fZ.json")
+    data = {"schema": "pregame-decision-audit-v1", "checked_at": checked.isoformat(),
+            "research_picks": picks, "evidence_candidates": candidates}
+    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as f:
+        try:
+            json.dump(data, f, default=str, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            f.flush()
+            os.fsync(f.fileno())
+            os.link(f.name, directory / name)
+        finally:
+            os.unlink(f.name)
+    return directory / name
+
+
+def screen(args):
+    audit = args.archive_decisions is not None
+    ordered = ranked(inputs(args, datetime.now(UTC), audit=audit))
+    checked = datetime.now(UTC)
+    holds = {}
+    latest = {(r["sport"], r["game_id"], r["token"]): r for r in inputs(args, checked, holds, audit=audit)}
+    valid, candidates = [], []
+    for priced in ordered:
+        row = latest.get((priced["sport"], priced["game_id"], priced["token"]))
+        # The counterfactual still requires the original seal, binding, financial rules and fresh quote.
+        if (not row or any(row.get(k) != priced.get(k) for k in
+                           ("seal", "kickoff", "home", "away", "condition", "rule", "model", "fair"))
+                or row["cap"] < priced["price"] or not checked < min(
+                    priced["quoted"] + BOOK_TTL, rules.instant(priced["kickoff"]),
+                    rules.instant(priced["until"]), rules.instant(row["until"]))):
+            continue
+        gate = row["decision_gate"].copy()
+        reasons = list(gate["reasons"])
+        if priced["evidence_sha256"] != row["evidence_sha256"]:
+            reasons.append("evidence_changed_while_pricing")
+        if row.get("upstream_evidence_hold") or priced.get("upstream_evidence_hold"):
+            reasons.append("upstream_evidence_hold")
+        if reasons:
+            gate.update(eligible=False, reasons=reasons, valid_until=None)
+            key = (row["sport"], row.get("fixture") or row["game_id"])
+            holds[key] = {"sport": row["sport"], "game_id": row["game_id"], "kickoff": row["kickoff"],
+                          "home": row.get("home"), "away": row.get("away"),
+                          "reasons": reasons, "evidence_sha256": row["evidence_sha256"]}
+        combined = dict(priced, decision_gate=gate, decision_evidence=row.get("decision_evidence"),
+                        evidence_sha256=row["evidence_sha256"], initial_evidence_sha256=priced["evidence_sha256"],
+                        until=min(rules.instant(priced["until"]), rules.instant(row["until"])), stage="research")
+        if audit:
+            candidates.append(combined)
+        if gate["eligible"]:
+            valid.append(combined)
+    picks = shortlist(valid, checked)
+    if audit:
+        archive_decisions(args.archive_decisions, checked, picks, candidates)
+    # Raw team reviews can have retention or sharing restrictions; only summary and evidence digest are public.
+    public = [{k: v for k, v in r.items() if k not in ("decision_evidence", "decision_gate")} for r in picks]
+    return checked, {"checked_at": checked.isoformat(), "research_picks": public, "evidence_holds": list(holds.values())}
 
 
 def read_football11_summary(path):
@@ -170,6 +269,8 @@ def main():
     parser.add_argument("--nba-feed", type=Path, help="JSON file from export_nba.py")
     parser.add_argument("--sports-odds", type=Path, help="read a published Polymarket sports odds snapshot")
     parser.add_argument("--odds-detail", action="store_true", help="include each listed line and both token prices")
+    parser.add_argument("--archive-decisions", type=Path,
+                        help="save private pregame prices, evidence and hold decisions in this 0700 directory")
     study = parser.add_mutually_exclusive_group()
     study.add_argument("--football11-data-dir", type=Path,
                        help="read eleven-league status directly from the study directory")
@@ -194,17 +295,7 @@ def main():
     odds_path = args.sports_odds or SPORTS_ODDS
     if not (args.football_feed or args.nba_feed or observations or args.sports_odds or odds_path.is_file()):
         parser.error("supply football inputs, an NBA feed, football11 observations or a sports odds snapshot")
-    ordered = ranked(inputs(args, datetime.now(UTC)))
-    checked = datetime.now(UTC)
-    # A new fill, schedule or seal can arrive while sampling the two order books.
-    live = {(r["sport"], r["game_id"], r["token"]): r for r in inputs(args, checked)}
-    valid = []
-    for r in ordered:
-        updated = live.get((r["sport"], r["game_id"], r["token"]))
-        if (updated and all(updated[k] == r[k] for k in ("seal", "kickoff", "condition", "rule", "fair"))
-                and updated["cap"] >= r["price"]):
-            valid.append(dict(r, until=min(rules.instant(r["until"]), rules.instant(updated["until"]))))
-    output = {"checked_at": checked.isoformat(), "research_picks": shortlist(valid, checked)}
+    checked, output = screen(args)
     if observations is not None:
         output["football11_observations"] = observations
     try:

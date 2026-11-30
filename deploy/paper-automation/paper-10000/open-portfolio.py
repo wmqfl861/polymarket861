@@ -1,5 +1,6 @@
 """Execute the frozen six research selections once, with a shared account and independent native market receipts."""
 import json
+import importlib.util
 import os
 import fcntl
 import time
@@ -59,6 +60,13 @@ def plan(spec,b,first_terms):
     return {**s,'model_fair':fair,'news_fair':news_fair,'external_fair':q,'sizing_bankroll':FUND,'kelly_fraction':FRACTION}
 def public_specs(slate):
     return [{k:v for k,v in s.items() if k not in ('market','terms','entry_terms')} for s in slate]
+def load_watch():
+    spec = importlib.util.spec_from_file_location("pm861_paper_watch", ROOT / "watch-picks.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def main():
     shortlist=load(ROOT/'slate.json');dbfile=ROOT/'account-input.json';picksfile=ROOT/'picks.json'
     doc=load(dbfile) if dbfile.exists() else {'schema':budget.SCHEMA,'evidence_mode':'local_receipts','account_policy':POLICY,'originals':{},'books':[],'intents':[],'redemptions':[]}
@@ -84,6 +92,7 @@ def main():
         eligible.append(s)
     if not eligible:
         return
+    watch = load_watch()
     for attempt in range(36):
         todo=[s for s in eligible if s['id'] not in filled_ids]
         if not todo:break
@@ -96,6 +105,12 @@ def main():
             verify_comparison_receipt(s, decision_time)
             splan=plan(s,book,s['terms'])
             if splan:
+                try:
+                    _, review = watch.refresh_decision(s, decision_time, "paper", expected_seal=s["model_sha256"])
+                except watch.ERRORS as exc:
+                    log(decision_time, 'pregame-hold', {'id': s['id'], 'stage': 'decision', 'reason': str(exc)})
+                    continue
+                splan['decision_evidence_sha256'] = review['evidence_sha256']
                 s['max_stake']=str(splan['budget']);s['blended_probability']=str(splan['probability'])
                 if store.instant(book['exchange_at'])>=store.instant(decision_time)-timedelta(seconds=30):
                     plans[s['id']]=splan
@@ -115,6 +130,16 @@ def main():
             verify_comparison_receipt(s, r.iso(end))
             a=as_input(first[key],s,'decision');z=as_input(b,s,'execution')
             op={'id':key,'fixture_id':s['fixture_id'],'kickoff':s['kickoff'],'decision_at':decision_time,'rank':s['rank'],'shares':str(pl['shares']),'limit_price':s['limit_price'],'decision_book':a['id'],'execution_book':z['id'],'sizing':{k:str(v) for k,v in pl.items()},**s['terms']}
+            try:
+                context, review = watch.refresh_decision(s, store.now_utc(), "paper", expected_seal=s["model_sha256"],
+                                                        expected_evidence=pl["decision_evidence_sha256"])
+            except watch.ERRORS as exc:
+                log(store.now_utc(), 'pregame-hold', {'id': key, 'stage': 'execution', 'reason': str(exc)})
+                continue
+            op.update(model_sha256=s["model_sha256"], forecast_fixture_id=s["forecast_fixture_id"],
+                      home=context["home"], away=context["away"])
+            op['decision_evidence'] = context
+            op['decision_evidence_sha256'] = review['evidence_sha256']
             candidate={**doc,'intents':doc['intents']+[op],'books':doc['books']+[a,z]}
             report=replay(candidate,as_of=store.now_utc(),data_dir=ROOT)
             got=next(d for d in report['decisions'] if d['id']==key)

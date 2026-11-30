@@ -8,12 +8,14 @@ from decimal import Decimal as D
 from pathlib import Path
 from unittest.mock import patch
 
+import decision_evidence_fixture
 from polymarket861 import ledger as L
 from polymarket861 import ledger_rules as rules
 
 
 class PaperLedgerTests(unittest.TestCase):
     def setUp(self):
+        decision_evidence_fixture.use_scout(self)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = self.temp.name
@@ -383,6 +385,7 @@ class PaperLedgerTests(unittest.TestCase):
             "matrix": [[0.535], [0], [0], [0.465]],
         }
         intent["forecast_digest"] = L.store.digest(payload)
+        decision_evidence_fixture.publish(self.root, intent["match_id"], intent["prediction_at"])
         with closing(market_archive.database(self.root)) as db, db:
             db.execute(
                 "INSERT INTO trial_activations VALUES (?,?,?,?)",

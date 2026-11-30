@@ -1,0 +1,25 @@
+[Unit]
+Description=Score the last 30 days of prospective football and NBA pregame decisions
+RequiresMountsFor=/mnt/d/polymarket861 /mnt/d/polymarket861-nba /mnt/d/polymarket861-football11
+
+[Service]
+Type=oneshot
+# Read the two independently owned, private archives. Use root-owned code and a single public summary output.
+User=root
+Group=root
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+ExecStart=/mnt/d/polymarket861-football11/current/bin/python -I -B /usr/local/lib/polymarket861/replay_pregame_decisions.py \
+    --scan-dir /mnt/d/polymarket861/.local-deploy/decision-evidence/history --days 30 --summary-only \
+    --football-archive /mnt/d/polymarket861/.local-deploy/five-league-state/five-league-market \
+    --nba-db /mnt/d/polymarket861-nba/.local/share/polymarket861-nba/state/nba.sqlite3 \
+    --output /var/lib/polymarket861-research/decision-review/summary.json
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+TimeoutStartSec=15min
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateNetwork=true
+NoNewPrivileges=true
+ReadWritePaths=/var/lib/polymarket861-research/decision-review
+UMask=0027

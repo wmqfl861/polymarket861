@@ -7,6 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+import decision_evidence_fixture
 from archive_capture_fixture import exchange_op, formal_example
 from kickoff_fixture import capture_example
 from polymarket861 import (
@@ -21,6 +22,7 @@ from polymarket861 import (
 
 class HistoricalArchiveProofTests(unittest.TestCase):
     def setUp(self):
+        decision_evidence_fixture.use_scout(self)
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)

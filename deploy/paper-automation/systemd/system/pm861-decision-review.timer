@@ -1,0 +1,10 @@
+[Unit]
+Description=Review pregame decisions against verified outcomes each day
+
+[Timer]
+OnCalendar=*-*-* 12:15:00 UTC
+Persistent=true
+AccuracySec=20s
+
+[Install]
+WantedBy=timers.target

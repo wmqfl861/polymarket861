@@ -1,0 +1,216 @@
+"""Point-in-time NBA team reviews, changes to known team form, and external news lead regressions."""
+from collections import defaultdict
+import base64
+from datetime import UTC, datetime, timedelta
+from hashlib import md5, sha256
+import io
+import json
+from pathlib import Path
+import sqlite3
+import sys
+from types import SimpleNamespace
+import unittest
+from zipfile import ZipFile
+
+from polymarket861 import pregame_evidence as policy, store
+from polymarket861.nba import model
+
+TOOLS = Path(__file__).resolve().parents[1] / "deploy/paper-automation/research"
+sys.path.insert(0, str(TOOLS))
+try:
+    import nba_evidence as ev
+    import nba_news_index as index
+finally:
+    sys.path.remove(str(TOOLS))
+
+
+class NBADecisions(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.db.executescript(ev.SCHEMA)
+        self.now = datetime(2026, 11, 30, 12, tzinfo=UTC)
+        self.tip = self.now + timedelta(hours=12)
+        self.digest = "a" * 64
+        self.raw = b"own operator observation"
+        self.game = {"game_id": "bdl:21718219", "home": "bdl:4", "away": "bdl:30", "home_abbr": "CHA",
+                     "away_abbr": "WAS", "kickoff": store.iso(self.tip), "game_date": "2026-11-30",
+                     "status": "scheduled", "play_observed": False, "stage": "regular"}
+        self.model = {"recipe": model.RECIPE, "evidence_grade": "receipt_filtered",
+                      "training_games": 1519, "training_view_sha256": "b" * 64}
+        self.row = {"payload": json.dumps({"game": self.game, "forecast": self.model}),
+                    "sealed_at": store.iso(self.now-timedelta(hours=1)), "sha256": self.digest}
+        self.before, self.after = defaultdict(dict), defaultdict(dict)
+        self.leads = {}
+        self.news = {"state": "ok"}
+
+    def review(self, team, field, state, **extra):
+        doc = {"schema": "nba-team-review-v1", "game_id": self.game["game_id"], "kickoff": self.game["kickoff"],
+               "home": "CHA", "away": "WAS", "field": field, "team": team, "source": "urn:operator:fixture-review",
+               "source_use": "own_observation", "reviewer": "fixture-reviewer", "observed_at": store.iso(self.now),
+               "valid_until": self.game["kickoff"], "source_sha256": sha256(self.raw).hexdigest(),
+               "reason": "current source checked", "state": state}
+        roster = [team+str(i) for i in range(12)]
+        doc["assessment"] = {"forecast_sha256": self.digest, "scope": "whole_team_pregame",
+                             "unresolved_material_changes": [], "checked_topics": sorted(ev.NEWS_TOPICS)}
+        if field in ("availability", "player_form"):
+            doc["assessment"].update(roster_complete=True, roster_ids=roster, expected_starters=roster[:5], members=[
+                {"id": p, "status": "available", "relative_to_forecast": "unchanged",
+                 "role": "starter" if i<5 else "bench", "minutes": "usual"} for i,p in enumerate(roster)])
+        if state in ("confirmed", "projected"):
+            doc["players"] = [{"team": team, "active_for_game": True, "id": team + str(x)} for x in range(5)]
+        return doc | extra
+
+    def decision(self, at=None):
+        at = at or self.now
+        ctx = ev.context(self.db, self.row, at, self.tip, self.leads, self.news, self.before, self.after)
+        effect = policy.evaluate(ctx, sport="nba", game_id=self.game["game_id"], kickoff=self.tip, home="CHA",
+                                 away="WAS", seal=self.digest, now=at)
+        return ctx, effect
+
+    def test_typed_positive_path_projection_cutoff_and_shared_paper_gates(self):
+        for t in ("WAS", "CHA"):
+            for f in ev.DIMENSIONS:
+                ev.ingest(self.db, self.game, self.review(t, f, "projected" if f == "lineups" else "clear"),
+                          self.now, self.raw)
+        ctx, first = self.decision()
+        self.assertTrue(first["eligible"], first["reasons"])
+        self.assertEqual(first["valid_until"], store.iso(self.tip-timedelta(minutes=30)))
+        self.assertFalse(self.decision(self.tip-timedelta(minutes=30))[1]["eligible"])
+        self.assertFalse(policy.evaluate(ctx, sport="nba", game_id=self.game["game_id"], kickoff=self.tip,
+                                         home="CHA", away="WAS", seal=self.digest, now=self.now, stage="paper")["eligible"])
+        self.after["bdl:4"]["earlier-game"] = ("2026-11-29", "bdl:4", "bdl:1", False, (102, 91))
+        changed, result = self.decision()
+        self.assertEqual(changed["checks"]["schedule"]["home"]["reason"], "prior_scores_rest_or_venue_changed_since_seal")
+        self.assertFalse(result["eligible"])
+        self.after["bdl:4"].clear()
+        self.after[ev.ALL_FINALS]["other-final"] = ("2026-11-29", "bdl:9", "bdl:10", False, (102,91))
+        revised, result = self.decision()
+        self.assertEqual(revised["checks"]["schedule"]["away"]["reason"], "league_training_scores_or_venues_changed_since_seal")
+        self.assertFalse(result["eligible"])
+
+    def test_unsigned_wrong_team_misdated_or_unlicensed_does_not_clear(self):
+        cases = [{"team": "DET"}, {"source_use": "manual_reference"}, {"source_use": "licensed_observation"},
+                 {"observed_at": store.iso(self.now+timedelta(minutes=1))}, {"source_sha256": "0"*64},
+                 {"kickoff": store.iso(self.tip+timedelta(hours=1))}, {"state": "applied"}]
+        for change in cases:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                ev.ingest(self.db, self.game, self.review("CHA", "availability", "clear") | change, self.now, self.raw)
+        doc = self.review("CHA", "lineups", "confirmed")
+        doc["players"][0]["team"] = "WAS"
+        with self.assertRaisesRegex(ValueError, "five distinct"):
+            ev.ingest(self.db, self.game, doc, self.now, self.raw)
+
+    def test_partial_status_rotation_and_replacement_starting_five(self):
+        for field in ("availability", "player_form"):
+            doc = self.review("CHA", field, "clear")
+            doc["assessment"]["members"].pop()
+            with self.assertRaisesRegex(ValueError, "complete team roster"):
+                ev.ingest(self.db, self.game, doc, self.now, self.raw)
+            doc = self.review("CHA", field, "clear")
+            doc["assessment"]["members"][0]["relative_to_forecast"] = "new_minutes_limit"
+            with self.assertRaisesRegex(ValueError, "outside the signed model"):
+                ev.ingest(self.db, self.game, doc, self.now, self.raw)
+        news = self.review("WAS", "team_news", "clear")
+        news["assessment"]["checked_topics"].remove("travel_and_schedule")
+        with self.assertRaisesRegex(ValueError,"travel"):
+            ev.ingest(self.db,self.game,news,self.now,self.raw)
+        for team in ("CHA", "WAS"):
+            for field in ev.DIMENSIONS:
+                doc=self.review(team,field,"projected" if field == "lineups" else "clear")
+                ev.ingest(self.db,self.game,doc,self.now,self.raw)
+        at=self.now+timedelta(minutes=1)
+        new=self.review("CHA","lineups","confirmed",observed_at=store.iso(at))
+        new["players"][0]["id"]="CHA6"
+        ev.ingest(self.db,self.game,new,at,self.raw)
+        ctx,result=self.decision(at)
+        for field in ("availability","player_form"):
+            self.assertEqual(ctx["checks"][field]["home"]["reason"],"changed_starting_five_requires_new_team_review")
+        self.assertFalse(result["eligible"])
+
+    def test_last_revision_and_a_new_unreviewed_news_item(self):
+        first = self.review("CHA", "team_news", "clear")
+        ev.ingest(self.db, self.game, first, self.now, self.raw)
+        self.leads["CHA"] = [{"key": "1"*64, "url": "https://example.org/story", "observed_at": store.iso(self.now),
+                              "sha256": "2"*64, "topics": ["team_news"]}]
+        ctx, _ = self.decision()
+        self.assertEqual(ctx["checks"]["team_news"]["home"]["state"], "unassessed")
+        at = self.now + timedelta(minutes=10)
+        until = at + timedelta(minutes=10)
+        review = first | {"observed_at": store.iso(at), "valid_until": store.iso(until), "reviewed_leads": ["1"*64]}
+        ev.ingest(self.db, self.game, review, at, self.raw)
+        self.assertEqual(self.decision(at)[0]["checks"]["team_news"]["home"]["state"], "clear")
+        self.leads = {}
+        self.assertEqual(self.decision(until)[0]["checks"]["team_news"]["home"]["reason"], "latest_review_expired")
+        same_time = review | {"state": "unassessed", "reason": "coach change"}
+        ev.ingest(self.db, self.game, same_time, at+timedelta(seconds=1))
+        self.assertEqual(self.decision(at+timedelta(seconds=1))[0]["checks"]["team_news"]["home"]["state"], "conflict")
+        # As-of replay before the new record was observed still sees only the first receipt.
+        self.assertEqual(self.decision(self.now)[0]["checks"]["team_news"]["home"]["state"], "clear")
+
+    def test_metadata_is_a_lead_even_when_the_page_contains_confirmation_words(self):
+        edition = "20261130110000"
+        urls = ["https://www.nba.com/example/washington-wizards-hire-interim-head-coach",
+                "https://www.example.org/report-denver-nuggets-injury",
+                "https://www.example.org/throwback-washington-wizards-interim-head-coach",
+                "https://www.example.org/wizards-injury"]
+        contents = []
+        for u in urls:
+            record = [""]*27
+            record[1], record[2], record[4] = edition, "1", u
+            contents.append("\t".join(record))
+        raw = io.BytesIO()
+        with ZipFile(raw, "w") as archive:
+            archive.writestr(edition+".gkg.csv", "\n".join(contents))
+        count, leads = index.leads(raw.getvalue(), edition, {"Washington Wizards": "WAS", "Denver Nuggets": "DEN"})
+        self.assertEqual(count, 4)
+        self.assertEqual(sorted((team, row["topics"]) for (team,_), row in leads.items()),
+                         [("DEN", ["availability"]), ("WAS", ["team_news"])])
+
+    def test_early_manifest_mirror_checksum_and_same_url_revision(self):
+        at = self.now + timedelta(minutes=14)
+        edition = self.now.strftime("%Y%m%d%H%M%S")
+        next_edition = (self.now+timedelta(minutes=15)).strftime("%Y%m%d%H%M%S")
+        filename = edition+".gkg.csv.zip"
+        article = "https://example.org/a-story"
+        fields = [""]*27
+        fields[1], fields[2], fields[4] = edition, "1", article
+        def archive(title):
+            fields[26] = "<PAGE_TITLE>" + title + "</PAGE_TITLE>"
+            raw = io.BytesIO()
+            with ZipFile(raw,"w") as zf:
+                zf.writestr(edition+".gkg.csv", "\t".join(fields))
+            return raw.getvalue()
+        raw = archive("Washington Wizards coaching change")
+        expected = md5(raw, usedforsecurity=False).digest()
+        def get(url, *, timeout):
+            if url.endswith("lastupdate.txt"):
+                body = ("123 " + "a"*32 + " http://data.gdeltproject.org/gdeltv2/" + next_edition + ".gkg.csv.zip").encode()
+            elif url.startswith(index.GKG_METADATA):
+                body = json.dumps({"name": "gdeltv2/"+filename,"size":len(raw),"md5Hash":base64.b64encode(expected).decode()}).encode()
+            elif url.startswith(index.GKG_BUCKET):
+                body = raw
+            else:
+                raise OSError("archive CDN not yet updated")
+            return SimpleNamespace(body=body,received_at=store.iso(at))
+        teams={"Washington Wizards":"WAS"}
+        good = index.update(self.db,teams,get=get,clock=lambda:at)
+        self.assertEqual((good["state"],good["edition"],good["rows"]),("ok",edition,1))
+        item = index.visible(self.db,at)["WAS"][0]
+        changed = archive("Washington Wizards coaching change and trade")
+        _, revised = index.leads(changed,edition,teams)
+        self.assertNotIn(("WAS",item["key"]),revised)
+        self.db.execute("DELETE FROM nba_news_run")
+        expected = bytes(16)
+        bad = index.update(self.db,teams,get=get,clock=lambda:at)
+        self.assertEqual(bad["state"],"unavailable")
+        self.assertIn("checksum mismatch",bad["reason"])
+
+    def test_manual_findings_can_hold_but_not_turn_into_a_positive(self):
+        for t,field,detail in (("CHA","availability","player_unavailable"),("WAS","team_news","interim_head_coach")):
+            ev.ingest(self.db, self.game, self.review(t,field,"unassessed",source_use="manual_reference",
+                      source="https://www.nba.com/research-example",reason=detail), self.now)
+        ctx, result = self.decision()
+        self.assertEqual(ctx["checks"]["team_news"]["away"]["reason"],"interim_head_coach")
+        self.assertFalse(result["eligible"])
+        self.assertEqual(ctx["checks"]["schedule"]["home"]["state"],"applied")
