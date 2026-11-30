@@ -1,16 +1,21 @@
 """Regressions for the read-only pregame research tools."""
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 from email.utils import format_datetime
 from hashlib import sha256
+from io import StringIO
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 if sys.platform != "linux":
     raise unittest.SkipTest("the paper deployment uses Linux file locks")
+
+from polymarket861.football11 import status
 
 RESEARCH = Path(__file__).resolve().parents[1] / "deploy/paper-automation/research"
 sys.path.insert(0, str(RESEARCH))
@@ -115,3 +120,81 @@ class PregameResearch(unittest.TestCase):
         self.assertEqual([(r["sport"], r["game_id"], r["token"]) for r in result],
                          [(r["sport"], r["game_id"], "first") for r in games])
         self.assertEqual(result[0]["valid_until"], self.now + timedelta(seconds=90))
+
+
+class Football11Observations(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        self.shared = self.root / "observations.json"
+        self.study = self.root / "study"
+        self.enterContext(patch.object(scan, "FOOTBALL11_SUMMARY", self.shared))
+
+    def run_scan(self, *args):
+        stdout = StringIO()
+        with patch.object(sys, "argv", ["scan.py", *map(str, args)]), redirect_stdout(stdout):
+            scan.main()
+        return json.loads(stdout.getvalue())
+
+    def test_default_summary_is_separate_from_ranked_sources(self):
+        summary = status(self.study)
+        self.shared.write_text(json.dumps(summary))
+        now = datetime.now(UTC).isoformat()
+        feed = self.root / "football.json"
+        feed.write_text(json.dumps(dict(schema_version=1, policy_id="verified-football-recommendations-v1",
+                                        status="ok", checked_at=now, recommendations=[])))
+        account = self.root / "account.json"
+        account.write_text(json.dumps(dict(schema="five-league-paper-risk-v1", as_of=now,
+                                           evidence_mode="local_receipts", state="ok", decisions=[], positions=[])))
+        nba = self.root / "nba.json"
+        nba.write_text(json.dumps(dict(schema="sealed-nba-research-v1", checked_at=now, markets=[])))
+        for args in ([], ["--football-feed", feed, "--football-account", account, "--nba-feed", nba]):
+            with self.subTest(args=args), patch.object(scan, "ranked", wraps=scan.ranked) as rank:
+                output = self.run_scan(*args)
+                rank.assert_called_once_with([])
+                self.assertEqual(output["football11_observations"], summary)
+                self.assertEqual(output["research_picks"], [])
+
+    def test_missing_or_broken_default_keeps_existing_inputs(self):
+        nba = self.root / "nba.json"
+        nba.write_text(json.dumps(dict(schema="sealed-nba-research-v1",
+                                       checked_at=datetime.now(UTC).isoformat(), markets=[])))
+        nonfinite = dict(status(self.study), market_control={"invalid_count": float("nan")})
+        for content in (None, "{", json.dumps(nonfinite)):
+            if content is not None:
+                self.shared.write_text(content)
+            stderr = StringIO()
+            with self.subTest(content=content), redirect_stderr(stderr):
+                output = self.run_scan("--nba-feed", nba)
+                self.assertNotIn("football11_observations", output)
+                self.assertEqual(output["research_picks"], [])
+                self.assertEqual(bool(stderr.getvalue()), content is not None)
+
+    def test_explicit_sources_override_default_and_reject_invalid_file(self):
+        summary = status(self.study)
+        alternate = self.root / "alternate.json"
+        alternate.write_text(json.dumps(summary))
+        self.shared.write_text("{")
+        with redirect_stderr(StringIO()) as errors:
+            output = self.run_scan("--football11-observations", alternate)
+            self.assertEqual(output["football11_observations"], summary)
+            native = self.run_scan("--football11-data-dir", self.study)
+            self.assertEqual(native["football11_observations"]["leagues"], summary["leagues"])
+            self.assertFalse(self.study.exists())
+            self.assertEqual(errors.getvalue(), "")
+            with self.assertRaises(SystemExit) as raised:
+                self.run_scan("--football11-observations", self.shared)
+            self.assertEqual(raised.exception.code, 2)
+            self.assertIn(str(self.shared), errors.getvalue())
+
+    def test_only_accepts_all_registered_leagues_as_research_only(self):
+        summary = status(self.study)
+        rows = summary["leagues"]
+        for label, changed in (
+            ("missing", rows[:-1]), ("duplicate", [*rows[:-1], rows[0]]),
+            ("unknown", [*rows[:-1], dict(rows[-1], league="other")]),
+            ("eligibility", [*rows[:-1], dict(rows[-1], eligibility="eligible")]),
+            ("market status", [*rows[:-1], dict(rows[-1], market_scan=None)]),
+        ):
+            self.shared.write_text(json.dumps(dict(summary, leagues=changed)))
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "research-only status row"):
+                scan.read_football11_summary(self.shared)

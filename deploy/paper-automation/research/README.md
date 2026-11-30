@@ -2,13 +2,29 @@
 
 `scan.py` 读取足球候选和模拟账本、NBA 的赛前封存，使用 Polymarket 的公开接口核对比赛、合约规则、开赛时间、token 方向和手续费。所有通过核验的比赛都进入结果，按保守估值减含费成本从高到低排序，每场择一个方向。结果以 JSON 写到标准输出。工具只读运行，模拟账户由原账本流程维护。
 
-在仓库根目录使用该分支安装的 Python。以下命令使用已有足球部署的数据路径。
+本机的 `~/.local/bin/pm861-research-scan` 链接到仓库里的启动器。`ubuntu` 账号可在任意目录执行以下命令。启动器使用十一联赛发布环境 `/mnt/d/polymarket861-football11/current/bin/python` 和仓库中的扫描脚本。
+
+```bash
+pm861-research-scan
+```
+
+如果需要重建缺失的链接，在仓库根目录运行 `ln -s -- "$PWD/deploy/paper-automation/research/pm861-research-scan" "$HOME/.local/bin/pm861-research-scan"`。
+
+无参数时，启动器读取 `/mnt/d/polymarket861/.local-deploy/five-automation/recommendation-feed/feed.json`、`/mnt/d/polymarket861/.local-deploy/paper-10000/account-status.json`、`/var/lib/polymarket861-research/nba/feed.json`，并自动附上已发布的 `/var/lib/polymarket861-research/football11/observations.json`。NBA 和十一联赛各自的服务账号负责发布共享 JSON，运行扫描的账号只需有读权限。五大候选、账本和 NBA 导出的时效分别为 15、35 和 5 分钟。这三个必需输入中任一缺失、损坏或超过相应时效，命令会报错退出。可在发布文件更新后重跑。
+
+提供参数时，启动器将参数原样交给 `scan.py`。例如 `pm861-research-scan --nba-feed /var/lib/polymarket861-research/nba/feed.json` 可只复核 NBA 候选并附上已发布的十一联赛观察。通用部署在仓库根目录使用该分支安装的 Python。以下命令使用已有足球部署的数据路径。
 
 ```bash
 python deploy/paper-automation/research/scan.py \
   --football-feed .local-deploy/five-automation/recommendation-feed/feed.json \
   --football-account .local-deploy/paper-10000/account-status.json
 ```
+
+本机十一联赛独立服务使用 `football11 status` 原子发布汇总。综合扫描会在 JSON 的 `football11_observations` 中返回这份摘要，包含各联赛赛程、盘口、首发的观测情况。摘要里的 `checked_at` 是它的生成时间，赛程和盘口各有自己的采集时间。
+
+单独查看已发布的十一联赛观察时，可直接运行 `python deploy/paper-automation/research/scan.py`。另存的摘要用 `--football11-observations /path/to/observations.json` 指定。能读取独立 SQLite 数据库的账号可用 `--football11-data-dir /path/to/study` 直接查询。两个选项均优先于本机默认摘要。
+
+十一联赛当前登记为 `research_only`，其观察统计会保留在独立字段。`research_picks` 仍列出通过足球或 NBA 价格核验的场次。未配置共享摘要的部署可继续使用原有足球或 NBA 参数。若默认文件存在但不可读或格式损坏，标准错误给出原因，足球与 NBA 仍按其输入运行。
 
 NBA 使用独立实例的 `nba.sqlite3`。在能读取该库的账户下，将精简结果暂存到仅该账户可读的文件。两个命令均可独立使用，已有两路输入时可在一次扫描中同时传入三个文件。
 

@@ -1,9 +1,10 @@
-"""Screen published football research and sealed NBA forecasts against live order books."""
+"""Screen football and NBA forecasts against live order books and include eleven-league observations."""
 import argparse
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 import json
 from pathlib import Path
+import sys
 
 from polymarket861 import ledger_rules as rules
 from research_quotes import BOOK_TTL, ranked
@@ -11,6 +12,7 @@ from research_quotes import BOOK_TTL, ranked
 DAY = timedelta(days=1)
 LEAGUES = {"epl", "lal", "bun", "sea", "fl1"}
 FOOTBALL_POLICIES = {"verified-football-recommendations-v1", "verified-football-recommendations-v3"}
+FOOTBALL11_SUMMARY = Path("/var/lib/polymarket861-research/football11/observations.json")
 
 
 def verified_positions(account):
@@ -105,15 +107,59 @@ def inputs(args, now):
     return rows
 
 
+def read_football11_summary(path):
+    data = json.loads(path.read_bytes())
+    from polymarket861.football11.registry import LEAGUES as study_leagues
+
+    if (not isinstance(data, dict) or data.get("schema") != "football11-observations-v1"
+            or data.get("mode") != "research_only" or not isinstance(data.get("checked_at"), str)):
+        raise ValueError("expected a football11 research-only status summary")
+    rules.instant(data["checked_at"])
+    leagues = data.get("leagues")
+    if not isinstance(leagues, list):
+        raise ValueError("expected a list of football11 status rows")
+    codes = []
+    for row in leagues:
+        if (not isinstance(row, dict) or row.get("eligibility") != "research_only"
+                or not isinstance(row.get("league"), str)
+                or not all(isinstance(row.get(field), dict) for field in ("schedule", "market_scan", "lineups"))):
+            raise ValueError("expected a complete research-only status row")
+        codes.append(row["league"])
+    if len(codes) != len(study_leagues) or set(codes) != set(study_leagues):
+        raise ValueError("expected one research-only status row for every football11 league")
+    # The complete observation must be printable alongside the picks as strict UTF-8 JSON.
+    json.dumps(data, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--football-feed", type=Path, help="published football feed.json")
     parser.add_argument("--football-account", type=Path, help="matching paper account-status.json")
     parser.add_argument("--nba-feed", type=Path, help="JSON file from export_nba.py")
-    parser.add_argument("--football11-data-dir", type=Path, help="include read-only eleven-league observations")
+    study = parser.add_mutually_exclusive_group()
+    study.add_argument("--football11-data-dir", type=Path,
+                       help="read eleven-league status directly from the study directory")
+    study.add_argument("--football11-observations", type=Path,
+                       help="read the exported eleven-league status JSON")
     args = parser.parse_args()
-    if bool(args.football_feed) != bool(args.football_account) or not (args.football_feed or args.nba_feed or args.football11_data_dir):
-        parser.error("supply --football-feed with --football-account, or --nba-feed, or --football11-data-dir")
+    if bool(args.football_feed) != bool(args.football_account):
+        parser.error("supply --football-feed and --football-account together")
+    observations = None
+    if args.football11_data_dir:
+        from polymarket861.football11 import status
+        observations = status(args.football11_data_dir)
+    else:
+        path = args.football11_observations or FOOTBALL11_SUMMARY
+        try:
+            observations = read_football11_summary(path)
+        except (OSError, ValueError, ImportError, OverflowError) as exc:
+            if args.football11_observations:
+                parser.error(f"{path}: {exc}")
+            if not isinstance(exc, FileNotFoundError):
+                print(f"eleven-league observations unavailable: {path}: {exc}", file=sys.stderr)
+    if not (args.football_feed or args.nba_feed or observations):
+        parser.error("supply football input files, --nba-feed, --football11-data-dir or --football11-observations")
     ordered = ranked(inputs(args, datetime.now(UTC)))
     checked = datetime.now(UTC)
     # A new fill, schedule or seal can arrive while sampling the two order books.
@@ -125,9 +171,8 @@ def main():
                 and updated["cap"] >= r["price"]):
             valid.append(dict(r, until=min(rules.instant(r["until"]), rules.instant(updated["until"]))))
     output = {"checked_at": checked.isoformat(), "research_picks": shortlist(valid, checked)}
-    if args.football11_data_dir:
-        from polymarket861.football11 import status
-        output["football11_observations"] = status(args.football11_data_dir)
+    if observations is not None:
+        output["football11_observations"] = observations
     print(json.dumps(output, default=str, ensure_ascii=False, allow_nan=False))
 
 
