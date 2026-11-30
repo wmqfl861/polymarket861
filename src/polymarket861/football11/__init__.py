@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .. import market_provider as public
 from ..store import iso
-from . import calendar, history, markets, sports, storage
+from . import calendar, markets, sports, storage
 from .http import Reader, client as http_client
 from .registry import FAMILIES, LEAGUES, League
 
@@ -147,6 +147,12 @@ def run(args):
     }
 
 
+def _backtest(args):
+    from .history import backtest
+
+    return backtest(args)
+
+
 def register(commands):
     parser = commands.add_parser("football11", help="十一联赛赛程、首发与只读盘口观测")
     actions = parser.add_subparsers(dest="action", required=True)
@@ -165,7 +171,7 @@ def register(commands):
         help="包含 football.json、europe 和 world 的目录",
     )
     replay.add_argument("--league", dest="leagues", choices=LEAGUES, nargs="+")
-    replay.set_defaults(func=history.backtest)
+    replay.set_defaults(func=_backtest)
     for name, title in (
         ("calendar-import", "导入官方完整阶段赛程"),
         ("rights-import", "登记逐队来源许可"),
