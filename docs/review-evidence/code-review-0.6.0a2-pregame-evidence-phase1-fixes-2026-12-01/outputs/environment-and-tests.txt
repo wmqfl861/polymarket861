@@ -1,0 +1,69 @@
+审核环境与测试结果（2026-12-01，北京时间 0 时至 1 时）
+
+审核对象：wmqfl861/polymarket861 main @ b80984115ed0095107a3205f121e99b5d63c2d26（PR #7、#8、#9 合并后），安装包 0.6.0a2+providers.1
+对照基线：main @ 4d74094cfa722b1df2819443199f9195e1d97e56（上一轮审核的对象）；区间内 12 个提交、87 个文件、+7,704 / −367 行
+环境：Linux 容器，无部署机访问，无任何密钥，没有读取或使用任何密钥；Polymarket 与 BSD 的接口在本环境不可达，
+      订单簿结论用仓库自带的真实原件，其余探针全部用虚构的比赛和球队
+
+解释器与依赖（按 constraints/research.txt 安装）
+  Python 3.11.18  numpy 2.3.5  scipy 1.17.0  httpx 0.28.1
+  Python 3.12.3   numpy 2.3.5  scipy 1.17.0  httpx 0.28.1
+  Python 3.13.18  numpy 2.3.5  scipy 1.17.0  httpx 0.28.1
+  ruff 0.17.6  mypy 1.18.2
+
+全部测试：python -m unittest discover -s tests（OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1）
+  3.11  Ran 1090 tests in 316.004s  OK (skipped=3)
+  3.12  Ran 1090 tests in 325.764s  OK (skipped=3)
+  3.13  Ran 1090 tests in 291.511s  OK (skipped=3)
+  上一轮（4d74094）是 1,043 项。三项跳过相同，都是 test_dashboard.DashboardBrowserTests 的可选浏览器冒烟测试
+  （'optional Chromium browser smoke test'，本环境没有设置 PM861_TEST_CHROMIUM；GitHub 上装了 Chromium 会运行）
+
+持续集成的其余各步（在 3.12 上本地运行）
+  scripts/check_league_boundaries.py                      退出码 0
+  scripts/check_recipe_references.py                      退出码 0（B0/B1/B3 各 61 条、B2 60 条已复核引用，unreviewed 0，obsolete 0）
+  scripts/check_paper_bindings.py                         退出码 0（127 处部署脚本绑定；上一轮 105 处）
+  ruff check src tests scripts deploy                     All checks passed
+  mypy --strict（blob_storage、score_bounds、experiment_statistics） Success: no issues found in 3 source files
+  scripts/check_recipe_identity.py --approved scripts/football-recipe-baseline.json
+      3.11、3.12、3.13 各退出码 0；--compare 三份输出：parts_that_differ_between_interpreters 为空
+      B1/primary = 2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f
+  没有在本地运行：systemd-deploy 这一项（部署演练脚本）
+
+GitHub 上各提交的检查（gh api repos/wmqfl861/polymarket861/commits/<提交>/check-runs；时间为 UTC，北京时间加 8 小时）
+  PR #7（12:03:50 打开，12:24:32 合并）
+    0febb73  提交 12:02:56  unittest 3.11/3.12/3.13 success · recipe-identity success · systemd-deploy success（最后一项 12:12:46 完成）
+    393cb1b  提交 12:12:31  全部 success（12:20:04）
+    ffd9caa  提交 12:15:45  全部 success（12:24:13）；19 秒后合并
+    87152f7  合并提交       全部 success（12:30:29）
+  PR #8（13:26:25 打开，14:26:39 合并）
+    0170cb8  提交 13:24:45  unittest 三个版本 failure（13:26:52），recipe-identity 被跳过，systemd-deploy success
+             失败在 scripts/check_league_boundaries.py：football11/markets.py 新增一行被判为越界，测试没有跑到
+    19b7ded  提交 13:30:18  同上（13:30:56）
+    8a6e923  提交 13:31:40  unittest 三个版本 failure（13:38:21 至 13:40:02），recipe-identity 被跳过，systemd-deploy success
+             Ran 1089 tests，FAILED (failures=4)，四项都在 test_nba_review_pipeline（{} != {'scored': 1}）
+    bb3c331  提交 13:43:27  全部 success（13:52:27）。这是 PR #8 第一个全绿的提交
+    f2a66bb  提交 14:09:45  全部 success（14:26:06）；33 秒后合并
+    8b2b3d4  合并提交       全部 success（14:34:13），另有十一联赛实况检查 observe success（14:27:08）
+  PR #9（15:51:54 打开，16:01:23 合并）
+    07fa1e5  提交 15:49:53  全部 success（15:59:13）；2 分 10 秒后合并
+    b809841  合并提交       全部 success（16:08:41）。这次合并只改文档，没有触发 observe（它只在十一联赛相关路径变动时运行）
+  三个 PR 都没有任何评论或评审记录
+
+与仓库文档对照的生产时间（随仓证据，北京时间）
+  PR #7 的部署验收记录：19:56 五大联赛七天扫描、19:57 NBA 导出（docs/PREGAME-DECISION-EVIDENCE.md）；第一个提交在 20:02:56
+  PR #8 的部署验证记录：21:36 赔率定时器按新规则采集，“切换时一项旧进程跨版本退出”（docs/football-11-plan/PHASE1-CODE-REVIEW-RESPONSE.md）；
+                        当时 PR 最新提交 8a6e923 的测试在 21:38 至 21:40 失败，bb3c331 在 21:52 全绿
+
+探针（脚本在上一级目录，输出在本目录，命令见 README.md）
+  1 probe_formal_ledger_real_evidence_path.py      12 种情形：A 成交；B 跳过（测试数据没有双源赛程确认）；C0 至 C3、C5 跳过；C4 成交；
+                                                   D1 成交；D2 跳过（match_evidence_changed_since_freeze）；D3、D4 跳过（latest_availability_differs_from_priced_facts）
+  2 probe_domestic_absence_hold.py                 5 种情形：E1 放行；E2 拦下（reported_absence_outside_priced_arms）；
+                                                   E3 拦下（club_news_links_await_match_relevance_review）；E4 放行；E5 拦下（六项缺复核）
+  3 probe_nba_gap_review_statistics.py             两个世界的 mean_closing_mid_minus_first_ask 都是 -0.0100；mean_n2_brier 0.23355 对 0.22588；
+                                                   盘口首次中间价的 Brier 0.22791（复盘脚本没有算）
+  4 probe_research_scan_nba_output.py              NBA 四个方向只在 nba_model_market_gaps；research_picks 只有足球；
+                                                   带 --archive-decisions 时候选清单 3 条，只设环境变量时为空
+  5 probe_sports_odds_book_rule_on_real_books.py   1,642 本：ok 810 · wide_spread 808 · empty_side 8 · stale_book 16；14 本有效期撑不到下一次采集
+  6 probe_football11_score_and_lineup_timing.py    比分 6 行全部与文档口径一致；覆盖表在请求不耗时时与真实情况逐截点相同；
+                                                   每次请求耗时 1.5 秒时 T−75 一列为 0（真实 3）；每场 66 次请求
+  7 probe_recipe_digests_across_merges.sh          13 个检出点（上一轮的 main 加这一轮 12 个提交）：一组摘要，与各自基线文件零差异

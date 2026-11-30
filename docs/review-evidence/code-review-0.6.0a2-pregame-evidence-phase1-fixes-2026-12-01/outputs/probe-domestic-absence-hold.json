@@ -1,0 +1,359 @@
+[
+ {
+  "scenario": "E1 六份复核齐全，两队伤停名单为空，没有新闻链接",
+  "manual_reviews_registered": 6,
+  "team_with_listed_absence": null,
+  "team_with_club_news_link": null,
+  "link_listed_as_reviewed": false,
+  "check_states": {
+   "availability": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "player_form": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "team_news": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "lineups": {
+    "home": [
+     "confirmed",
+     null
+    ],
+    "away": [
+     "confirmed",
+     null
+    ]
+   },
+   "schedule": {
+    "home": [
+     "applied",
+     null
+    ],
+    "away": [
+     "applied",
+     null
+    ]
+   }
+  },
+  "research": {
+   "eligible": true,
+   "reasons": []
+  },
+  "paper": {
+   "eligible": true,
+   "reasons": []
+  }
+ },
+ {
+  "scenario": "E2 同 E1，主队伤停名单里有一名球员",
+  "manual_reviews_registered": 6,
+  "team_with_listed_absence": "home",
+  "team_with_club_news_link": null,
+  "link_listed_as_reviewed": false,
+  "check_states": {
+   "availability": {
+    "home": [
+     "unassessed",
+     "reported_absence_outside_priced_arms"
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "player_form": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "team_news": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "lineups": {
+    "home": [
+     "confirmed",
+     null
+    ],
+    "away": [
+     "confirmed",
+     null
+    ]
+   },
+   "schedule": {
+    "home": [
+     "applied",
+     null
+    ],
+    "away": [
+     "applied",
+     null
+    ]
+   }
+  },
+  "research": {
+   "eligible": false,
+   "reasons": [
+    "availability.home.reported_absence_outside_priced_arms"
+   ]
+  },
+  "paper": {
+   "eligible": false,
+   "reasons": [
+    "availability.home.reported_absence_outside_priced_arms"
+   ]
+  }
+ },
+ {
+  "scenario": "E3 同 E1，客队有一条俱乐部新闻链接，复核没有提到它",
+  "manual_reviews_registered": 6,
+  "team_with_listed_absence": null,
+  "team_with_club_news_link": "away",
+  "link_listed_as_reviewed": false,
+  "check_states": {
+   "availability": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "player_form": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "team_news": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "unassessed",
+     "club_news_links_await_match_relevance_review"
+    ]
+   },
+   "lineups": {
+    "home": [
+     "confirmed",
+     null
+    ],
+    "away": [
+     "confirmed",
+     null
+    ]
+   },
+   "schedule": {
+    "home": [
+     "applied",
+     null
+    ],
+    "away": [
+     "applied",
+     null
+    ]
+   }
+  },
+  "research": {
+   "eligible": false,
+   "reasons": [
+    "team_news.away.club_news_links_await_match_relevance_review"
+   ]
+  },
+  "paper": {
+   "eligible": false,
+   "reasons": [
+    "team_news.away.club_news_links_await_match_relevance_review"
+   ]
+  }
+ },
+ {
+  "scenario": "E4 同 E3，客队的球队新闻复核把这条链接列为已看过",
+  "manual_reviews_registered": 6,
+  "team_with_listed_absence": null,
+  "team_with_club_news_link": "away",
+  "link_listed_as_reviewed": true,
+  "check_states": {
+   "availability": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "player_form": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "team_news": {
+    "home": [
+     "clear",
+     null
+    ],
+    "away": [
+     "clear",
+     null
+    ]
+   },
+   "lineups": {
+    "home": [
+     "confirmed",
+     null
+    ],
+    "away": [
+     "confirmed",
+     null
+    ]
+   },
+   "schedule": {
+    "home": [
+     "applied",
+     null
+    ],
+    "away": [
+     "applied",
+     null
+    ]
+   }
+  },
+  "research": {
+   "eligible": true,
+   "reasons": []
+  },
+  "paper": {
+   "eligible": true,
+   "reasons": []
+  }
+ },
+ {
+  "scenario": "E5 同 E1，但没有登记任何人工复核",
+  "manual_reviews_registered": 0,
+  "team_with_listed_absence": null,
+  "team_with_club_news_link": null,
+  "link_listed_as_reviewed": false,
+  "check_states": {
+   "availability": {
+    "home": [
+     "unknown",
+     "no_verified_team_availability_review"
+    ],
+    "away": [
+     "unknown",
+     "no_verified_team_availability_review"
+    ]
+   },
+   "player_form": {
+    "home": [
+     "unknown",
+     "no_verified_team_player_form_review"
+    ],
+    "away": [
+     "unknown",
+     "no_verified_team_player_form_review"
+    ]
+   },
+   "team_news": {
+    "home": [
+     "unknown",
+     "no_verified_team_team_news_review"
+    ],
+    "away": [
+     "unknown",
+     "no_verified_team_team_news_review"
+    ]
+   },
+   "lineups": {
+    "home": [
+     "confirmed",
+     null
+    ],
+    "away": [
+     "confirmed",
+     null
+    ]
+   },
+   "schedule": {
+    "home": [
+     "applied",
+     null
+    ],
+    "away": [
+     "applied",
+     null
+    ]
+   }
+  },
+  "research": {
+   "eligible": false,
+   "reasons": [
+    "availability.home.no_verified_team_availability_review",
+    "availability.away.no_verified_team_availability_review",
+    "player_form.home.no_verified_team_player_form_review",
+    "player_form.away.no_verified_team_player_form_review",
+    "team_news.home.no_verified_team_team_news_review",
+    "team_news.away.no_verified_team_team_news_review"
+   ]
+  },
+  "paper": {
+   "eligible": false,
+   "reasons": [
+    "availability.home.no_verified_team_availability_review",
+    "availability.away.no_verified_team_availability_review",
+    "player_form.home.no_verified_team_player_form_review",
+    "player_form.away.no_verified_team_player_form_review",
+    "team_news.home.no_verified_team_team_news_review",
+    "team_news.away.no_verified_team_team_news_review"
+   ]
+  }
+ }
+]

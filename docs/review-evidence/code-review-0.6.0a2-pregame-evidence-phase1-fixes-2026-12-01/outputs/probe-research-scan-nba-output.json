@@ -1,0 +1,400 @@
+[
+ {
+  "run": "1 带 --archive-decisions（后台审计服务的用法）",
+  "research_picks": [
+   {
+    "sport": "football",
+    "game_id": "en:1",
+    "outcome": "Yes",
+    "price": "0.55",
+    "highest_reference_price": "0.55",
+    "valid_until": "2026-11-30 16:30:00.442461+00:00",
+    "edge": "0.070000"
+   }
+  ],
+  "sports_in_research_picks": [
+   "football"
+  ],
+  "nba_model_market_gaps": [
+   {
+    "game_id": "nba:1",
+    "family": "total",
+    "outcome": "Over",
+    "basis": "team_model_without_injuries",
+    "n1": ".56",
+    "n2": ".57",
+    "observed_ask": "0.50",
+    "fee_adjusted_cost": "0.500000",
+    "n1_minus_ask": "0.06",
+    "n2_minus_ask": "0.07"
+   },
+   {
+    "game_id": "nba:2",
+    "family": "win",
+    "outcome": "Atlanta Hawks",
+    "basis": "team_model_without_injuries",
+    "n1": ".62",
+    "n2": ".50",
+    "observed_ask": "0.45",
+    "fee_adjusted_cost": "0.450000",
+    "n1_minus_ask": "0.17",
+    "n2_minus_ask": "0.05"
+   },
+   {
+    "game_id": "nba:1",
+    "family": "total",
+    "outcome": "Under",
+    "basis": "team_model_without_injuries",
+    "n1": ".44",
+    "n2": ".43",
+    "observed_ask": "0.52",
+    "fee_adjusted_cost": "0.520000",
+    "n1_minus_ask": "-0.08",
+    "n2_minus_ask": "-0.09"
+   },
+   {
+    "game_id": "nba:2",
+    "family": "win",
+    "outcome": "Detroit Pistons",
+    "basis": "team_model_without_injuries",
+    "n1": ".38",
+    "n2": ".50",
+    "observed_ask": "0.56",
+    "fee_adjusted_cost": "0.560000",
+    "n1_minus_ask": "-0.18",
+    "n2_minus_ask": "-0.06"
+   }
+  ],
+  "nba_gap_keys": [
+   "away",
+   "basis",
+   "condition",
+   "event_id",
+   "family",
+   "fee_adjusted_cost",
+   "game_id",
+   "gamma_hash",
+   "home",
+   "horizon",
+   "kickoff",
+   "line",
+   "n1",
+   "n1_minus_ask",
+   "n2",
+   "n2_minus_ask",
+   "observed_ask",
+   "observed_at",
+   "outcome",
+   "quote_hashes",
+   "rule",
+   "seal",
+   "token"
+  ],
+  "nba_gap_has_reference_price_or_direction_fields": [],
+  "nba_gap_order_is_descending_min_model_minus_cost": [
+   "Over",
+   "Atlanta Hawks",
+   "Under",
+   "Detroit Pistons"
+  ],
+  "evidence_holds": [
+   {
+    "sport": "football",
+    "game_id": "en:2",
+    "reasons": [
+     "missing_match_evidence"
+    ]
+   },
+   {
+    "sport": "nba",
+    "game_id": "nba:1",
+    "reasons": [
+     "missing_match_evidence",
+     "nba_team_models_without_player_adjustment"
+    ]
+   },
+   {
+    "sport": "nba",
+    "game_id": "nba:2",
+    "reasons": [
+     "missing_match_evidence",
+     "nba_team_models_without_player_adjustment"
+    ]
+   }
+  ],
+  "sources": {
+   "football": {
+    "initial": {
+     "state": "ok",
+     "candidate_directions": 2
+    },
+    "publication": {
+     "state": "ok",
+     "candidate_directions": 2
+    }
+   },
+   "nba": {
+    "initial": {
+     "state": "ok",
+     "candidate_directions": 4
+    },
+    "publication": {
+     "state": "ok",
+     "candidate_directions": 4
+    }
+   }
+  },
+  "provenance_keys": [
+   "loaded_file_sha256",
+   "package_version",
+   "script_git_commit"
+  ],
+  "stderr": null,
+  "archive": {
+   "files": 1,
+   "directory_mode": "0o700",
+   "file_mode": "0o600",
+   "schema": "pregame-decision-audit-v1",
+   "research_picks": [
+    [
+     "football",
+     "Yes"
+    ]
+   ],
+   "evidence_candidates": [
+    {
+     "sport": "football",
+     "game_id": "en:1",
+     "outcome": "Yes",
+     "edge": "0.070000",
+     "eligible": true,
+     "reasons": []
+    },
+    {
+     "sport": "football",
+     "game_id": "en:2",
+     "outcome": "Yes",
+     "edge": "0.070000",
+     "eligible": false,
+     "reasons": [
+      "missing_match_evidence"
+     ]
+    },
+    {
+     "sport": "nba",
+     "game_id": "nba:1",
+     "outcome": "Over",
+     "edge": "0.060000",
+     "eligible": false,
+     "reasons": [
+      "missing_match_evidence",
+      "nba_team_models_without_player_adjustment"
+     ]
+    }
+   ],
+   "nba_gap_observations": [
+    [
+     "Over",
+     "0.060000"
+    ],
+    [
+     "Atlanta Hawks",
+     "0.050000"
+    ],
+    [
+     "Under",
+     "-0.090000"
+    ],
+    [
+     "Detroit Pistons",
+     "-0.180000"
+    ]
+   ],
+   "public_output_equals_stdout": true
+  }
+ },
+ {
+  "run": "2 只设环境变量 PM861_SCAN_ARCHIVE（入口脚本的用法）",
+  "research_picks": [
+   {
+    "sport": "football",
+    "game_id": "en:1",
+    "outcome": "Yes",
+    "price": "0.55",
+    "highest_reference_price": "0.55",
+    "valid_until": "2026-11-30 16:30:00.454213+00:00",
+    "edge": "0.070000"
+   }
+  ],
+  "sports_in_research_picks": [
+   "football"
+  ],
+  "nba_model_market_gaps": [
+   {
+    "game_id": "nba:1",
+    "family": "total",
+    "outcome": "Over",
+    "basis": "team_model_without_injuries",
+    "n1": ".56",
+    "n2": ".57",
+    "observed_ask": "0.50",
+    "fee_adjusted_cost": "0.500000",
+    "n1_minus_ask": "0.06",
+    "n2_minus_ask": "0.07"
+   },
+   {
+    "game_id": "nba:2",
+    "family": "win",
+    "outcome": "Atlanta Hawks",
+    "basis": "team_model_without_injuries",
+    "n1": ".62",
+    "n2": ".50",
+    "observed_ask": "0.45",
+    "fee_adjusted_cost": "0.450000",
+    "n1_minus_ask": "0.17",
+    "n2_minus_ask": "0.05"
+   },
+   {
+    "game_id": "nba:1",
+    "family": "total",
+    "outcome": "Under",
+    "basis": "team_model_without_injuries",
+    "n1": ".44",
+    "n2": ".43",
+    "observed_ask": "0.52",
+    "fee_adjusted_cost": "0.520000",
+    "n1_minus_ask": "-0.08",
+    "n2_minus_ask": "-0.09"
+   },
+   {
+    "game_id": "nba:2",
+    "family": "win",
+    "outcome": "Detroit Pistons",
+    "basis": "team_model_without_injuries",
+    "n1": ".38",
+    "n2": ".50",
+    "observed_ask": "0.56",
+    "fee_adjusted_cost": "0.560000",
+    "n1_minus_ask": "-0.18",
+    "n2_minus_ask": "-0.06"
+   }
+  ],
+  "nba_gap_keys": [
+   "away",
+   "basis",
+   "condition",
+   "event_id",
+   "family",
+   "fee_adjusted_cost",
+   "game_id",
+   "gamma_hash",
+   "home",
+   "horizon",
+   "kickoff",
+   "line",
+   "n1",
+   "n1_minus_ask",
+   "n2",
+   "n2_minus_ask",
+   "observed_ask",
+   "observed_at",
+   "outcome",
+   "quote_hashes",
+   "rule",
+   "seal",
+   "token"
+  ],
+  "nba_gap_has_reference_price_or_direction_fields": [],
+  "nba_gap_order_is_descending_min_model_minus_cost": [
+   "Over",
+   "Atlanta Hawks",
+   "Under",
+   "Detroit Pistons"
+  ],
+  "evidence_holds": [
+   {
+    "sport": "football",
+    "game_id": "en:2",
+    "reasons": [
+     "missing_match_evidence"
+    ]
+   },
+   {
+    "sport": "nba",
+    "game_id": "nba:1",
+    "reasons": [
+     "missing_match_evidence",
+     "nba_team_models_without_player_adjustment"
+    ]
+   },
+   {
+    "sport": "nba",
+    "game_id": "nba:2",
+    "reasons": [
+     "missing_match_evidence",
+     "nba_team_models_without_player_adjustment"
+    ]
+   }
+  ],
+  "sources": {
+   "football": {
+    "initial": {
+     "state": "ok",
+     "candidate_directions": 2
+    },
+    "publication": {
+     "state": "ok",
+     "candidate_directions": 2
+    }
+   },
+   "nba": {
+    "initial": {
+     "state": "ok",
+     "candidate_directions": 4
+    },
+    "publication": {
+     "state": "ok",
+     "candidate_directions": 4
+    }
+   }
+  },
+  "provenance_keys": [
+   "loaded_file_sha256",
+   "package_version",
+   "script_git_commit"
+  ],
+  "stderr": null,
+  "archive": {
+   "files": 1,
+   "directory_mode": "0o700",
+   "file_mode": "0o600",
+   "schema": "pregame-decision-audit-v1",
+   "research_picks": [
+    [
+     "football",
+     "Yes"
+    ]
+   ],
+   "evidence_candidates": [],
+   "nba_gap_observations": [
+    [
+     "Over",
+     "0.060000"
+    ],
+    [
+     "Atlanta Hawks",
+     "0.050000"
+    ],
+    [
+     "Under",
+     "-0.090000"
+    ],
+    [
+     "Detroit Pistons",
+     "-0.180000"
+    ]
+   ],
+   "public_output_equals_stdout": true
+  }
+ }
+]
