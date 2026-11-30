@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
+import threading
 import uuid
 from contextlib import closing, contextmanager
 from datetime import timedelta
@@ -14,6 +16,7 @@ from . import (
     evidence,
     football,
     input_manifest,
+    market_watch_failures,
     news,
     news_model,
     news_poll_archive,
@@ -27,6 +30,7 @@ from . import (
 
 PROTOCOL = "epl-news-event-v1"
 LEASE = timedelta(minutes=4)
+_LEASE_HEARTBEAT_SECONDS = LEASE.total_seconds() / 3
 RETRY = timedelta(minutes=2)
 RECHECK = timedelta(minutes=20)
 _SCHEMA = """
@@ -267,6 +271,48 @@ def _claim(root, previous, fixture):
             (*key, ticket, owner, store.iso(store.instant(at) + LEASE)),
         )
     return fixture | {"owner": owner}
+
+
+def _renew_event_lease(root, task):
+    # The claim created this table. A short independent write keeps the WAL
+    # read snapshot usable during news calculation and native schedule checks.
+    path = (Path(root).expanduser() / "runtime.sqlite3").resolve()
+    with closing(sqlite3.connect(path.as_uri() + "?mode=rw", uri=True, timeout=1)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        at = _now()
+        expires = min(store.iso(store.instant(at) + LEASE), task["kickoff"])
+        return bool(db.execute(
+            "UPDATE news_event_work SET lease_until=max(lease_until,?) "
+            "WHERE fixture_id=? AND kickoff=? AND owner=? AND lease_until>? AND kickoff>?",
+            (expires, task["fixture_id"], task["kickoff"], task["owner"], at, at),
+        ).rowcount)
+
+
+@contextmanager
+def _keep_event_lease(root, task):
+    stopped = threading.Event()
+
+    def heartbeat():
+        delay = _LEASE_HEARTBEAT_SECONDS
+        while not stopped.wait(delay):
+            try:
+                if not _renew_event_lease(root, task):
+                    return
+            except sqlite3.Error as exc:
+                if not market_watch_failures.recoverable(exc):
+                    logging.getLogger(__name__).exception("Failed to renew news event lease for %s", task["fixture_id"])
+                    return
+                delay = min(1, _LEASE_HEARTBEAT_SECONDS)
+            else:
+                delay = _LEASE_HEARTBEAT_SECONDS
+
+    monitor = threading.Thread(target=heartbeat, name="news-event-lease", daemon=True)
+    monitor.start()
+    try:
+        yield
+    finally:
+        stopped.set()
+        monitor.join()
 
 
 _WEIGHT_FIELDS = {"chance_of_playing": None, "duration_multiplier": 1, "importance_multiplier": 1}
@@ -626,7 +672,8 @@ def refresh(data_dir, *, limit=2, history_root=None):
     for previous, fixture in candidates:
         task = _claim(data_dir, previous, fixture)
         if task is not None:
-            items.append(_run(data_dir, task, cache, history_root))
+            with _keep_event_lease(data_dir, task):
+                items.append(_run(data_dir, task, cache, history_root))
             if len(items) == limit:
                 break
     counts = {

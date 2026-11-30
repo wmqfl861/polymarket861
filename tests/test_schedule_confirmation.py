@@ -186,6 +186,58 @@ class ConfirmedKickoffTests(unittest.TestCase):
             self.assertTrue(report["fixtures"][0]["fixed_b1_block_reason"])
             self.assertTrue(any("membership" in error["reason"] for error in report["source_errors"]))
 
+    def test_cached_current_originals_reopen_index_and_simultaneous_receipts_at_each_cutoff(self):
+        first = store.now_utc()
+        slug = self.feed.gamma(native.OLD)
+        with closing(market_archive.database(self.root)) as db, db:
+            sha = db.execute("SELECT sha FROM ma_events WHERE slug=?", (slug,)).fetchone()[0]
+            event = json.loads(store.read_blob(self.root, sha))
+            event["id"] = str(int(event["id"]) + 1)
+            url = market_provider.GAMMA + "/events"
+            self.feed.time += timedelta(seconds=1)
+            with patch.object(market_provider, "get", return_value=native.ex.reply([event], self.feed.time, url)):
+                _, reply, page_sha = market_archive._fetch(self.root, "catalog", "test-page", url)
+            market_archive._ingest(db, event, reply, page_sha)
+            db.commit()
+            self.feed.gamma(native.OLD)
+            now = self.feed.time
+
+            def inspect(at):
+                events, errors = schedules._events(self.root, db, at)
+                return [row for matches in events.values() for row in matches], errors
+
+            current, errors = inspect(now)
+            self.assertEqual(errors, [])
+            self.assertEqual({row["sha256"] for row in current}, {sha, page_sha})
+            self.assertEqual({row["received_at"] for row in current}, {store.iso(now)})
+            decode = json.loads
+            bodies = {store.read_blob(self.root, key) for key in (sha, page_sha)}
+
+            def checked(data, *args, **kwargs):
+                if isinstance(data, bytes) and data in bodies:
+                    self.fail("decoded an unchanged, already graded Gamma original again")
+                return decode(data, *args, **kwargs)
+
+            with patch.object(json, "loads", side_effect=checked):
+                self.assertEqual(inspect(now), (current, []))
+                older, errors = inspect(store.instant(first))
+                self.assertEqual(errors, [])
+                self.assertEqual([(r["sha256"], r["received_at"]) for r in older], [(sha, first)])
+            db.execute("UPDATE ma_events SET event_id='changed' WHERE sha=?", (page_sha,))
+            rows, errors = inspect(now)
+            self.assertEqual(rows, [])
+            self.assertTrue(any("identity" in e["reason"] for e in errors))
+            db.rollback()
+            db.execute("DELETE FROM ma_requests WHERE operation='catalog' AND sha=?", (page_sha,))
+            rows, errors = inspect(now)
+            self.assertEqual(rows, [])
+            self.assertTrue(any("authenticated request" in e["reason"] for e in errors))
+            db.rollback()
+            store.blob_path(self.root, page_sha).write_bytes(b"changed")
+            rows, errors = inspect(now)
+            self.assertEqual(rows, [])
+            self.assertTrue(any(e["slug"] is None and "hash" in e["reason"] for e in errors))
+
     def test_confirms_once_and_survives_silence_but_not_one_sided_disagreement_or_withdrawal(
         self,
     ):

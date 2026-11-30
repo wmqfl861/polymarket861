@@ -74,3 +74,57 @@ systemctl list-timers 'pm861-football11-*'
 | 七天窗口挂牌场数 | 10 | 3 | 10 | 0 | 6 | 0 | 1 | 10 | 1 | 3 | 0 |
 
 45 枚真实合约中，11 枚有满足新鲜度和价差要求的双边报价，27 枚报价过期，7 枚价差过宽。同机另取的 6 枚英超对照合约全部符合要求。该分钟没有比赛到达首发采样点，首发到达率仍待按实际轮次观测。上述两次实测均是一次性运行。部署机持续采集从定时器启动后单独计时。
+
+## 本机集成交接
+
+2026 年 11 月 30 日，部署机将上游十一联赛 Phase 1 与生产英超维护分支整合到 `feab3be2`，在数据盘上建立独立安装。交接时英超正式 B1 的指纹为 `2fbf9356…`。原五大联赛账户的 215 份归档输入已核验，现役和候选引擎分别回放了最初 6 笔建仓和 6 笔兑付，两版均与账本逐笔一致。
+
+| 本机资源 | 位置与用途 |
+| --- | --- |
+| 程序 | `/mnt/d/polymarket861-football11/current/bin/pm861`。交接时 `current` 指向 `releases/2f1db4a43b3ea8cd8f29eb59edf7afefd1e1d45d`。 |
+| 数据 | `/mnt/d/polymarket861-football11/state/football11.sqlite3`。目录属主为 `pm861-football11`，权限 `0700`，保存本机原始收件与观察。 |
+| 服务凭据 | systemd 读取 `/etc/polymarket861/football11.env`（`root:root`，`0600`）。Bzzoiro 使用变量 `BZZOIRO_API_TOKEN`。 |
+| 综合扫描摘要 | `/var/lib/polymarket861-research/football11/observations.json`（`pm861-football11:ubuntu`，`0640`），由三个服务在运行后原子发布。默认状态省略逐场原件与订单簿明细，`ubuntu` 从 `football11_observations` 读取十一行研究观察。 |
+| 本机验收 | `/mnt/d/polymarket861/.local-deploy/football11/` 下的 `ops/authenticated-acceptance.json` 保存认证与切换回执，`acceptance/` 保存首六仓校验，`history/` 保存固定公开档案和回放输出。 |
+
+三个已启用的系统定时器复用同一个 systemd 服务模板，本机数据盘的配置和摘要发布程序见[数据盘部署模板](../../deploy/examples/football11/data-disk/)。日常查状态和恢复使用以下入口。手工启动已在运行的同一实例会由 systemd 合并。
+
+```bash
+TZ=Asia/Shanghai systemctl list-timers --all 'pm861-football11-*'
+systemctl is-enabled pm861-football11-{collect,lineups,scan}.timer
+sudo systemctl enable --now pm861-football11-{collect,lineups,scan}.timer
+sudo -u pm861-football11 /mnt/d/polymarket861-football11/current/bin/pm861 \
+  --data-dir /mnt/d/polymarket861-football11/state football11 status --detail
+```
+
+旧配置为每分钟的首发检查和摘要发布分别启动完整 CLI。在本机负载下，多次耗时 64–107 秒，超过一分钟观察间隔。数据盘服务现于同一专用进程调用原采集函数和原生状态汇总，将历史模型推迟到执行回测时才载入。切换后的 14:53、14:54、14:55 三个实际首发任务按 systemd 单调时钟，从启动到发布完成分别耗时 11.005、6.301、8.486 秒，当时已有 157 场赛程且该分钟均无到期现场请求。
+
+北京时间 11 月 30 日 14:27–14:28，本机首轮公开盘口扫描成功查询 11 个联赛。盘口行按未来七天的开球时间统计，认证赛程行使用供应商的近两天至未来七天窗口。8 个联赛有挂牌，合计 44 场有完整胜平负，41 场还覆盖目标全场和主客单队线。每个有挂牌的联赛抽查一场，每场预定六个标的，共找到 45 个真实合约，3 个位置缺盘。其中 17 个通过当次双边报价的新鲜度与价差检查，24 个过期，4 个价差过宽。独立英超对照共 6 个，4 个通过、2 个过期。换用新发行包后，14:53 再扫仍有 44 场挂牌，45 个已挂牌标的中 16 个双边合格、25 个过期、4 个价差过宽。
+
+| 联赛 | 葡超 | MLS | 巴甲 | 荷甲 | 苏超 | 比甲 | 挪超 | 日本 J1 | 丹超 | 澳超男足 | 韩国 K1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 本机七天挂牌场次 | 10 | 3 | 10 | 0 | 6 | 0 | 1 | 10 | 1 | 3 | 0 |
+| 本机认证赛程记录 | 17 | 11 | 17 | 17 | 19 | 8 | 18 | 20 | 11 | 5 | 14 |
+
+同日 14:43，本机使用 Bzzoiro 凭据重新采集。11 个联赛全部返回 `ok`，过去两天至未来七天的查询共收到 157 场不同比赛，解析拒收 0 条。供应商当时标为 72 场完赛、83 场未开赛、2 场延期。14:26 尚未配置凭据时留下的 `missing_credentials` 回执保存在独立库中。首发任务按新赛程运行，验收时没有比赛到达采样点，实收 0 份阵容。最近的两场为丹超欧登塞对北西兰、挪超利勒斯特伦对汉坎，均在北京时间 12 月 1 日 02:00 开球。按当时赛程，首个可采的 T−3h 时点为 11 月 30 日 23:00，两场的逐分钟观察为 12 月 1 日 00:45 至 01:45；此前的 T−24h 时点早于本机取得这两场赛程。综合扫描可从 `football11_observations` 查看后续首发覆盖。[本机综合扫描命令](../../deploy/paper-automation/research/)
+
+日后更换凭据时，用 `sudoedit /etc/polymarket861/football11.env` 修改 `BZZOIRO_API_TOKEN`。保存后依次启动两条命令，systemd 会读取最新配置。检查各联赛 `schedule.state`、`events` 及 `checked_at`，再按比赛窗口核对首发实收。
+
+```bash
+sudo systemctl start pm861-football11@collect.service
+sudo systemctl start pm861-football11@lineups.service
+```
+
+在三个固定 OpenFootball 提交中取得 10 个联赛、70 个赛季、19,314 条合格比分，60 个赛季中的 16,812 场完成逐日 M0／M1 同场评分，其中 154 场球队模型按协议回退到联赛基线。逐联赛、逐季计数及三个提交均已用安装后的程序复核。韩国 K1 的赛程源已接通，固定历史档案仍为 `no_pinned_history`。
+
+| 联赛 | 葡超 | MLS | 巴甲 | 荷甲 | 苏超 | 比甲 | 挪超 | 日本 J1 | 丹超 | 澳超男足 | 韩国 K1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 配对回放场数 | 2,142 | 6,530 | 1,031 | 2,067 | 833 | 977 | 284 | 1,814 | 192 | 942 | 0 |
+
+本机以部署账号执行 `bash /mnt/d/polymarket861/.local-deploy/football11/history/rerun.sh` 可复跑。原次回测 JSON 的 SHA-256 为 `1f3c5f90dd4f71745f6c670e5431e1b2cc799580c81707285909c7ca4c0e6a75`。结果用于比较历史比分预测。核算模拟收益还需要对应的赛前封存、报价、费用和可成交深度。
+
+专用发行包切换后，用生效的 `current/bin/pm861` 复跑丹超和韩国 K1，对照全量回放的相应部分。丹超的 192 场配对、2 次回退及各项误差，K1 的缺数标记，连同三个固定提交和所有逐季字段，完全一致。
+
+十一联赛使用 `research_only`。完整官方阶段赛历和逐队来源许可的本机登记数在此次验收时均为 0。正式预测、推荐和资金分配按先导协议另行审核，须持续收满相应轮次的真实首发和可核验报价。[四轮先导要求](PILOT.md)
+
+独立停用十一联赛时，以 `sudo systemctl disable --now pm861-football11-{collect,lineups,scan}.timer` 停止触发，以 `sudo systemctl stop pm861-football11@{collect,lineups,scan}.service` 等待正在执行的实例停止。保留数据盘原件。程序回退可将 `current` 原子指回已验收且与现有数据库兼容的版本，再启用同组定时器。综合扫描器默认读取已发布的摘要，判断新鲜度请使用各来源记录的时间。

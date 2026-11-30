@@ -1,0 +1,22 @@
+[Unit]
+Description=Review the Premier League research queue with two local Codex workers
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/mnt/d/polymarket861
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/mnt/d/polymarket861
+Environment=PM861_DATA_DIR=/mnt/d/polymarket861/.pm861
+Environment=PM861_RESEARCH_PROJECT=/mnt/d/polymarket861/.local-deploy/epl-research/reference
+Environment=PM861_RESEARCH_HISTORY=/mnt/d/polymarket861/.local-deploy/five-automation/openfootball
+Environment=PATH=/usr/local/lib/pm861-codex/0.172.0/bin:/usr/local/bin:/usr/bin:/bin
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ExecStart=/mnt/d/polymarket861/.local-deploy/epl-research/runtime/bin/pm861 maintenance tick
+ExecStart=/mnt/d/polymarket861/.local-deploy/epl-research/runtime/bin/python -I /usr/local/lib/polymarket861/epl_research_preflight.py
+ExecStart=/mnt/d/polymarket861/.local-deploy/epl-research/runtime/bin/pm861 jobs run --workers 2 --lease-seconds 300 --allow-codex --use-codex-config --project ${PM861_RESEARCH_PROJECT} --history ${PM861_RESEARCH_HISTORY} --sample-season 2025-26 --sample-round 1
+TimeoutStartSec=infinity
+UMask=0077
+NoNewPrivileges=yes

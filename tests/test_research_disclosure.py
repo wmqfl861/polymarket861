@@ -178,6 +178,10 @@ class ResearchDisclosureTests(unittest.TestCase):
                 "scored",
                 "expected",
                 "mean_score",
+                "missing_forecast",
+                "per_item",
+                "mean_brier",
+                "mean_log_loss",
                 "source_ref",
             },
         )
@@ -197,6 +201,52 @@ class ResearchDisclosureTests(unittest.TestCase):
                 self.assertEqual(masked["released_samples"], {})
                 self.assertEqual(list(masked["manifest"]["sample_refs"]), ["input"])
                 self.assertNotIn("mean_score", json.dumps(masked["task"]))
+                self.assertEqual(masked["task"]["instruction"], maintenance._TASKS[topic])
+
+    def test_round_job_projects_only_its_trigger_and_valid_published_metrics(self):
+        body = self.close_report(2)
+        body["per_item"] = {"result": 55.0, "total": 25.25, "home": 80.1234567, "away": True, CANARY: 99}
+        body["mean_brier"] = {"result": .45, "total": .7475, "home": 4}
+        body["mean_log_loss"] = {"result": .9, "total": -1, "home": False, "away": CANARY}
+        self.edition(body)
+        key = "2025-26/2/T-60m/formal/B1"
+        info = maintenance._submit(self.state, "round", key, maintenance._signal("round", body))
+        with closing(jobs._open(self.state)) as db:
+            job = jobs._read_job(db, info["key"])
+        self.edition(dict(body, score=61))
+        for rnd in range(3, 14):
+            self.edition(self.close_report(rnd))
+        visible, work = self.prepare("round", job["inputs"])
+        samples = visible["released_samples"]
+        self.assertEqual(len(samples), 1)
+        sample = next(iter(samples.values()))
+        self.assertEqual((sample["round"], sample["mean_score"], sample["missing_forecast"]), (2, 83.123, 0))
+        self.assertEqual(sample["per_item"], {"result": 55.0, "total": 25.25, "home": 80.123457, "away": None})
+        self.assertEqual(sample["mean_brier"], {"result": .45, "total": .7475, "home": None, "away": None})
+        self.assertEqual(sample["mean_log_loss"], {"result": .9, "total": None, "home": None, "away": None})
+        self.assertEqual(visible["task"]["instruction"], maintenance._TASKS["round"])
+        origins = rw._verify_round_origins(self.state, work, visible["manifest"], job=job)
+        self.assertEqual(next(iter(origins.values())), {"round_key": key, "edition": 1, "sha256": store.digest(body)})
+        invalid, _ = self.prepare("round", {"source_ref": "unbound"})
+        self.assertEqual(invalid["released_samples"], {})
+        self.start_blind()
+        blind, _ = self.prepare("round", job["inputs"])
+        self.assertEqual(blind["released_samples"], {})
+
+    def test_unchanged_v1_sample_verifies_against_its_v1_projection(self):
+        body = self.close_report(2)
+        self.edition(body)
+        visible, work = self.prepare("round")
+        name, sample = next(iter(visible["released_samples"].items()))
+        legacy = rw._safe_round(body, rw._POLICY_V1) | {"source_ref": sample["source_ref"]}
+        path = work / "samples" / name
+        digest = rw._write_file(path, store.canonical(legacy).encode())
+        manifest = {**visible["manifest"], "disclosure_policy": rw._POLICY_V1}
+        manifest["sample_refs"] = {**manifest["sample_refs"], name: digest}
+        origins = rw._verify_round_origins(self.state, work, manifest)
+        self.assertEqual(origins[name]["sha256"], store.digest(body))
+        with self.assertRaisesRegex(ValueError, "origin changed"):
+            rw._verify_round_origins(self.state, work, {**manifest, "disclosure_policy": rw._POLICY})
 
     def test_queue_laundering_and_generic_alias_share_the_same_profile(self):
         self.start_blind()

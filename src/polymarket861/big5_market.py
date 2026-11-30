@@ -259,6 +259,9 @@ def _catalog_one(root, league, start, end, pages, page_size, offset, sports):
     }
     domestic, rejected, seen = defaultdict(set), Counter(), set()
     first_stale_offset = None
+    # Gamma's CDN may replay a page for minutes despite Cache-Control: no-cache.
+    # Share a key for the walk and its retries. Date and Age still grade every page.
+    cache_window = int(provider.moment(now_utc()).timestamp()) // 30
     for _ in range(pages):
         params = {
             "tag_id": identity["tag"],
@@ -268,6 +271,7 @@ def _catalog_one(root, league, start, end, pages, page_size, offset, sports):
             "ascending": "true",
             "end_date_min": start,
             "end_date_max": end,
+            "_pm861_asof": cache_window,
         }
         try:
             events, reply, sha = archive.research_fetch(
