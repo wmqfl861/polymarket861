@@ -173,3 +173,9 @@ report_sha=f97c6ec0ca7f10b1aa2e5d6ef89c93bb0e7ed58af68077346820e299c78f0f06
 采集器每 80 秒为当前正在处理的新闻事件续租，数据库短暂锁定时一秒后重试。只有仍持有该场次有效租约的进程可以延长租期。发布时再次核对归属、开球、新闻及赛程原件的有效期。进程退出后，其他工作进程可在最后一次续租到期后接手。专项回归覆盖跨越初始租期的事件发布、租约过期、其他进程接手和并发发布。[实现](../src/polymarket861/news_events.py) · [测试](../tests/test_news_events.py)
 
 本机从已签核的赛程 wheel 制作采集器安装，122 个包文件中仅 `news_events.py` 有变更。CPython 3.12.3 逐项核验 B0 至 B3 的主配方、配对、新闻概率及冻结输入指纹。生产库报告正式 B1 为 `ready`。构建与验证记录位于 `.local-deploy/epl-research/build-epl-news-lease-20261130/` 的 `identity.json`、`installed-recipes.json` 和 `release-readiness.json`。研究服务经 `runtime` 继续执行已领取的任务。本机回退采集器时移出 `98-epl-news-event-lease.conf`、执行 `sudo systemctl daemon-reload`，确认 `systemctl show -p ExecStart polymarket861-season.service` 指向已签署的赛程安装，再重启这一项服务。[采集器配置](../deploy/paper-automation/systemd/system/polymarket861-season.service.d/98-epl-news-event-lease.conf)
+
+12:54:19，原有采集服务开始运行续租版本。12:54:54 的正常预测回执和 12:54:59 的心跳均来自新进程。22 项新闻事件与球员权重测试通过，Python 3.11、3.12 和 3.13 的全套回归及部署和配方检查通过。[GitHub 验证](https://github.com/wmqfl861/polymarket861/actions/runs/46355988172)
+
+13:11:03 至 13:11:16，新进程完成四个订阅的实际轮询。对北京时间 12 月 3 日 04:15 开球的纽卡斯尔联对曼联，采集器于 13:17:32 领取更新，同一个工作进程连续续租三次。首版新闻预测于 13:21:51 发布，耗时 4 分 18 秒，越过原租期 18 秒。生产库中的发布序号为 29，摘要为 `43238b7c2a52a876ee9bc956d23cd45862787ed784223b88aaac82467827c4fa`，任务行随后释放。现场回执位于构建目录的 `first-completed-long-news-event.json`。
+
+本批 Codex 的 551 项任务全部完成。12:57:01 的工作进程回报 `remaining=0`。547 份提议为研究记录，两份需要补充来源原件，另两份与现役模型配方相同。最近的真实 Codex 任务于 12:52:55 完成，指出第 10 轮有 10 场缺少 T−60 赛前预测，并要求对照 GDELT 的原始响应、请求时间及首次收件时间核查字段。13:00 的原定时器随后再次调度，`maintenance tick` 返回空的新任务清单。
