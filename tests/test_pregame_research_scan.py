@@ -128,12 +128,31 @@ class Football11Observations(unittest.TestCase):
         self.shared = self.root / "observations.json"
         self.study = self.root / "study"
         self.enterContext(patch.object(scan, "FOOTBALL11_SUMMARY", self.shared))
+        self.enterContext(patch.object(scan, "SPORTS_ODDS", self.root / "odds.json"))
 
     def run_scan(self, *args):
         stdout = StringIO()
         with patch.object(sys, "argv", ["scan.py", *map(str, args)]), redirect_stdout(stdout):
             scan.main()
         return json.loads(stdout.getvalue())
+
+    def test_stored_odds_expire_independently_of_research_picks(self):
+        now = datetime.now(UTC)
+        old = (now - timedelta(seconds=30)).isoformat()
+        future = (now + timedelta(hours=1)).isoformat()
+        rows = [{"kickoff": future, "outcomes": [
+            {"side": side, "quote": {"state": "ok", "decimal_odds": "2.00", "valid_until": until}}
+            for side, until in (("yes", future), ("no", old))]}]
+        snapshot = {"schema": "polymarket-sports-odds-v1", "mode": "observed_odds", "checked_at": old,
+                    "state": "ok", "markets": rows, "leagues": {"lal": {"state": "ok", "listed_families": {"btts": 1}}},
+                    "quotes": {"states": {"ok": 2}, "outcomes": 2}}
+        scan.SPORTS_ODDS.write_text(json.dumps(snapshot))
+        summary = self.run_scan()
+        self.assertEqual(summary["research_picks"], [])
+        self.assertEqual(summary["sports_odds"]["currently_valid_outcomes"], 1)
+        self.assertNotIn("markets", summary["sports_odds"])
+        detail = self.run_scan("--sports-odds", scan.SPORTS_ODDS, "--odds-detail")["sports_odds"]
+        self.assertEqual([o["quote"]["decimal_odds"] for o in detail["markets"][0]["outcomes"]], ["2.00", None])
 
     def test_default_summary_is_separate_from_ranked_sources(self):
         summary = status(self.study)

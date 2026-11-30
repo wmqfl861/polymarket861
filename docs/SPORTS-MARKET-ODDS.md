@@ -16,3 +16,50 @@
 3. 用每个方向的真实 token 批量取 CLOB 订单簿。展示买一、卖一、数量、报价时间和按卖一换算的税费前十进制赔率。数据缺失、盘口过期、已开赛、请求失败及未挂牌分别报告。保留原生标识和回执依据，便于复查。
 4. 接入现有本机定时流程和综合扫描，提供可单独运行的命令与行情快照。针对新增市场先收集实际挂牌报价。已有模型、准入与账户继续决定哪些方向可生成推荐或模拟仓位。
 5. 运行解析和报价回归、部署检查及实际公开接口扫描。交接记录列出实收范围、缺盘或缺价情况、命令和定时状态。
+
+## 使用与报价口径
+
+部署机每五分钟由 `pm861-sports-odds.timer` 触发同名 service，扫描之后 24 小时开赛的比赛。查询读取上次快照，手动刷新走同一个 service。系统账号、数据盘路径、安装与回退命令见[部署操作说明](../deploy/examples/sports-odds/README.md)。
+
+```bash
+pm861-sports-odds status
+pm861-sports-odds status --league nba --family spread --detail
+pm861-sports-odds status --league sea --family btts --detail
+pm861-sports-odds scan
+pm861-research-scan --odds-detail
+```
+
+已安装新版 `pm861` 的环境也可单独采集 1 至 168 小时。以下示例使用独立数据目录，便于保留生产 24 小时快照。联赛代码见 `sports-odds scan --help`。查询单场时用主赛事 slug，队伍全名、主客与开球时间均在结果中。
+
+```bash
+pm861 --data-dir ./odds-study sports-odds scan --league epl nba --hours 48
+pm861 --data-dir ./odds-study sports-odds status --fixture epl-cov-ips-2026-12-01 --detail
+```
+
+| 字段或状态 | 怎样读取 |
+| --- | --- |
+| `spread`、`home_total`、`away_total`、`btts` | 分别为让球／让分、主队进球或得分大小、客队进球或得分大小、足球双方均进球。让分线以主队为准。例如客队让 3.5 分时主队 `handicap=3.5`、客队 `handicap=-3.5`。 |
+| `period`、`ot_basis` | 足球全场指 90 分钟及补时。NBA 单队大小的原文明确含全部加时，`ot_basis=explicit`。NBA 让分原文按整场胜分差结算，未单列加时的合约标记 `full_game_inferred`。取经原文核实的半球／半分线及其替代线，整数和四分之一线待取得对应结算规则后接入。 |
+| `best_bid`、`best_ask`、`decimal_odds` | 每个方向单独保存买一、卖一（美元／份）及对应挂单量（份）。有效时，十进制赔率按 `1 / best_ask.price` 计算，保留六位小数，未扣交易费。 |
+| `valid_until`、`quotes_at_collection`、`quotes` | HTTP 回执要求 30 秒内可核验，订单簿时间最长 60 秒，价差最多 0.04 美元且买一低于卖一。到达有效期或开赛即停用当前赔率。查询同时返回采集时和读取时的计数。保留的历史卖一换算值在 `observed_decimal_odds`。 |
+| `leagues`、`listed_families`、`order_books_at_collection` | 各联赛分别给出目录状态、赛程及每类已核实挂牌数，再报告订单簿回执状态。成功目录里无赛程或没有该类挂牌会显示零。请求失败、返回缺失或身份不符会报告 `partial` 或 `unavailable` 及原因，盘口过期、价差过大和挂单缺侧有独立计数。 |
+| `event_id`、`market_id`、`condition_id`、`token_id` 及 SHA-256 | 可按盘口和方向追溯比赛、原生合约、结算条款、Gamma 目录页和 CLOB 批量订单簿的原件。相互矛盾的合约或赛程在 `issues` 下记录。 |
+
+综合扫描把观察结果写在 `sports_odds`。进入 `research_picks` 需要预测模型、费用和执行深度核验，模拟入账由现有账本准入决定。赛前研究和模拟交易分析可用逐时归档对齐当时可见的报价。[综合扫描](../deploy/paper-automation/research/README.md)
+
+## 现场验收与真实合约回放
+
+2026 年 11 月 30 日北京时间 17:25:32，生产定时服务完成 17 个目录的首轮采集。未来 24 小时有 7 场足球，覆盖西甲 1 场、意甲 2 场、葡超 2 场、挪超 1 场和丹超 1 场，另有 7 场 NBA。共识别 395 份合约、790 个方向，其中 308 个在采集时符合报价条件，400 个订单簿时间已过期、46 个价差过大、36 个缺一侧挂单。
+
+| 项目 | 盘口 | 挂牌合约 | 采集时有有效赔率的方向 |
+| --- | --- | ---: | ---: |
+| 足球 | 全场让球 | 70 | 58 |
+| 足球 | 主队进球大小 | 42 | 34 |
+| 足球 | 客队进球大小 | 42 | 32 |
+| 足球 | 双方均进球 | 7 | 14 |
+| NBA | 全场让分 | 234 | 170 |
+| NBA | 主队／客队得分大小 | 各 0 | 各 0 |
+
+同日北京时间 17:19:41 的英超 48 小时专项扫描取得考文垂对伊普斯维奇的 23 份合约。双进“是”的卖一为 0.61，有 1,555 份，十进制赔率 1.639344。“否”的卖一为 0.40，有 1,577.13 份，赔率 2.500000。这些数值对应这次采集的时间点。
+
+历史样本覆盖 12 个足球联赛的 1,104 份合约。NBA 另用 11 场公开目录及原始订单簿回放，全场让分 335 份、主客单队大小各 85 份，1,010 个方向均匹配到各自的订单簿。回归覆盖主客方向、加时、延期、附属页与分页冲突、部分失败、报价过期，以及旧任务较晚完成时的快照发布顺序。[足球解析测试](../tests/test_odds_football.py) · [NBA 回放](../tests/test_odds_nba.py) · [订单簿测试](../tests/test_sports_odds_quotes.py) · [集成测试](../tests/test_sports_odds_integration.py)

@@ -35,6 +35,7 @@ def main(argv=None):
         season,
         settlement,
         shadow,
+        sports_odds,
         strategy,
     )
 
@@ -68,6 +69,7 @@ def main(argv=None):
         season,
         settlement,
         shadow,
+        sports_odds,
         strategy,
         result_feed,
         dashboard,

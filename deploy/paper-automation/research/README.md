@@ -8,6 +8,8 @@
 pm861-research-scan
 ```
 
+本机还会读取 `/var/lib/polymarket861-research/sports-odds/latest.json`，在 `sports_odds` 展示各联赛挂牌数及读取时仍有效的方向数。`pm861-research-scan --odds-detail` 在同一份综合结果里列出逐线、逐方向的盘口明细。盘口的卖一可换算税费前十进制赔率，`research_picks` 使用上文的模型、费用和样本条件。[查询、数据字段与有效期](../../../docs/SPORTS-MARKET-ODDS.md)
+
 如果需要重建缺失的链接，在仓库根目录运行 `ln -s -- "$PWD/deploy/paper-automation/research/pm861-research-scan" "$HOME/.local/bin/pm861-research-scan"`。
 
 无参数时，启动器读取 `/mnt/d/polymarket861/.local-deploy/five-automation/recommendation-feed/feed.json`、`/mnt/d/polymarket861/.local-deploy/paper-10000/account-status.json`、`/var/lib/polymarket861-research/nba/feed.json`，并自动附上已发布的 `/var/lib/polymarket861-research/football11/observations.json`。NBA 和十一联赛各自的服务账号负责发布共享 JSON，运行扫描的账号只需有读权限。五大候选、账本和 NBA 导出的时效分别为 15、35 和 5 分钟。这三个必需输入中任一缺失、损坏或超过相应时效，命令会报错退出。可在发布文件更新后重跑。

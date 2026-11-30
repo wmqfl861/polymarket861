@@ -1,0 +1,21 @@
+[Unit]
+Description=Collect public pregame football and NBA market odds for the next 24 hours
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/mnt/d/polymarket861-sports-odds
+
+[Service]
+Type=oneshot
+User=pm861-sports-odds
+Group=pm861-sports-odds
+WorkingDirectory=/mnt/d/polymarket861-sports-odds
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/mnt/d/polymarket861-sports-odds/state /var/lib/polymarket861-research/sports-odds
+BindReadOnlyPaths=/etc/polymarket861/epl-resolver:/run/systemd/resolve
+ExecStart=/mnt/d/polymarket861-sports-odds/current/bin/python -I -B -m polymarket861 --data-dir /mnt/d/polymarket861-sports-odds/state sports-odds scan --hours 24 --publish /var/lib/polymarket861-research/sports-odds/latest.json
+TimeoutStartSec=8min
