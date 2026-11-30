@@ -210,11 +210,12 @@ def cost_20(market, data, asks, at, mid):
             if price % tick or not 0 < price < 1 or qty <= 0:
                 raise ValueError("invalid_ladder")
             depth.append((price, qty, price, price))
-        filled = ledger_rules.price_fill(depth, Decimal(20), fee)
-        if filled["gross"] != 20 or filled["net"] <= 0:
+        gross_target = Decimal(20)
+        filled = ledger_rules.price_fill(depth, gross_target, fee)
+        if filled["gross"] != gross_target or filled["net"] <= 0:
             raise ValueError("insufficient_20_share_depth")
         return {"cost_state": "ok", "cost_per_net_share": str(filled["cost"]),
-                "cost_minus_mid": str(filled["cost"] - Decimal(mid)), "gross_shares": "20",
+                "cost_minus_mid": str(filled["cost"] - Decimal(mid)), "gross_shares": str(filled["gross"]),
                 "net_shares": str(filled["net"]), "fee_policy": fee["version"],
                 "fees_paid": str(filled["fees"]), "research_fee_assumption": bool(fee.get("research_assumption"))}
     except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
