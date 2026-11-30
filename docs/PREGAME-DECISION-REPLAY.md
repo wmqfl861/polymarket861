@@ -25,6 +25,8 @@ journalctl -u pm861-decision-review.service -n 20
 python scripts/replay_pregame_decisions.py \
   --scan-dir /mnt/d/polymarket861/.local-deploy/decision-evidence/history --days 30 \
   --football-archive /mnt/d/polymarket861/.local-deploy/five-league-state/five-league-market \
+  --football-archive /mnt/d/polymarket861/.local-deploy/paper-10000/five-league-market \
+  --football-archive /mnt/d/polymarket861/.local-deploy/paper-10000/five-league-market \
   --nba-db /mnt/d/polymarket861-nba/.local/share/polymarket861-nba/state/nba.sqlite3 \
   --summary-only --output /var/lib/polymarket861-research/decision-review/summary.json
 ```

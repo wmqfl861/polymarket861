@@ -219,14 +219,16 @@ def football_terminal(db, root, row, at, cutoff):
             "observed_at": max(store.iso(v["resolved_at"]) for v in observed.values())}
 
 
-def native_outcomes(records, sport, database, cutoff):
+def native_outcomes(records, sport, database, cutoff, *, skip=()):
     results, verified = {}, {}
     cutoff = store.iso(cutoff)
     groups = {}
     for rec in records:
         row = rec["row"]
-        if row["sport"] == sport and rec["stage"] == "research" and store.instant(row["kickoff"]) <= store.instant(cutoff):
-            groups.setdefault((row["condition"], row["token"]), []).append(rec)
+        key = row["condition"], row["token"]
+        if (row["sport"] == sport and rec["stage"] == "research" and key not in skip
+                and store.instant(row["kickoff"]) <= store.instant(cutoff)):
+            groups.setdefault(key, []).append(rec)
     if not groups:
         return results, verified
     with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)) as db:
@@ -266,9 +268,14 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
                                                 "market_slug", "rule", "league", "family", "price")}
         records.append(rec)
     outcomes, unavailable = {}, {}
-    for sport, database in (("nba", nba_db), ("football", football_archive / "runtime.sqlite3" if football_archive else None)):
+    roots = [football_archive] if isinstance(football_archive, Path) else football_archive or []
+    sources = [("nba", nba_db), *(("football", root / "runtime.sqlite3") for root in roots)]
+    for sport, database in sources:
         if database:
-            resolved, gaps = native_outcomes(records, sport, database, cutoff)
+            # A second local collector can have the terminal pair missing from the first.
+            # A verified conflict in either examined archive is never cured by an alternate one.
+            rejected = {key for key, reason in unavailable.items() if reason != "awaiting_verified_terminal_pair"}
+            resolved, gaps = native_outcomes(records, sport, database, cutoff, skip=outcomes.keys() | rejected)
             outcomes.update(resolved)
             unavailable.update(gaps)
     observations = {}
@@ -421,7 +428,8 @@ def main():
     parser.add_argument("--slate", type=Path, help="football slate.json used for exact pregame identifiers")
     parser.add_argument("--account-input", type=Path, help="original account-input.json bound by account-status SHA-256")
     parser.add_argument("--nba-db", type=Path, help="NBA SQLite archive to verify later Gamma and two terminal token receipts")
-    parser.add_argument("--football-archive", type=Path, help="five-league-market directory with runtime.sqlite3 and archive/")
+    parser.add_argument("--football-archive", action="append", type=Path,
+                        help="football market archive with runtime.sqlite3 and archive/, repeat for native receipt sources")
     parser.add_argument("--scan-dir", type=Path, help="private directory written by the composite scanner")
     parser.add_argument("--days", type=int, default=30, help="rolling UTC archive days, default 30")
     parser.add_argument("--summary-only", action="store_true", help="omit individual observations")
