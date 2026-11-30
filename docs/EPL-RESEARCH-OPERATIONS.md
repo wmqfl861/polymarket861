@@ -1,6 +1,6 @@
 # 启动项目与英超 Codex 研究队列
 
-本机把“启动项目”作为五大联赛、NBA 和英超研究队列的共同启动入口。足球服务由 `ubuntu` 运行，NBA 独立使用 `pm861-nba`。此次部署继续暂停新增联赛建模。
+本机把“启动项目”作为五大联赛、NBA、英超研究队列和十一联赛只读观察服务的共同检查入口。足球服务由 `ubuntu` 运行，NBA 独立使用 `pm861-nba`。十一联赛由 `pm861-football11` 独立采集，综合扫描在 `football11_observations` 下显示赛程、首发和盘口来源状态。[十一联赛采集与扫描交接](football-11-plan/OPERATIONS.md)
 
 ## 查在役服务并启动队列
 
@@ -11,11 +11,25 @@ systemctl show -p Id -p User -p ExecStart -p ActiveState \
   polymarket861-season.service polymarket861-five-forecast.service \
   polymarket861-five-watch.service polymarket861-nba-markets.service \
   pm861-epl-research.service
-systemctl list-timers --all 'polymarket861-*' 'pm861-epl-*' \
+systemctl list-timers --all 'polymarket861-*' 'pm861-epl-*' 'pm861-football11-*' \
   pm861-recommendation-feed.timer pm861-paper-10000.timer
 nba_runtime=$(loginctl show-user pm861-nba -p RuntimePath --value)
 sudo -Hu pm861-nba env XDG_RUNTIME_DIR="$nba_runtime" \
   systemctl --user list-timers --all 'polymarket861-nba-*'
+```
+
+查看十一联赛定时器后，以 `ubuntu` 读取最新摘要。核对每行的 `schedule.state`、`market_scan.state` 及其时间，并查看 `lineups.observations`。整点采集赛程及赛果，每分钟检查首发，盘口在每小时第 7、37 分钟扫描。具体恢复命令和数据目录见[十一联赛本机交接](football-11-plan/OPERATIONS.md#本机集成交接)。
+
+```bash
+python3 - <<'STATUS'
+import json
+from pathlib import Path
+
+summary = json.loads(Path("/var/lib/polymarket861-research/football11/observations.json").read_bytes())
+for row in summary["leagues"]:
+    print(row["name"], row["schedule"], row["market_scan"].get("checked_at"),
+          row["market_scan"]["state"], row["lineups"]["observations"])
+STATUS
 ```
 
 常驻的英超、四国预测和盘口服务可用同名 `systemctl start` 恢复。对由定时器驱动的组件，恢复其已有单元，再看最近一次退出结果。NBA 的赛前伤停采集按各源窗口调度，检查状态时直接读取其本地回执。[足球常规采集与评分](five-leagues-0.5/LIVE-AUTOMATION.md) · [NBA 部署与评分](nba-plan/OPERATIONS-0.6.0a2.md)
@@ -86,7 +100,7 @@ if done:
 | 西甲、德甲、意甲、法甲 | 现有四国调度器负责赛前预览、T−24 与 T−60 封存、新闻和名单更新及可信比分到达后的评分。预测库为 `.local-deploy/five-automation/state`，盘口库为 `.local-deploy/five-league-state`。用 `big5-scheduler status` 按联赛查窗口、收件和比分版本。 |
 | NBA | 独立程序位于 `/mnt/d/polymarket861-nba/.local/share/polymarket861-nba/venv/bin/pm861`，对应 `state` 在同一 `polymarket861-nba` 目录下。赛程、盘口、伤停窗口、赛前封存和赛后评分沿用 NBA 定时器。以 NBA 账号在该库执行 `nba report --date YYYY-MM-DD` 查看美东比赛日的实收、评分和修订。 |
 
-本机 Codex 队列只消费英超生产库。四国和 NBA 的来源更新、预测与评分进度分别由各自的调度器和报告记录。
+本机 Codex 队列只消费英超生产库。四国和 NBA 的来源更新、预测与评分进度分别由各自的调度器和报告记录。十一联赛由独立的采集、首发观察和盘口扫描定时器维护，综合研究筛选器只读取它发布的状态摘要，十一联赛尚未达到正式模型或推荐的验收条件。
 
 ## 2026-11-30 英超首个真实任务
 
