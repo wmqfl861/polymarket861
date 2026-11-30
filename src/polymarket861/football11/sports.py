@@ -26,17 +26,19 @@ _SCORE_WITNESSES = {
         (2, 2),
         "https://www.mlssoccer.com/news/fc-dallas-down-portland-timbers-in-pks-to-complete-round-one-sweep",
         "b28b1d2f3be674221de44006db27245285d04b313a7516fc85fe44e474ea4453",
+        "2026-11-30T12:58:25.000000Z",
     ),
     (18, 257477, 162, 292, 283, "2022-11-05T20:00:00.000000Z", (3, 3), (3, 0)): (
         (2, 2),
         (3, 3),
         "https://www.mlssoccer.com/news/hollywood-ending-lafc-win-legendary-mls-cup-2022-over-philadelphia-union",
         "28c41135f6e6c4deb8b941372e9059cc4ba0df4626b3bfe4301a3779b5d436b7",
+        "2026-11-30T13:03:42.000000Z",
     ),
 }
 
 
-def fixture(row, league):
+def fixture(row, league, *, as_of=None):
     if not isinstance(row, dict) or row.get("league_id") != league.bsd:
         raise ValueError("foreign or missing fixture league")
     keys = ("id", "season_id", "home_team_id", "away_team_id")
@@ -75,15 +77,15 @@ def fixture(row, league):
             tuple(penalty_score or ()),
         )
         witness = _SCORE_WITNESSES.get(key) if et is None else None
-        if witness:
-            reg, full, url, sha = witness
+        if witness and (as_of is None or instant(witness[-1]) <= instant(as_of)):
+            reg, full, url, sha, received = witness
             status90 = (
                 "independently_corrected"
                 if list(reg) != regulation
                 else "independently_agreed"
             )
             regulation, total = list(reg), list(full)
-            proof = {"url": url, "sha256": sha}
+            proof = {"url": url, "sha256": sha, "known_at": received}
         elif (
             et is not None
             and extra is None
@@ -146,7 +148,7 @@ def schedule(reader, league, now, end):
         with reader.db:
             for raw in page["results"]:
                 try:
-                    item = fixture(raw, league)
+                    item = fixture(raw, league, as_of=sample.at)
                 except (KeyError, ValueError, TypeError):
                     rejects += 1
                     continue

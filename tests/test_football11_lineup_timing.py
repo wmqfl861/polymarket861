@@ -281,6 +281,11 @@ class FootballElevenTiming(unittest.TestCase):
                 extra_time_score=None,
                 penalty_shootout={"home": pk[0], "away": pk[1]},
             )
+            before_verification = sports.fixture(
+                raw, self.league, as_of="2026-11-30T11:00:00Z"
+            )
+            self.assertIsNone(before_verification["score90_verified"])
+            self.assertEqual(before_verification["score90_candidate"], [g, g])
             x = sports.fixture(raw, self.league)
             self.assertEqual(
                 (x["score90_candidate"], x["score90_state"], x["final_no_shootout"]),

@@ -32,8 +32,8 @@ def _originals(db, receipt, code):
     return items
 
 
-def _version(old, originals, code):
-    fresh = sports.fixture(originals[old["event"]], registry.LEAGUES[code])
+def _version(old, originals, code, at=None):
+    fresh = sports.fixture(originals[old["event"]], registry.LEAGUES[code], as_of=at)
     if any(
         fresh[k] != old[k]
         for k in ("event", "league", "season_id", "home_id", "away_id", "kickoff")
@@ -55,15 +55,16 @@ def current_fixtures(db, code, at=None):
     cache = {}
     for row in rows:
         old = json.loads(row["data"])
-        if (
-            old.get("status") == "finished"
-            and old.get("score_semantics") != "bsd-regulation-v2"
+        if old.get("status") == "finished" and (
+            old.get("score_semantics") != "bsd-regulation-v2"
+            or old.get("extra_time") is not None
+            or old.get("shootout") is not None
         ):
             try:
                 rid = row["receipt"]
                 if rid not in cache:
                     cache[rid] = _originals(db, rid, code)
-                old = _version(old, cache[rid], code)
+                old = _version(old, cache[rid], code, at)
             except (KeyError, TypeError, ValueError, zlib.error):
                 old.update(
                     score90_candidate=None,

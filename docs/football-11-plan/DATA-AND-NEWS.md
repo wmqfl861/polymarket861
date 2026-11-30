@@ -72,6 +72,6 @@ BSD 文档将 `home_score/away_score` 定义为常规时间，`extra_time_score`
 | 比赛 | BSD 原件 | 官方核对与解释 |
 | --- | --- | --- |
 | 2026 年 MLS 波特兰对达拉斯，654261 | 签收于 11 月 30 日 06:43 UTC，`ead1526de88f…`，比分 2–2，空加时，点球 3–5 | 联盟明确记载常规时间 2–2、直接点球 3–5。首次衍生候选为空，本版按该场身份和原始分段值恢复常规比分。[MLS 赛报](https://www.mlssoccer.com/news/fc-dallas-down-portland-timbers-in-pks-to-complete-round-one-sweep) |
-| 2022 年 MLS 决赛洛杉矶 FC 对费城联合，257477 | 历史查询 `f35f2191c538…`，比分 3–3，空加时，点球 3–0 | 联盟逐球赛报确认 90 分钟 2–2，两队于第 124、128 分钟各进一球。登记同一场和同一来源数据组合时返回 90 分钟 2–2、含加时 3–3，并记录官方原件摘要。此场的空加时字段无法证明直接点球。[MLS 赛报](https://www.mlssoccer.com/news/hollywood-ending-lafc-win-legendary-mls-cup-2022-over-philadelphia-union) |
+| 2022 年 MLS 决赛洛杉矶 FC 对费城联合，257477 | 历史查询 `f35f2191c538…`，比分 3–3，空加时，点球 3–0 | 联盟逐球赛报确认 90 分钟 2–2，两队于第 124、128 分钟各进一球。登记同一场和同一来源数据组合时返回 90 分钟 2–2、含加时 3–3，并记录官方原件摘要及本机核对时间。此场的空加时字段无法证明直接点球。[MLS 赛报](https://www.mlssoccer.com/news/hollywood-ending-lafc-win-legendary-mls-cup-2022-over-philadelphia-union) |
 
-`pm861 --data-dir /mnt/d/polymarket861-football11/state football11 score-audit` 按每一笔原始赛程响应重新核实 SHA-256、赛事身份、赛程版本和比分语义，输出受影响事件、原件、旧值、新值及独立见证。可通过 `--league mls` 缩小范围。历史收件、先前衍生记录、冻结预测及已打分报告保留原版本；新的数据导出或重算可以引用该审计和 `bsd-regulation-v2`。
+`pm861 --data-dir /mnt/d/polymarket861-football11/state football11 score-audit` 按每一笔原始赛程响应重新核实 SHA-256、赛事身份、赛程版本和比分语义，输出受影响事件、原件、旧值、新值及独立见证。可通过 `--league mls` 缩小范围。按时间回放时，官方原件的本机核对时间必须早于查询截点，才可获得独立核实值。历史收件、先前衍生记录、冻结预测及已打分报告保留原版本。新的数据导出或重算可以引用该审计和 `bsd-regulation-v2`。
