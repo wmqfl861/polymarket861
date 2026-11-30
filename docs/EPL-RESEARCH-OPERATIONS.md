@@ -40,7 +40,7 @@ journalctl -u pm861-epl-research.service -n 25 --no-pager
 
 | 输入 | 本机取值 |
 | --- | --- |
-| 英超程序 | `/mnt/d/polymarket861/.local-deploy/epl-research/build-epl-schedule-20261130/venv/bin/pm861`。采集器和研究服务使用同一安装。英超基线为 `83259fe`，正式 B1 配方为 `2fbf9356…`。 |
+| 英超采集器 | `/mnt/d/polymarket861/.local-deploy/epl-research/build-epl-news-lease-20261130/venv/bin/pm861`。程序由 `polymarket861-season.service` 的 `98-epl-news-event-lease.conf` 指定。正式 B1 配方为 `2fbf9356…`。 |
 | 研究服务程序入口 | `/mnt/d/polymarket861/.local-deploy/epl-research/runtime/bin/pm861` |
 | 研究服务 Codex CLI | `/usr/local/lib/pm861-codex/0.172.0/bin/codex`，服务以 `ubuntu` 身份非交互运行 |
 | `--data-dir` | `/mnt/d/polymarket861/.pm861` |
@@ -159,3 +159,17 @@ report_sha=f97c6ec0ca7f10b1aa2e5d6ef89c93bb0e7ed58af68077346820e299c78f0f06
 切换前的业务回执中，11:43 的目录收到 21 场。比分轮询核对未来 20 场，赛季中 117 场有可用比分，3 场隔离、3 场逾期。11:44 新闻的 4 个订阅轮询成功，发布布伦特福德对阿森纳的一条更新，利物浦对桑德兰的更新因赛程证据变化暂缓。比分与新闻当次总状态均为 `degraded`，具体证据由原采集器保留。切换后的最新业务状态可按上面的只读命令逐项检查。
 
 并行排查另保留了一份调度实验，使目录、比分和新闻按到期先后依次核验历史档案。该方案连同两项回归存于独立补丁，供复现旧版本三个线程同时解析相同原件的争用。生产使用签核回放对应的原有并发调度。[调度实验和回归](../deploy/examples/epl-research-system/candidates/collector-schedule-dispatch.patch)
+
+## 切换后的生产验收
+
+2026-11-30 北京时间 12:11:27，新进程完成首轮比分同步。未来 20 场赛程全部核对，已登记的 380 场中有 117 场取得可用比分，本轮新增 0 场。三场隔离记录见上文第 4、11、12 轮的逐场说明。12:27:18，新进程完成首轮目录核验，共 21 场。预测服务读回的正式配方与签核一致，历史补档、结算和看门狗均已取得切换后的成功回执。
+
+12:27:59，生产研究队列的 551 项 Codex 任务中已有 476 项完成、73 项待处理、2 项运行中。切换时中断的两项均已重领并完成。12:27:30 完成的研究提议通过 `jobs verify` 登记为 `note`，要求对照三场隔离比赛的逐场原件与收件时间，再确定评分重算范围。此时已核验的 15 份提议包括 13 份研究记录及 2 份与现役模型相同的配方。生产机的 `build-epl-schedule-20261130/collector-state.json` 和 `live-queue.json` 提供更新的回执及检查时刻。
+
+12:37:23，新闻任务完成首轮汇总。四个订阅全部成功，新增两篇文章，从中提取两条记录。切尔西对水晶宫、赫尔城对诺丁汉森林的事件更新在核验原件期间超过四分钟的持有期限，发布端将两场均标为延后。排查时可将 `season_services.result` 中的来源轮询数与事件发布数分别核对，并在 `news_event_work` 查看具体场次的租约及重试记录。
+
+### 新闻事件在长时间核验中续租
+
+采集器每 80 秒为当前正在处理的新闻事件续租，数据库短暂锁定时一秒后重试。只有仍持有该场次有效租约的进程可以延长租期。发布时再次核对归属、开球、新闻及赛程原件的有效期。进程退出后，其他工作进程可在最后一次续租到期后接手。专项回归覆盖跨越初始租期的事件发布、租约过期、其他进程接手和并发发布。[实现](../src/polymarket861/news_events.py) · [测试](../tests/test_news_events.py)
+
+本机从已签核的赛程 wheel 制作采集器安装，122 个包文件中仅 `news_events.py` 有变更。CPython 3.12.3 逐项核验 B0 至 B3 的主配方、配对、新闻概率及冻结输入指纹。生产库报告正式 B1 为 `ready`。构建与验证记录位于 `.local-deploy/epl-research/build-epl-news-lease-20261130/` 的 `identity.json`、`installed-recipes.json` 和 `release-readiness.json`。研究服务经 `runtime` 继续执行已领取的任务。本机回退采集器时移出 `98-epl-news-event-lease.conf`、执行 `sudo systemctl daemon-reload`，确认 `systemctl show -p ExecStart polymarket861-season.service` 指向已签署的赛程安装，再重启这一项服务。[采集器配置](../deploy/paper-automation/systemd/system/polymarket861-season.service.d/98-epl-news-event-lease.conf)
