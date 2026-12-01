@@ -1,0 +1,28 @@
+[Unit]
+Description=Record five-league win calibration against locally sealed pregame forecasts
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+EnvironmentFile=/etc/pm861-football-win-shadow.conf
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ExecStart=/usr/bin/env $SHADOW_PYTHON -P -B -m polymarket861.football_win_shadow collect $SHADOW_STATE $EPL_DATABASE $DOMESTIC_ROOT $SHADOW_PROFILE --profile-sha256 $SHADOW_PROFILE_SHA256
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateNetwork=true
+PrivateTmp=true
+ReadWritePaths=/mnt/d/polymarket861/.local-deploy/win-calibration/state
+# A mode=ro SQLite connection to a live WAL may need to create its sidecars.
+ReadWritePaths=-/mnt/d/polymarket861/.pm861
+ReadOnlyPaths=-/mnt/d/polymarket861/.pm861/runtime.sqlite3
+ReadWritePaths=-/mnt/d/polymarket861/.local-deploy/five-automation/state/forecast-scheduler/lal
+ReadOnlyPaths=-/mnt/d/polymarket861/.local-deploy/five-automation/state/forecast-scheduler/lal/runtime.sqlite3
+ReadWritePaths=-/mnt/d/polymarket861/.local-deploy/five-automation/state/forecast-scheduler/bun
+ReadOnlyPaths=-/mnt/d/polymarket861/.local-deploy/five-automation/state/forecast-scheduler/bun/runtime.sqlite3
+ReadWritePaths=-/mnt/d/polymarket861/.local-deploy/five-automation/state/forecast-scheduler/sea
+ReadOnlyPaths=-/mnt/d/polymarket861/.local-deploy/five-automation/state/forecast-scheduler/sea/runtime.sqlite3
+ReadWritePaths=-/mnt/d/polymarket861/.local-deploy/five-automation/state/forecast-scheduler/fl1
+ReadOnlyPaths=-/mnt/d/polymarket861/.local-deploy/five-automation/state/forecast-scheduler/fl1/runtime.sqlite3

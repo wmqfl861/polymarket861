@@ -1,0 +1,15 @@
+{
+  "format": "football-win-shadow-2026-27-v1",
+  "study_sha256": "a02ab5ffc81076c02eac246a7f4e28c213ce5951df40a5031634fd0c1eeaa17b",
+  "paired_sha256": "3be0f00e0f413cf7f818ac9508ea298a95f867ab4fef491b638ffc7785558620",
+  "protocol_commit": "c99fc4621a12309eac3b792602805cde1a84049b",
+  "end_at": "2027-08-01T00:00:00.000000Z",
+  "profile": {
+    "season": "2026-27",
+    "freeze_at": "2026-08-01T00:00:00.000000Z",
+    "training_n": 2593,
+    "training_sha256": "68e1b434f739b8c21ccce67b257bc6e17487ef441badef2de8f00a0f6b48295e",
+    "latest_training_label": "2026-05-25T19:00:00.000000Z",
+    "slope": 1.1442964610239388
+  }
+}
