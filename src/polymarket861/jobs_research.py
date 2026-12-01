@@ -1425,7 +1425,7 @@ def register_cli(subparsers):
         )
 
     add.set_defaults(func=create, handler=create)
-    from . import football_candidates, model_study
+    from . import football_candidates, football_win_study, model_study
 
     study = actions.add_parser(
         "history-study",
@@ -1450,6 +1450,7 @@ def register_cli(subparsers):
     )
 
     football_candidates.register(actions)
+    football_win_study.register(actions)
     approve = actions.add_parser(
         "approve", help="recheck evidence and approve a recommended paper experiment"
     )
