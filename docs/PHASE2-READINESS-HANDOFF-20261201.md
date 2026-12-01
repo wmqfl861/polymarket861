@@ -103,3 +103,39 @@ NBA 两个业务日与伤停三天的截止口径不同。十一联赛分别按�
 审核指出，卖一价天然高于中价。即使伤停与模型表现毫无关系，直接将未计价伤停层的均值与零比较，也容易把交易价差归因给伤停。12 月 1 日 13:43 UTC 检查了现场已有的 158 份归档，56 份非空，均来自同一场 20:00 UTC 开球的英超比赛。8 个方向都在等待 T−60，合格收盘为 0 场、0 个方向。对截至 13:34:36 的最近一份原件用候选复盘入口核验，输出同样为 `awaiting_T60: 8`。现场读取在任何本场收盘结果出现前完成。[修订的对照、缺测与期末复算口径](PREGAME-DECISION-REPLAY.md#六周观察的读法) · [Claude 的三个模拟场景与验收线](https://github.com/wmqfl861/polymarket861/blob/c2a64a8/docs/polymarket861-full-audit-and-phase2-plan.md#u2-1-六周读法没有对照层)
 
 复盘在优势至少 3 个百分点的方向比较未计价伤停组和两队无伤停组，同时报告卖一、中价两个入场基准。输出包括两组均值之差、独立整场重抽样区间、另一侧资料缺失的伤停层和单队机制检查。所有按时选中的方向均保留预测时点。已过开球时刻的比赛另有收盘覆盖及缺测原因。常规日报为滚动 30 天，六周期末复算用固定截止时刻和完整 42 天。51 项本机回归通过，涵盖同场多方向、两组独立重抽、旧档缺时点、分母缺价格、跨日归档边界及旧入口。[复盘回归用例](../tests/test_football_observation_scoring.py)
+
+复算审核探针 11 时，三个场景各先通过完整归档回放。每个场景另用种子 1 到 300 生成 300 批、每批 400 场，将每批的原始方向输入本项目六周评分函数。三个场景均达到审核前设定的验收线。
+
+| 合成场景 | 继续拦截 | 研究放行 | 继续收样 | 继续拦截判读的验收线 |
+| --- | ---: | ---: | ---: | --- |
+| 模型在两组均无信息，伤停无关 | 8 | 7 | 285 | 至多 15 / 300 |
+| 模型在两组均有信息，伤停无关 | 10 | 6 | 284 | 至多 15 / 300 |
+| 仅无伤停组有信息 | 300 | 0 | 0 | 至少 285 / 300 |
+
+使用固定审核提交中的数据生成器和判读函数，可从本项目输出的两层均值差与区间复算上表。
+
+```bash
+probe_file=$(mktemp)
+git show c2a64a82670b22269c12e8783fc113e6eca4c552:docs/review-evidence/full-audit-and-phase2-plan-2026-12-01/probe_six_week_readout_rule.py > "$probe_file"
+OPENBLAS_NUM_THREADS=1 PYTHONPATH=src python - "$PWD" "$probe_file" <<'PYPROBE'
+from collections import Counter
+from datetime import timedelta
+import runpy
+import sys
+
+probe = runpy.run_path(sys.argv[2])
+cutoff = probe["store"].iso(probe["KICK"] + timedelta(hours=4))
+def comparison(summary):
+    return summary["edge_at_least_3pp"]["availability_contrasts"]["all_unpriced_minus_both_clear"]["closing_mid_minus_entry_ask"]
+
+for world, _ in probe["WORLDS"]:
+    print(world, comparison(probe["through_replay"](world)))
+    counts = Counter()
+    for seed in range(1, 301):
+        rows = probe["direct_rows"](world, seed, 400)
+        result = comparison(probe["review"].summarize(rows, cutoff))
+        counts[probe["verdict"](float(result["mean_difference"]), result["game_bootstrap_ci95"])] += 1
+    print(world, dict(counts))
+    assert counts["继续拦截"] >= 285 if world == "gate_useful" else counts["继续拦截"] <= 15
+PYPROBE
+```
