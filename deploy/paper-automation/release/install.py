@@ -1,6 +1,7 @@
 """Stage an offline paper-research release and switch its existing systemd consumers."""
 import argparse
 import base64
+import configparser
 from contextlib import contextmanager
 from datetime import UTC, datetime
 import fcntl
@@ -18,10 +19,11 @@ import sys
 import tarfile
 import tempfile
 import time
+import tomllib
 import zipfile
 
 
-PREFIX = Path("/opt/polymarket861-research")
+PREFIX = Path("/usr/local/lib/polymarket861")
 CHECKOUT = Path("/mnt/d/polymarket861")
 DATA = CHECKOUT / ".local-deploy"
 ETC = Path("/etc/systemd/system")
@@ -31,7 +33,7 @@ FEED = Path("five-automation/recommendation-feed")
 ACCOUNT = Path("paper-10000")
 LOCAL = {FEED: ("discover.py", "espn_clubs.py", "paper_calibration.py", "build_calibration.py", "calibration.json"),
          ACCOUNT: ("account_engine.py", "football_odds_access.py", "football_candidate_policy.py", "monitor.py",
-                   "watch-picks.py", "open-portfolio.py", "prepare-slate.py")}
+                   "watch-picks.py", "open-portfolio.py", "prepare-slate.py", "archive_slate_evidence.py")}
 SHADOW = "pm861-football-win-shadow"
 UNITS = {name: PAPER / "systemd/system" / name for name in (
     "pm861-decision-audit.service", "pm861-decision-review.service", "pm861-recommendation-feed.service",
@@ -48,7 +50,7 @@ TIMERS = [name.removesuffix(".service") + ".timer" for name in UNITS
           if name.endswith(".service") and name != "pm861-decision-audit.service"]
 SOURCES = ("deploy", "scripts", "reports/research", "src", "constraints/research.txt", "pyproject.toml", "README.md")
 LOCK = PAPER / "release/linux-cp312-wheels.sha256"
-ACTOR = pwd.getpwnam("ubuntu")
+ACTOR = "ubuntu"
 
 
 def require(condition, message):
@@ -61,7 +63,7 @@ def cmd(*args, capture=False, check=True, **kwargs):
 
 
 def git(repo, *args):
-    return cmd("runuser", "-u", ACTOR.pw_name, "--", "git", "--no-replace-objects", "-C", repo, *args,
+    return cmd("/usr/sbin/runuser", "-u", ACTOR, "--", "git", "--no-replace-objects", "-C", repo, *args,
                capture=True).stdout
 
 
@@ -148,12 +150,12 @@ def make_environment(release, cache, objects):
                "PIP_DISABLE_PIP_VERSION_CHECK": "1", "PIP_NO_CACHE_DIR": "1", "PYTHONNOUSERSITE": "1"}
 
         def unprivileged(*args):
-            cmd("runuser", "-u", nobody.pw_name, "--", *args, cwd=build, env=env)
+            cmd("/usr/sbin/runuser", "-u", nobody.pw_name, "--", *args, cwd=build, env=env)
 
         unprivileged("cp", "-R", release / "src", release / "pyproject.toml", release / "README.md", ".")
         unprivileged(python, "-I", "-m", "venv", "tools")
-        pip = (build / "tools/bin/python", "-I", "-m", "pip", "--isolated")
-        unprivileged(*pip, "install", "--no-index", "--find-links", wheelhouse, "setuptools", "wheel")
+        pip = (build / "tools/bin/python", "-I", "-m", "pip", "--isolated", "--no-cache-dir")
+        unprivileged(*pip, "install", "--no-compile", "--no-index", "--find-links", wheelhouse, "setuptools", "wheel")
         unprivileged(*pip, "wheel", "--no-deps", "--no-index", "--no-build-isolation", "--wheel-dir", ".", ".")
         wheel, = build.glob("polymarket861-*.whl")
         # Do not let an unprivileged builder add import hooks, sibling packages or files to the root interpreter.
@@ -172,16 +174,23 @@ def make_environment(release, cache, objects):
                 require(item in expected, f"unexpected project wheel entry: {item}")
                 compare_blob(package.read(item), expected.pop(item), item)
             require(not expected, "project wheel omitted tracked package files")
+            scripts = configparser.ConfigParser(interpolation=None)
+            scripts.read_string(package.read(metadata + "/entry_points.txt").decode())
+            expected_scripts = tomllib.loads((release / "pyproject.toml").read_text())["project"]["scripts"]
+            require(scripts.sections() == ["console_scripts"] and dict(scripts["console_scripts"]) == expected_scripts,
+                    "wheel console entry points differ from the commit")
         cmd(python, "-I", "-m", "venv", release / "venv", env=env)
-        pip = (release / "venv/bin/python", "-I", "-m", "pip", "--isolated")
-        cmd(*pip, "install", "--no-index", "--find-links", wheelhouse, "--no-cache-dir", "-c",
+        pip = (release / "venv/bin/python", "-I", "-m", "pip", "--isolated", "--no-cache-dir")
+        cmd(*pip, "install", "--no-compile", "--no-index", "--find-links", wheelhouse, "-c",
             release / "constraints/research.txt", wheel, env=env)
         cmd(*pip, "check", env=env)
 
 
 @contextmanager
-def service_user(user=ACTOR):
+def service_user(user=None):
     """Access private or writable deployment directories only with the corresponding user's privileges."""
+    if user is None:
+        user = pwd.getpwnam(ACTOR)
     groups = os.getgroups()
     os.setgroups(os.getgrouplist(user.pw_name, user.pw_gid))
     os.setegid(user.pw_gid)
@@ -218,6 +227,17 @@ def verify_stage(release, sha, objects):
     return len(expected)
 
 
+def smoke(release, layout):
+    # Import entry points with their deployed sibling search paths; never invoke a collector or open a position.
+    probe = ("import pathlib,runpy,sys; p=pathlib.Path(sys.argv[1]); "
+             "sys.path.insert(0,str(p.parent)); runpy.run_path(str(p),run_name='release_import_check')")
+    env = {"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
+    for entry in (FEED / "discover.py", ACCOUNT / "prepare-slate.py", ACCOUNT / "open-portfolio.py",
+                  ACCOUNT / "watch-picks.py", ACCOUNT / "monitor.py"):
+        cmd("/usr/sbin/runuser", "-u", ACTOR, "--", release / "venv/bin/python", "-I", "-B", "-c", probe,
+            layout / entry, cwd="/", env=env)
+
+
 def stage(prefix, repo, sha, cache):
     objects = source_files(repo, sha)
     releases = prefix / "releases"
@@ -231,6 +251,13 @@ def stage(prefix, repo, sha, cache):
             make_environment(release, cache, objects)
             (release / "RELEASE_COMMIT").write_text(sha + "\n")
             verify_stage(release, sha, objects)
+            with tempfile.TemporaryDirectory(prefix="pm861-code-layout-", dir="/var/tmp") as directory:
+                layout = Path(directory)
+                layout.chmod(0o755)
+                for name in local_files():
+                    (layout / name).parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(release / PAPER / name, layout / name)
+                smoke(release, layout)
         except BaseException:
             shutil.rmtree(release)
             raise
@@ -339,6 +366,7 @@ def check_live(prefix, sha, objects):
             require(not any(s.startswith(("PYTHONPATH=", "PYTHONHOME=")) for s in env), f"import override: {name}")
     require(all(not (ETC / name).exists() for name in OBSOLETE), "obsolete override remains")
     require(ENVFILE.read_bytes() == env_for_current(release, prefix / "current"), "shadow load path differs")
+    smoke(release, DATA)
     roles = {"checkout": "HEAD and tracked working tree", "decision_scan": str(PAPER / "research/scan.py"),
              "shadow": "polymarket861.football_win_shadow", "recommendation": str(FEED / "discover.py"),
              "open": str(ACCOUNT / "open-portfolio.py"), "watch": str(ACCOUNT / "watch-picks.py"),
@@ -358,10 +386,18 @@ def pause(timers):
 
 
 def drain():
+    services = {name for name in UNITS if name.endswith(".service")}
     limit = time.monotonic() + 9 * 60
-    while any(prop(name, "ActiveState") not in {"inactive", "failed"} for name in UNITS if name.endswith(".service")):
+    idle_checks = 0
+    while idle_checks < 2:
+        # A finishing recommendation queues the audit via OnSuccess/OnFailure. Include systemd's pending jobs.
+        pending = sysctl("list-jobs", "--no-legend", "--no-pager", "--plain", "--full", capture=True).stdout.decode()
+        queued = any(len(fields) >= 2 and fields[1] in services for fields in map(str.split, pending.splitlines()))
+        running = any(prop(name, "ActiveState") not in {"inactive", "failed"} for name in services)
+        idle_checks = 0 if queued or running else idle_checks + 1
         require(time.monotonic() < limit, "timed out waiting for existing invocations")
-        time.sleep(2)
+        if idle_checks < 2:
+            time.sleep(2)
 
 
 def resume(timers, *, shadow=False):
@@ -373,7 +409,7 @@ def resume(timers, *, shadow=False):
 
 
 def ledger(release):
-    cmd("runuser", "-u", ACTOR.pw_name, "--", release / "venv/bin/python", "-I", "-B",
+    cmd("/usr/sbin/runuser", "-u", ACTOR, "--", release / "venv/bin/python", "-I", "-B",
         release / PAPER / ACCOUNT / "check_account_upgrade.py", "--account-dir", DATA / ACCOUNT)
 
 
@@ -381,6 +417,9 @@ def restore(prefix, backup):
     record = json.loads((backup / "previous.json").read_bytes())
     require(set(record["files"]) == {str(p) for p in paths()} and set(record["timers"]) == set(TIMERS),
             "backup differs from the deployment allowlist")
+    current = prefix / "current"
+    target = os.readlink(current) if current.is_symlink() else None
+    require(target in {record["current"], record["target"]}, "another release is active; use its rollback receipt first")
     pause(record["timers"])
     # During rollback, let existing jobs exit before reverting the release and its local scripts.
     drain()
@@ -425,7 +464,8 @@ def activate(prefix, sha, objects):
     timers = previous_timers()
     backup = prefix / "backups" / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     backup.mkdir(parents=True, mode=0o700)
-    atomic(backup / "previous.json", json.dumps({"current": previous, "timers": timers, "files": records}).encode(), 0o600)
+    record = {"current": previous, "target": str(release), "timers": timers, "files": records}
+    atomic(backup / "previous.json", json.dumps(record).encode(), 0o600)
     print(f"rollback receipt {backup}", flush=True)
     try:
         pause(timers)
