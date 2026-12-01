@@ -341,6 +341,11 @@ class Football11Observations(unittest.TestCase):
         last = json.loads(max(history.glob("*.json")).read_bytes())
         self.assertEqual(last["evidence_candidates"][0]["decision_gate"]["reasons"], ["upstream_evidence_hold"])
 
+    def test_native_feed_with_zero_rows_never_starts_a_second_collection(self):
+        path = self.root / "native.json"
+        path.write_text(json.dumps({"football_model_market_observations": []}))
+        self.assertIsNone(scan.collect_legacy_observations(path))
+
     def test_manual_and_timer_archive_the_same_denominator_without_comparator_or_account(self):
         now = datetime.now(UTC)
         stamp = now.isoformat()
@@ -404,6 +409,20 @@ class Football11Observations(unittest.TestCase):
                 self.assertEqual(output["football_model_market_coverage"]["priced_directions"], 1)
                 self.assertEqual(output["football_model_market_coverage"]["invalid_observations"], 1)
                 self.assertNotIn("football_model_market_observations", output)
+        legacy = {k:v for k,v in feed.items() if k != "football_model_market_observations"}
+        legacy["checked_at"] = (now - timedelta(minutes=1)).isoformat()
+        path.write_text(json.dumps(legacy))
+        supplement = dict(feed, coverage={"scheduled_leagues": sorted(scan.LEAGUES), "scheduled_fixtures": 1,
+                                          "model_market_observation_gaps": [], "gaps": []})
+        isolated = self.root / "independent"
+        with patch.object(scan, "collect_legacy_observations", return_value=supplement):
+            output = self.run_scan(*args, "--collect-missing-football-observations", "--archive-decisions", isolated)
+        captured = json.loads(next(isolated.glob("*.json")).read_bytes())
+        self.assertEqual(captured["football_feed_checked_at"], legacy["checked_at"])
+        self.assertEqual(captured["football_observation_checked_at"], stamp)
+        self.assertEqual(captured["football_model_market_observations"], [row])
+        self.assertEqual(output["football_model_market_coverage"]["invalid_observations"], 1)
+        self.assertFalse(output["research_picks"])
         manual, timer = (json.loads(next(p.glob("*.json")).read_bytes()) for p in (history, explicit))
         for key in (
             "candidate_coverage",

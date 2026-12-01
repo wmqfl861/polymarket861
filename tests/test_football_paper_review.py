@@ -51,6 +51,23 @@ class FootballPaperReview(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
 
+    def test_observations_only_use_the_existing_24h_research_path(self):
+        from datetime import timedelta
+        from contextlib import ExitStack
+
+        start = feed.store.now_utc()
+        with ExitStack() as checks:
+            for name in ("scoreboard", "fresh_account", "read", "possibilities", "evaluate"):
+                checks.enter_context(patch.object(feed, name, side_effect=AssertionError(name)))
+            schedule = checks.enter_context(patch.object(feed, "scheduled", return_value=[]))
+            report = feed.run(start, observations_only=True)
+        self.assertEqual(report["coverage"]["scheduled_leagues"], sorted(feed.LEAGUES))
+        self.assertEqual(report["coverage"]["scheduled_fixtures"], 0)
+        self.assertEqual(report["football_model_market_observations"], [])
+        self.assertNotIn("recommendations", report)
+        for c in schedule.call_args_list:
+            self.assertEqual(feed.store.instant(c.args[2]) - feed.store.instant(c.args[1]), timedelta(days=1))
+
     def test_five_league_evidence_between_price_and_execution(self):
         from copy import deepcopy
         from datetime import timedelta
