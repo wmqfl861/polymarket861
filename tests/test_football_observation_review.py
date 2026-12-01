@@ -64,6 +64,7 @@ class FootballObservationReview(unittest.TestCase):
             self.assertEqual(len(rows), 2, out["coverage"]["model_market_observation_gaps"])
             self.assertEqual({r["model"] for r in rows}, {Decimal(".30"), Decimal(".70")})
             self.assertEqual({r["executable_cost"] for r in rows}, {Decimal(".50")})
+            self.assertEqual({r["market_side"] for r in rows}, {"draw"})
             for row in rows:
                 self.assertFalse(row["decision_gate"]["eligible"])
                 self.assertNotIn("reference_stake", row)

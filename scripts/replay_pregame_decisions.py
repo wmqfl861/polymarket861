@@ -16,7 +16,7 @@ from itertools import chain
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from polymarket861 import pregame_evidence, store
+from polymarket861 import football_observation_review, pregame_evidence, store
 from polymarket861.football_gate_coverage import GateCoverage
 
 _spec = importlib.util.spec_from_file_location("nba_gap_review", Path(__file__).with_name("nba_gap_review.py"))
@@ -240,11 +240,16 @@ def football_terminal(db, root, row, at, cutoff):
     market = archive_proof.original_market(db, root, row["condition"], at)
     if (market["fixture"] != row["fixture"] or market["slug"] != row["market_slug"]
             or market["rule_sha256"] != row["rule"] or len(market["game_times"]) != 1
+            or (row.get("market_side") is not None and row["market_side"] != market["side"])
             or store.instant(market["game_times"][0]) != store.instant(row["kickoff"])):
         raise ValueError("football entry contract differs from priced fixture, kickoff or terms")
     pair = [t["token_id"] for t in market["tokens"]]
     if len(pair) != 2 or len(set(pair)) != 2 or row["token"] not in pair or (row.get("opposite") is not None and set(pair) != {row["token"],row["opposite"]}):
         raise ValueError("football entry contract has no matching pair of tokens")
+    if row.get("market_side") is not None:
+        outcome = market["tokens"][pair.index(row["token"])]["outcome"]
+        if outcome.casefold() != (row.get("outcome") or "").casefold():
+            raise ValueError("football observation outcome differs from the original team contract")
     observed = {}
     for token in pair:
         history = settlement.resolution_history(db, root, token, as_of=cutoff, market=market)
@@ -295,6 +300,7 @@ def football_close(db, root, row, at, cutoff):
             or market["market_open"] is not True
             or market["live"] is True
             or market["ended"] is True
+            or (row.get("market_side") is not None and row["market_side"] != market["side"])
             or set(ids) != {row["token"], row["opposite"]}
             or ids[row["token"]].casefold() != row["outcome"].casefold()
         ):
@@ -346,7 +352,7 @@ def native_outcomes(records, sport, database, cutoff, *, skip=(), closes=None):
         for key, group in groups.items():
             earliest = min(group, key=lambda r: store.instant(r["at"]))
             row = dict(earliest["row"])
-            fields = ("kickoff", "home", "away", "rule", "event_id", "fixture", "market_slug", "opposite", "outcome")
+            fields = ("kickoff", "home", "away", "rule", "event_id", "fixture", "market_slug", "opposite", "outcome", "market_side")
             observed = {field:{r["row"][field] for r in group if r["row"].get(field) is not None} for field in fields}
             if any(len(values) > 1 for values in observed.values()):
                 verified[key] = "pregame_market_binding_conflict"
@@ -357,7 +363,8 @@ def native_outcomes(records, sport, database, cutoff, *, skip=(), closes=None):
             observations = [r for r in group if r["stage"] == "football_observation"]
             if sport == "football" and closes is not None and observations:
                 first_observed = min(observations, key=lambda r: store.instant(r["at"]))
-                candidate = football_close(db, database.parent, first_observed["row"], first_observed["at"], cutoff)
+                closing_row = dict(first_observed["row"], market_side=row.get("market_side"))
+                candidate = football_close(db, database.parent, closing_row, first_observed["at"], cutoff)
                 previous = closes.get(key)
                 if candidate and (not previous or previous["observed_at"] < candidate["observed_at"]):
                     closes[key] = candidate
@@ -405,7 +412,7 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
                 if (row["sport"] != "football" or not store.iso(row["quoted"]) <= at <= store.iso(feed_at) <= checked
                         or not at < store.iso(row["kickoff"])):
                     raise ValueError("football observation has a contradictory fixture or receipt clock")
-                yield {"row":row,"stage":"football_observation","at":at,"action":"observed_only",
+                yield {"row":row,"stage":"football_observation","at":at,"archived_at":checked,"action":"observed_only",
                        "model_probability":row["model"],"observed_settlement":None}
             yield from scan_rows(scan)
 
@@ -419,8 +426,10 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
         # Whole original team reports are verified and discarded one scan at a time.
         # A daily run retains just the fields needed for settlement joins and metrics.
         rec["verdict"] = decision_gate(row, rec["at"], "research" if rec["stage"] != "paper" else "paper")
+        if rec["stage"] == "football_observation":
+            rec["availability_states"] = football_observation_review.availability_states(row.get("decision_evidence"), rec["verdict"])
         rec["row"] = {k: row.get(k) for k in (*KEYS, "condition", "token", "opposite", "event_id", "fixture",
-                                                "market_slug", "rule", "league", "family", "price", "executable_cost", "midpoint", "outcome")}
+                                                "market_slug", "rule", "league", "family", "price", "executable_cost", "midpoint", "outcome", "market_side")}
         records.append(rec)
     outcomes, unavailable, closes = {}, {}, {}
     roots = [football_archive] if isinstance(football_archive, Path) else football_archive or []
@@ -444,6 +453,7 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
                     outcomes.pop(key,None)
                     unavailable[key] = reason
     observations = {}
+    first_archived = {}
     for record in records:
         row, when, stage = record["row"], store.iso(record["at"]), record["stage"]
         settled = record["observed_settlement"]
@@ -464,9 +474,15 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
                 "condition": row["condition"], "token": row["token"], "model_probability": record["model_probability"],
                 **record["verdict"], "settlement": settled}
         key = (stage, when, row["sport"], row["game_id"], row["condition"], row["token"])
+        if stage == "football_observation":
+            item.update(availability_states=record["availability_states"], market_side=row["market_side"], outcome=row["outcome"])
+            received = record["archived_at"]
+            first_archived[key] = min(received, first_archived.get(key, received))
         if key in observations and observations[key] != item:
             raise ValueError("conflicting archived observations at the same decision time")
         observations[key] = item
+    for key, received in first_archived.items():
+        observations[key]["first_archived_at"] = received
     items = sorted(observations.values(), key=lambda o: (o["at"], o["sport"], o["token"]))
     for item in items:
         pair = market_key(item)
@@ -508,6 +524,11 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
         stages[stage]["by_league_market"] = [
             {"sport": k[0], "league": k[1], "family": k[2], **report_group(v)} for k, v in sorted(grouped.items())
         ]
+        if stage == "football_observation":
+            stages[stage]["model_edge_review"] = football_observation_review.summarize(rows, cutoff)
+            for group in stages[stage]["by_league_market"]:
+                key = (group["sport"], group["league"], group["family"])
+                group["model_edge_review"] = football_observation_review.summarize(grouped[key], cutoff)
     return {"schema": "pregame-admission-replay-v1", "outcome_cutoff": cutoff, "stages": stages, "observations": items,
             "legacy_archives":dict(legacy_scans), "football_gate_coverage_14d":gate_coverage.report(),
             "nba_model_market_gaps": nba_gap_review.summarize(gap_rows, nba_db, cutoff, nba_terminal)}

@@ -643,7 +643,7 @@ def model_market_observations(fixture, model, market, fee, settings, first, seco
             "fixture": fixture["fixture"], "home": fixture["home"], "away": fixture["away"],
             "kickoff": fixture["kickoff"], "market_slug": market["slug"], "condition": market["condition_id"],
             "token": token, "opposite": tokens[1-i], "outcome": market["tokens"][i]["outcome"],
-            "family": market["family"], "line": market["line"], "rule": market["rule_sha256"],
+            "family": market["family"], "market_side": terms.get("selection"), "line": market["line"], "rule": market["rule_sha256"],
             "horizon": info["horizon"], "seal": info["digest"], "model": watch.normal_p(model["with"], terms),
             "forecast_holds": model.get("hold", []),
             "quoted": q2["received_at"], "price": q2["ask"], "midpoint": q2["mid"],
