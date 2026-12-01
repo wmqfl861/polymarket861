@@ -1,6 +1,6 @@
 # polymarket861 研究和生产状态
 
-本页以 2026-12-01 UTC 的现场收件和 GitHub 审核为准。赔率、赛果、模拟资金和研究配对分别计数。北京时间比表内时刻晚 8 小时。[整体审核和第二阶段计划](docs/polymarket861-full-audit-and-phase2-plan.md) · [部署机实测与小时容量表](docs/OPERATIONS-HEALTH-20261201.md)
+本页以 2026-12-01 UTC 的现场收件和 GitHub 审核为准。赔率采集、赛果、模拟资金和研究配对分别计数。北京时间比表内时刻晚 8 小时。[整体审核和第二阶段计划](docs/polymarket861-full-audit-and-phase2-plan.md) · [逐项修复与发布交接](docs/FULL-AUDIT-RESPONSE-20261201.md) · [部署机实测与小时容量表](docs/OPERATIONS-HEALTH-20261201.md)
 
 ## 各条业务线
 
