@@ -177,6 +177,14 @@ class RetentionWatch(unittest.TestCase):
                     ),
                 )
                 self.assertEqual("disk_below_reserve" in result["reasons"], warning)
+        for free, early in [(20_000_000_000, False), (19_999_999_999, True)]:
+            result = watch.report(
+                self.root,
+                public,
+                self.now,
+                disk_usage=lambda _: SimpleNamespace(total=80_000_000_000, free=free),
+            )
+            self.assertEqual("disk_below_20gb" in result["reasons"], early)
         stale = watch.report(self.root, public, self.now + timedelta(minutes=16))
         self.assertIn("collector_snapshot_stale_or_invalid", stale["reasons"])
 
