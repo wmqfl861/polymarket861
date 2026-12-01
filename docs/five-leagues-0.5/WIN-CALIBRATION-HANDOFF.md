@@ -40,6 +40,8 @@ python -m polymarket861.football_win_shadow freeze "$HISTORY" "$OUT/summary.json
 
 本机用 `polymarket861-five-forecast-watchdog.timer` 原有的分钟调度，父服务成功后触发独立的一次性 `pm861-football-win-shadow.service`。来源以 SQLite 只读方式打开，研究数据库在数据盘的 `.local-deploy/win-calibration/state/`。线上推荐和账户继续使用已批准的配方。程序只收登记后的赛前配对，首场用实际收件确认。[服务样例](../../deploy/examples/football-win-shadow/pm861-football-win-shadow.service) · [已有看门狗的触发配置](../../deploy/examples/football-win-shadow/50-win-calibration.conf)
 
+部署提交为 `80d3316a0bf5f8da48162c352f6ce58bd7367e76`。GitHub 于 2026-12-01 11:31:07 UTC 完成验收，Python 3.11、3.12、3.13 回归、配方一致性和 systemd 部署检查均成功。3.12 运行 1,125 个测试。加载的研究源码和冻结参数逐项核对到该提交后，原有看门狗自然触发，研究库于 11:32:28 UTC 登记。11:34:43 UTC 实读为五个联赛到期基线 0 场、按时配对 0 场、漏配 0 场，两轮以上自然调用退出码为 0。此前一次 CI 指出读库分支重复声明联赛范围，现已复用原生四联赛调度器的分组。[精确部署提交的验收](https://github.com/wmqfl861/polymarket861/actions/runs/46636120266) · [代码与文档 PR](https://github.com/wmqfl861/polymarket861/pull/12)
+
 启动核查和日常查数可执行下列命令。在本机系统配置中，`SHADOW_PYTHON` 指向固定解释器，`PYTHONPATH` 指向通过 CI 的独立检出，`EPL_DATABASE`、`DOMESTIC_ROOT` 是现有读库，`SHADOW_STATE` 和 `SHADOW_PROFILE` 是研究状态和冻结文件。赛季结束前 `review` 返回到期基线、配对和漏窗数，结束后以当前有效完赛收件重算概率评分。已撤回和开球时间对不上的结果单列为未配对。
 
 ```bash
