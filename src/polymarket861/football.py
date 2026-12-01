@@ -1538,10 +1538,10 @@ def _cli_fetch(args):
 
 def _cli_backtest(args):
     from contextlib import closing
-    from . import historical_inputs, store
+    from . import historical_inputs, shared_history, store
 
     league = getattr(args, "league", None)
-    fixtures, provenance = _cli_load(args)
+    fixtures, provenance = shared_history.load_backtest_inputs(args, _cli_load)
     lines = getattr(args, "lines", ())
     stream = None
     tmp = None
@@ -1607,6 +1607,19 @@ def _cli_backtest(args):
                          + (("league_registry.py",) if league is not None else ()))
         },
     }
+    if "shared_history" in provenance:
+        from shlex import join
+
+        receipt = provenance["shared_history"]
+        options = ["--shared-history-sha256", receipt["manifest_sha256"], "--shared-dataset", receipt["dataset_id"],
+                   "--shared-version", receipt["version"], "--shared-as-of", receipt["as_of"],
+                   "--shared-visibility", "VISIBILITY.json", "--shared-visibility-sha256", receipt["visibility_sha256"],
+                   "--shared-seasons", *sorted(args.shared_seasons)]
+        result["reproduce"]["input"] = "Use the pinned center manifest as INPUT and its pinned visibility evidence."
+        result["reproduce"]["command"] += " " + join(options)
+        result["reproduce"]["source_code_sha256"]["shared_history.py"] = hashlib.sha256(
+            Path(shared_history.__file__).read_bytes()
+        ).hexdigest()
     if args.summary_output:
         _write_json(args.summary_output, result)
     key = hashlib.sha256(
@@ -1741,6 +1754,8 @@ def register(subparsers):
         "backtest", help="evaluate fixed forecasts at each historical cutoff"
     )
     inputs(bt)
+    from . import shared_history
+    shared_history.add_backtest_options(bt)
     bt.add_argument("--from-season", default="2021-22")
     bt.add_argument("--to-season", default="2025-26")
     bt.add_argument(

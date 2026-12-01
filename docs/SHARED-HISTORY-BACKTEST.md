@@ -1,0 +1,44 @@
+# 足球回测读取中心历史快照
+
+`pm861 football backtest` 可读取由中心只读接口导出的固定版本。OpenFootball 由 polymarket861 发布。中心将发布者的 `pm-shared-history-manifest-v2` 转换为 `shared-history-v1` 消费清单。Alpha 发布的其他来源沿用各自的 dataset 与版本。下例使用 OpenFootball，不需要数据库写权限或上游连接。
+
+目标机用已配置的只读中心客户端按 dataset 和版本选择清单，按 SHA-256 流式取得正文。保存清单的原始 UTF-8 字节、相应的可见时点凭据和 `bodies/<原 SHA-256>.bin`。执行前从同次可信导出独立取得两份 JSON 的 SHA-256。给回测单独指定可写的运行目录和结果目录。以下变量指向本次已核实的输入、版本、截止时间和输出。
+
+```sh
+pm861 --data-dir "$RUN_STATE" football backtest "$CENTER_MANIFEST" \
+  --shared-history-sha256 "$MANIFEST_SHA" \
+  --shared-dataset openfootball/football.json --shared-version "$DATASET_VERSION" \
+  --shared-visibility "$VISIBILITY_FILE" --shared-visibility-sha256 "$VISIBILITY_SHA" \
+  --shared-as-of "$AS_OF_UTC" --shared-seasons 2022-23 \
+  --from-season 2022-23 --to-season 2022-23 --horizons 60 \
+  --archive-lag-hours 24 --bootstrap 200 --seed 861 \
+  --summary-output "$RESULT_DIR/summary.json" --details "$RESULT_DIR/matches.ndjson"
+```
+
+默认读取既有英超协议的 `YYYY-YY/en.1.json`。按项目既有协议，`--league lal|bun|sea|fl1|epl` 选择相应的注册联赛。用 `--shared-seasons` 逐个指定输入赛季，包含全部评分赛季及需要的预热赛季。例如 `--shared-seasons 2022-23 2023-24` 配合 `--from-season 2023-24 --to-season 2023-24` 可用前一季训练、后一季评分。省略全部共享参数时，原有的普通本地历史目录和单文件用法照常。
+
+中心清单包含 `format`、`dataset_id`、`version`、`files`。每条文件记录包含上游相对路径 `path`、`receipt_id`、`sha256`、`bytes`、可空的 `source_published_at`、`publisher_received_at` 和 `supersedes_receipt_id`。版本内路径唯一。后续更正使用固定的新版本，旧版本仍可复算。示例中的日期和收据仅说明字段形状。
+
+```json
+{
+  "format": "shared-history-visibility-v1",
+  "dataset_id": "openfootball/football.json",
+  "version": "VERSION",
+  "source_family": "openfootball",
+  "upstream_revision": "40 lowercase hex characters",
+  "consumer_id": "polymarket861",
+  "manifest_sha256": "64 lowercase hex characters",
+  "files": [
+    {
+      "path": "2022-23/en.1.json",
+      "receipt_id": "RECEIPT",
+      "center_first_seen_at": "2026-12-01T18:00:00Z",
+      "consumer_first_seen_at": "2026-12-01T18:01:00Z"
+    }
+  ]
+}
+```
+
+中心和本项目消费者各记录首次可见时间。两者都必须来自实际观测，且不晚于指定的 `as_of`。已知的上游发布和生产方收件时间也受同一截止约束。已知时钟带 UTC 偏移，缺少中心或消费时钟时无法在该截止点回放。一个赛季文件在某时入库只能证明那份文件当时可见。严格历史回测仍需要逐场同期证据。示例的 24 小时是比分可用时间的回测假设，移除 `--archive-lag-hours` 可得到严格覆盖结果。
+
+读取器按固定摘要选择正文，将所选赛季流式校验到临时目录，再交给既有模型和评分路径。摘要、大小、时钟、收据或版本不匹配时，命令返回非零。汇总的 `input_provenance.shared_history` 保存两个清单摘要、版本、截止、路径、收据和时钟；逐场输出沿用原格式。中心目录只读，本地运行目录保管回测工作数据和报告。
