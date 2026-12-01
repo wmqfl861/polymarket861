@@ -358,15 +358,26 @@ def screen(args):
                                  for sport, last in statuses.items()}}, picks, candidates, gaps, football_batch
 
 
+def script_commit(here):
+    try:
+        return subprocess.run(["git", "-C", str(here.parent), "rev-parse", "HEAD"], check=True, timeout=3,
+                              capture_output=True, text=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        root = here.parents[3]
+        try:
+            revision = (root / "RELEASE_COMMIT").read_text(encoding="ascii").strip()
+        except (OSError, UnicodeError):
+            return None
+        if re.fullmatch(r"[0-9a-f]{40}", revision) and root.name == revision:
+            return revision
+        return None
+
+
 def provenance():
     import polymarket861
 
     here = Path(__file__).resolve()
-    try:
-        head = subprocess.run(["git", "-C", str(here.parent), "rev-parse", "HEAD"], check=True, timeout=3,
-                              capture_output=True, text=True).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        head = None
+    head = script_commit(here)
     try:
         package = version("polymarket861")
     except PackageNotFoundError:
