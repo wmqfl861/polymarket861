@@ -5,9 +5,14 @@ The Linux deployment uses CPython 3.12. The staging command reads the selected G
 Run from the reviewed checkout with its integrated CI result. Set `release_sha` to the full commit shown on that result. Set `wheelhouse` to the directory containing the files named in `linux-cp312-wheels.sha256`. Use a clean production checkout and retain its previous commit in the deployment receipt.
 
 ```sh
+set -eu
 release_tool=deploy/paper-automation/release/install.py
 previous_checkout=$(git -C /mnt/d/polymarket861 rev-parse HEAD)
-git show "${release_sha}:${release_tool}" | sudo install -m 0755 /dev/stdin /usr/local/lib/polymarket861/paper-release.py
+installer=$(mktemp)
+trap 'rm -f "$installer"' EXIT
+git show "${release_sha}:${release_tool}" > "$installer"
+sudo install -d -o root -g root -m 0755 /usr/local/lib/polymarket861
+sudo install -o root -g root -m 0755 "$installer" /usr/local/lib/polymarket861/paper-release.py
 sudo /usr/bin/python3.12 -I /usr/local/lib/polymarket861/paper-release.py --repo "$PWD" stage "$release_sha" "$wheelhouse"
 sudo /usr/bin/python3.12 -I /usr/local/lib/polymarket861/paper-release.py --repo "$PWD" verify-stage "$release_sha"
 git -C /mnt/d/polymarket861 merge --ff-only "$release_sha"

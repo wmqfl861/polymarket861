@@ -229,8 +229,9 @@ def verify_stage(release, sha, objects):
 
 def smoke(release, layout):
     # Import entry points with their deployed sibling search paths; never invoke a collector or open a position.
-    probe = ("import pathlib,runpy,sys; p=pathlib.Path(sys.argv[1]); "
-             "sys.path.insert(0,str(p.parent)); runpy.run_path(str(p),run_name='release_import_check')")
+    probe = ("import pathlib,runpy,sys; p=pathlib.Path(sys.argv[1]); sys.path.insert(0,str(p.parent)); "
+             "runpy.run_path(str(p),run_name='release_import_check'); import polymarket861; "
+             "assert pathlib.Path(polymarket861.__file__).is_relative_to(pathlib.Path(sys.prefix).resolve())")
     env = {"PATH": "/usr/bin:/bin", "OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"}
     for entry in (FEED / "discover.py", ACCOUNT / "prepare-slate.py", ACCOUNT / "open-portfolio.py",
                   ACCOUNT / "watch-picks.py", ACCOUNT / "monitor.py"):
@@ -367,10 +368,14 @@ def check_live(prefix, sha, objects):
     require(all(not (ETC / name).exists() for name in OBSOLETE), "obsolete override remains")
     require(ENVFILE.read_bytes() == env_for_current(release, prefix / "current"), "shadow load path differs")
     smoke(release, DATA)
-    roles = {"checkout": "HEAD and tracked working tree", "decision_scan": str(PAPER / "research/scan.py"),
-             "shadow": "polymarket861.football_win_shadow", "recommendation": str(FEED / "discover.py"),
-             "open": str(ACCOUNT / "open-portfolio.py"), "watch": str(ACCOUNT / "watch-picks.py"),
-             "daily": "scripts/replay_pregame_decisions.py"}
+    package = release / "venv/lib/python3.12/site-packages/polymarket861"
+    entries = {"decision_scan": release / PAPER / "research/scan.py", "shadow": package / "football_win_shadow.py",
+               "recommendation": DATA / FEED / "discover.py", "open": DATA / ACCOUNT / "open-portfolio.py",
+               "watch": DATA / ACCOUNT / "watch-picks.py", "daily": release / "scripts/replay_pregame_decisions.py"}
+    roles = {"checkout": {"commit": sha, "git_tree": git(CHECKOUT, "rev-parse", "HEAD^{tree}").decode().strip()}}
+    with service_user():
+        for role, path in entries.items():
+            roles[role] = {"path": str(path), "sha256": digest(path.read_bytes())}
     print(json.dumps({"commit": sha, "package_files": count, "local_code_files": len(local_files()), "roles": roles}))
 
 
