@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
@@ -435,6 +436,23 @@ def read_sports_odds(path, now, detail=False):
     return result
 
 
+def collect_legacy_observations(feed_path):
+    """A legacy producer still supplies selections. Only collect the missing 24h research books."""
+    try:
+        feed = json.loads(feed_path.read_bytes())
+    except FileNotFoundError:
+        feed = {}
+    if "football_model_market_observations" in feed:
+        return None
+    discovery = Path(__file__).resolve().parents[1] / "five-automation" / "recommendation-feed"
+    sys.path.insert(0, str(discovery))
+    try:
+        import discover
+    finally:
+        sys.path.remove(str(discovery))
+    return discover.run(discover.store.now_utc(), observations_only=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--football-feed", type=Path, help="published football feed.json")
@@ -449,7 +467,11 @@ def main():
                        help="read eleven-league status directly from the study directory")
     study.add_argument("--football11-observations", type=Path,
                        help="read the exported eleven-league status JSON")
+    parser.add_argument("--collect-missing-football-observations", action="store_true",
+                        help="inside the archive job, sample the next 24h when the football feed lacks native research observations")
     args = parser.parse_args()
+    if args.collect_missing_football_observations and not (args.football_feed and args.archive_decisions):
+        parser.error("supplemental collection requires a football feed and an explicit archive")
     if bool(args.football_feed) != bool(args.football_account):
         parser.error("supply --football-feed and --football-account together")
     observations = None
@@ -468,7 +490,32 @@ def main():
     odds_path = args.sports_odds or SPORTS_ODDS
     if not (args.football_feed or args.nba_feed or observations or args.sports_odds or odds_path.is_file()):
         parser.error("supply football inputs, an NBA feed, football11 observations or a sports odds snapshot")
+    supplement = None
+    observation_error = None
+    if args.collect_missing_football_observations:
+        try:
+            supplement = collect_legacy_observations(args.football_feed)
+        except (OSError, ValueError, TypeError, KeyError, ArithmeticError, RuntimeError, ImportError, sqlite3.Error) as exc:
+            observation_error = type(exc).__name__ + ": " + str(exc)
     checked, output, picks, candidates, gaps, football_batch = screen(args)
+    observation_checked_at = None
+    if supplement is not None and not football_batch.get("has_model_market_observations"):
+        try:
+            batch = football_observations(supplement, checked)
+            football_batch["observations"] = batch["observations"]
+            observation_checked_at = batch["feed_checked_at"]
+            coverage = supplement["coverage"]
+            output["football_model_market_coverage"] = {
+                "state": "available" if len(coverage["scheduled_leagues"]) == len(LEAGUES) else "partial",
+                "source": "independent_24h_archive", "feed_checked_at": observation_checked_at,
+                "priced_directions": len(batch["observations"]), "invalid_observations": batch["invalid_observations"],
+                "scheduled_leagues": coverage["scheduled_leagues"], "scheduled_fixtures": coverage["scheduled_fixtures"],
+                "gaps": [*coverage["model_market_observation_gaps"], *coverage["gaps"]],
+            }
+        except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
+            observation_error = type(exc).__name__ + ": " + str(exc)
+    if observation_error and not football_batch.get("has_model_market_observations"):
+        output["football_model_market_coverage"]["collection_error"] = observation_error
     output["provenance"] = provenance()
     if observations is not None:
         output["football11_observations"] = observations
@@ -484,7 +531,9 @@ def main():
         archive = Path(os.environ["PM861_SCAN_ARCHIVE"])
     if archive is not None:
         coverage = ({"football_gate_fixtures":football_batch["fixtures"], "football_feed_checked_at":football_batch["feed_checked_at"]}
-                    if "fixtures" in football_batch else None)
+                    if "fixtures" in football_batch else {})
+        if observation_checked_at:
+            coverage["football_observation_checked_at"] = observation_checked_at
         archive_decisions(archive, checked, picks, candidates, output=output, gaps=gaps,
                           football_observations=football_batch.get("observations", []), fixture_coverage=coverage)
     print(json.dumps(output, default=str, ensure_ascii=False, allow_nan=False))
