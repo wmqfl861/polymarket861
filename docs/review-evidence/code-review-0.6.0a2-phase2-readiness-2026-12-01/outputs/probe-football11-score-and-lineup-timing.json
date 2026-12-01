@@ -1,0 +1,2062 @@
+{
+ "A_regulation_score": {
+  "A1_six_rows_under_vendor_doc": [
+   {
+    "case": "常规时间 2-1，无加时",
+    "input": {
+     "home_score": 2,
+     "away_score": 1,
+     "extra_time_score": null,
+     "penalty_shootout": null
+    },
+    "regulation_score_if_vendor_doc_holds": [
+     2,
+     1
+    ],
+    "code_score90_candidate": [
+     2,
+     1
+    ],
+    "code_score90_state": "provider_candidate",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     2,
+     1
+    ],
+    "agrees_with_vendor_doc": true
+   },
+   {
+    "case": "常规 1-1，加时 1-0",
+    "input": {
+     "home_score": 1,
+     "away_score": 1,
+     "extra_time_score": {
+      "home": 1,
+      "away": 0
+     },
+     "penalty_shootout": null
+    },
+    "regulation_score_if_vendor_doc_holds": [
+     1,
+     1
+    ],
+    "code_score90_candidate": [
+     1,
+     1
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     2,
+     1
+    ],
+    "agrees_with_vendor_doc": true
+   },
+   {
+    "case": "常规 0-0，加时 1-0",
+    "input": {
+     "home_score": 0,
+     "away_score": 0,
+     "extra_time_score": {
+      "home": 1,
+      "away": 0
+     },
+     "penalty_shootout": null
+    },
+    "regulation_score_if_vendor_doc_holds": [
+     0,
+     0
+    ],
+    "code_score90_candidate": [
+     0,
+     0
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     1,
+     0
+    ],
+    "agrees_with_vendor_doc": true
+   },
+   {
+    "case": "常规 2-2，加时 0-0，点球 3-5",
+    "input": {
+     "home_score": 2,
+     "away_score": 2,
+     "extra_time_score": {
+      "home": 0,
+      "away": 0
+     },
+     "penalty_shootout": {
+      "home": 3,
+      "away": 5
+     }
+    },
+    "regulation_score_if_vendor_doc_holds": [
+     2,
+     2
+    ],
+    "code_score90_candidate": [
+     2,
+     2
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     2,
+     2
+    ],
+    "agrees_with_vendor_doc": true
+   },
+   {
+    "case": "常规 2-2，不踢加时直接点球 3-5",
+    "input": {
+     "home_score": 2,
+     "away_score": 2,
+     "extra_time_score": null,
+     "penalty_shootout": {
+      "home": 3,
+      "away": 5
+     }
+    },
+    "regulation_score_if_vendor_doc_holds": [
+     2,
+     2
+    ],
+    "code_score90_candidate": [
+     2,
+     2
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     2,
+     2
+    ],
+    "agrees_with_vendor_doc": true
+   },
+   {
+    "case": "上一轮仓库单元测试用的那一行：3-3，加时 1-1，点球 4-3",
+    "input": {
+     "home_score": 3,
+     "away_score": 3,
+     "extra_time_score": {
+      "home": 1,
+      "away": 1
+     },
+     "penalty_shootout": {
+      "home": 4,
+      "away": 3
+     }
+    },
+    "regulation_score_if_vendor_doc_holds": [
+     3,
+     3
+    ],
+    "code_score90_candidate": [
+     3,
+     3
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     4,
+     4
+    ],
+    "agrees_with_vendor_doc": true
+   }
+  ],
+  "A2_repository_witnesses": [
+   {
+    "event": 654261,
+    "variant": "原样（不带 as_of）",
+    "provider_main_score": [
+     2,
+     2
+    ],
+    "provider_shootout": {
+     "home": 3,
+     "away": 5
+    },
+    "provider_extra_time": null,
+    "code_score90_candidate": [
+     2,
+     2
+    ],
+    "code_score90_state": "independently_agreed",
+    "code_score90_verified": [
+     2,
+     2
+    ],
+    "code_final_no_shootout": [
+     2,
+     2
+    ],
+    "witness_regulation": [
+     2,
+     2
+    ],
+    "witness_after_extra_time": [
+     2,
+     2
+    ],
+    "witness_url": "https://www.mlssoccer.com/news/fc-dallas-down-portland-timbers-in-pks-to-complete-round-one-sweep",
+    "witness_known_at": "2026-11-30T12:58:25.000000Z"
+   },
+   {
+    "event": 654261,
+    "variant": "as_of 在见证时刻之后",
+    "provider_main_score": [
+     2,
+     2
+    ],
+    "provider_shootout": {
+     "home": 3,
+     "away": 5
+    },
+    "provider_extra_time": null,
+    "code_score90_candidate": [
+     2,
+     2
+    ],
+    "code_score90_state": "independently_agreed",
+    "code_score90_verified": [
+     2,
+     2
+    ],
+    "code_final_no_shootout": [
+     2,
+     2
+    ],
+    "witness_regulation": [
+     2,
+     2
+    ],
+    "witness_after_extra_time": [
+     2,
+     2
+    ],
+    "witness_url": "https://www.mlssoccer.com/news/fc-dallas-down-portland-timbers-in-pks-to-complete-round-one-sweep",
+    "witness_known_at": "2026-11-30T12:58:25.000000Z"
+   },
+   {
+    "event": 654261,
+    "variant": "as_of 在见证时刻之前",
+    "provider_main_score": [
+     2,
+     2
+    ],
+    "provider_shootout": {
+     "home": 3,
+     "away": 5
+    },
+    "provider_extra_time": null,
+    "code_score90_candidate": [
+     2,
+     2
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     2,
+     2
+    ],
+    "witness_regulation": [
+     2,
+     2
+    ],
+    "witness_after_extra_time": [
+     2,
+     2
+    ],
+    "witness_url": "https://www.mlssoccer.com/news/fc-dallas-down-portland-timbers-in-pks-to-complete-round-one-sweep",
+    "witness_known_at": "2026-11-30T12:58:25.000000Z"
+   },
+   {
+    "event": 654261,
+    "variant": "同一场但点球比分差 1",
+    "provider_main_score": [
+     2,
+     2
+    ],
+    "provider_shootout": {
+     "home": 3,
+     "away": 6
+    },
+    "provider_extra_time": null,
+    "code_score90_candidate": [
+     2,
+     2
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     2,
+     2
+    ],
+    "witness_regulation": [
+     2,
+     2
+    ],
+    "witness_after_extra_time": [
+     2,
+     2
+    ],
+    "witness_url": "https://www.mlssoccer.com/news/fc-dallas-down-portland-timbers-in-pks-to-complete-round-one-sweep",
+    "witness_known_at": "2026-11-30T12:58:25.000000Z"
+   },
+   {
+    "event": 654261,
+    "variant": "同一签名但带一个空的加时字段 {0,0}",
+    "provider_main_score": [
+     2,
+     2
+    ],
+    "provider_shootout": {
+     "home": 3,
+     "away": 5
+    },
+    "provider_extra_time": {
+     "home": 0,
+     "away": 0
+    },
+    "code_score90_candidate": [
+     2,
+     2
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     2,
+     2
+    ],
+    "witness_regulation": [
+     2,
+     2
+    ],
+    "witness_after_extra_time": [
+     2,
+     2
+    ],
+    "witness_url": "https://www.mlssoccer.com/news/fc-dallas-down-portland-timbers-in-pks-to-complete-round-one-sweep",
+    "witness_known_at": "2026-11-30T12:58:25.000000Z"
+   },
+   {
+    "event": 257477,
+    "variant": "原样（不带 as_of）",
+    "provider_main_score": [
+     3,
+     3
+    ],
+    "provider_shootout": {
+     "home": 3,
+     "away": 0
+    },
+    "provider_extra_time": null,
+    "code_score90_candidate": [
+     2,
+     2
+    ],
+    "code_score90_state": "independently_corrected",
+    "code_score90_verified": [
+     2,
+     2
+    ],
+    "code_final_no_shootout": [
+     3,
+     3
+    ],
+    "witness_regulation": [
+     2,
+     2
+    ],
+    "witness_after_extra_time": [
+     3,
+     3
+    ],
+    "witness_url": "https://www.mlssoccer.com/news/hollywood-ending-lafc-win-legendary-mls-cup-2022-over-philadelphia-union",
+    "witness_known_at": "2026-11-30T13:03:42.000000Z"
+   },
+   {
+    "event": 257477,
+    "variant": "as_of 在见证时刻之后",
+    "provider_main_score": [
+     3,
+     3
+    ],
+    "provider_shootout": {
+     "home": 3,
+     "away": 0
+    },
+    "provider_extra_time": null,
+    "code_score90_candidate": [
+     2,
+     2
+    ],
+    "code_score90_state": "independently_corrected",
+    "code_score90_verified": [
+     2,
+     2
+    ],
+    "code_final_no_shootout": [
+     3,
+     3
+    ],
+    "witness_regulation": [
+     2,
+     2
+    ],
+    "witness_after_extra_time": [
+     3,
+     3
+    ],
+    "witness_url": "https://www.mlssoccer.com/news/hollywood-ending-lafc-win-legendary-mls-cup-2022-over-philadelphia-union",
+    "witness_known_at": "2026-11-30T13:03:42.000000Z"
+   },
+   {
+    "event": 257477,
+    "variant": "as_of 在见证时刻之前",
+    "provider_main_score": [
+     3,
+     3
+    ],
+    "provider_shootout": {
+     "home": 3,
+     "away": 0
+    },
+    "provider_extra_time": null,
+    "code_score90_candidate": [
+     3,
+     3
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     3,
+     3
+    ],
+    "witness_regulation": [
+     2,
+     2
+    ],
+    "witness_after_extra_time": [
+     3,
+     3
+    ],
+    "witness_url": "https://www.mlssoccer.com/news/hollywood-ending-lafc-win-legendary-mls-cup-2022-over-philadelphia-union",
+    "witness_known_at": "2026-11-30T13:03:42.000000Z"
+   },
+   {
+    "event": 257477,
+    "variant": "同一场但点球比分差 1",
+    "provider_main_score": [
+     3,
+     3
+    ],
+    "provider_shootout": {
+     "home": 3,
+     "away": 1
+    },
+    "provider_extra_time": null,
+    "code_score90_candidate": [
+     3,
+     3
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     3,
+     3
+    ],
+    "witness_regulation": [
+     2,
+     2
+    ],
+    "witness_after_extra_time": [
+     3,
+     3
+    ],
+    "witness_url": "https://www.mlssoccer.com/news/hollywood-ending-lafc-win-legendary-mls-cup-2022-over-philadelphia-union",
+    "witness_known_at": "2026-11-30T13:03:42.000000Z"
+   },
+   {
+    "event": 257477,
+    "variant": "同一签名但带一个空的加时字段 {0,0}",
+    "provider_main_score": [
+     3,
+     3
+    ],
+    "provider_shootout": {
+     "home": 3,
+     "away": 0
+    },
+    "provider_extra_time": {
+     "home": 0,
+     "away": 0
+    },
+    "code_score90_candidate": [
+     3,
+     3
+    ],
+    "code_score90_state": "decider_requires_independent_confirmation",
+    "code_score90_verified": null,
+    "code_final_no_shootout": [
+     3,
+     3
+    ],
+    "witness_regulation": [
+     2,
+     2
+    ],
+    "witness_after_extra_time": [
+     3,
+     3
+    ],
+    "witness_url": "https://www.mlssoccer.com/news/hollywood-ending-lafc-win-legendary-mls-cup-2022-over-philadelphia-union",
+    "witness_known_at": "2026-11-30T13:03:42.000000Z"
+   }
+  ]
+ },
+ "B_lineup_arrival_summary": {
+  "请求不耗时": {
+   "latency_seconds_per_request": 0.0,
+   "by_cutoff": {
+    "T-75": {
+     "code": {
+      "denominator": 20,
+      "both": 3,
+      "both_separately": 0,
+      "home_only": 0,
+      "away_only": 0,
+      "no_confirmed": 16,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.15,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 3,
+      "home_only": 0,
+      "away_only": 0,
+      "no_confirmed": 16,
+      "interface_failure": 1
+     }
+    },
+    "T-60": {
+     "code": {
+      "denominator": 20,
+      "both": 3,
+      "both_separately": 0,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 14,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.15,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 3,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 14,
+      "interface_failure": 1
+     }
+    },
+    "T-45": {
+     "code": {
+      "denominator": 20,
+      "both": 9,
+      "both_separately": 0,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 6,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.45,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 9,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 6,
+      "interface_failure": 1
+     }
+    },
+    "T-30": {
+     "code": {
+      "denominator": 20,
+      "both": 13,
+      "both_separately": 0,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.65,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 13,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1
+     }
+    },
+    "T-15": {
+     "code": {
+      "denominator": 20,
+      "both": 13,
+      "both_separately": 0,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.65,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 13,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1
+     }
+    },
+    "T-10": {
+     "code": {
+      "denominator": 20,
+      "both": 15,
+      "both_separately": 0,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.75,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 15,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1
+     }
+    },
+    "T-5": {
+     "code": {
+      "denominator": 20,
+      "both": 15,
+      "both_separately": 0,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.75,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 15,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1
+     }
+    },
+    "T-1": {
+     "code": {
+      "denominator": 20,
+      "both": 15,
+      "both_separately": 0,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.75,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 15,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1
+     }
+    }
+   },
+   "summary_fields": {
+    "denominator_source": "bsd_observed",
+    "conditional_quantiles": true,
+    "first_home_minutes_before": {
+     "p05": 42.0,
+     "p50": 58.0,
+     "p95": 75.0
+    },
+    "first_away_minutes_before": {
+     "p05": 10.0,
+     "p50": 58.0,
+     "p95": 75.0
+    },
+    "first_both_same_sheet_minutes_before": {
+     "p05": 10.0,
+     "p50": 58.0,
+     "p95": 75.0
+    },
+    "first_any_minutes_before": {
+     "p05": 42.0,
+     "p50": 58.0,
+     "p95": 75.0
+    },
+    "fixture_kickoff_versions_polled": 20,
+    "slots_claimed": 1320,
+    "observations": 1320,
+    "both_confirmed_fixtures": 15,
+    "both_missing_or_censored": 5,
+    "fixture_outcomes": {
+     "both": 15,
+     "home_only": 2,
+     "no_confirmed": 2,
+     "interface_failure": 1
+    },
+    "fixtures_with_missed_slots": 0,
+    "first_poll_both_confirmed": 0,
+    "first_both_censoring": {
+     "interval": 12,
+     "left": 3,
+     "right": 5
+    },
+    "first_home_censoring": {
+     "interval": 14,
+     "left": 3,
+     "right": 3
+    },
+    "first_away_censoring": {
+     "interval": 12,
+     "left": 3,
+     "right": 5
+    },
+    "official_arrivals": "not_measured",
+    "receipt_states": {
+     "predicted": 480,
+     "confirmed": 604,
+     "incomplete_confirmed": 170,
+     "http_error": 66
+    }
+   },
+   "per_fixture": [
+    {
+     "event": 1,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 2,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 3,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 4,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 5,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 6,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 7,
+     "scenario": "两队同在 T−42 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:18:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:17:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 8,
+     "scenario": "两队同在 T−42 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:18:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:17:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 9,
+     "scenario": "两队同在 T−42 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:18:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:17:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 10,
+     "scenario": "两队同在 T−42 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:18:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:17:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 11,
+     "scenario": "官方 T−90 已公布，BSD 到 T−75 才开始看",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "both",
+      "60": "both",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "left",
+      "first_confirmed_at": "2027-01-16T18:45:00.000000Z",
+      "last_observed_unconfirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 12,
+     "scenario": "官方 T−90 已公布，BSD 到 T−75 才开始看",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "both",
+      "60": "both",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "left",
+      "first_confirmed_at": "2027-01-16T18:45:00.000000Z",
+      "last_observed_unconfirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 13,
+     "scenario": "官方 T−90 已公布，BSD 到 T−75 才开始看",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "both",
+      "60": "both",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "left",
+      "first_confirmed_at": "2027-01-16T18:45:00.000000Z",
+      "last_observed_unconfirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 14,
+     "scenario": "主队 T−60，客队 T−12（落在 T−15 与 T−10 两次轮询之间）",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "home_only",
+      "45": "home_only",
+      "30": "home_only",
+      "15": "home_only",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:50:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:45:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 15,
+     "scenario": "主队 T−60，客队 T−12（落在 T−15 与 T−10 两次轮询之间）",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "home_only",
+      "45": "home_only",
+      "30": "home_only",
+      "15": "home_only",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:50:00.000000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:45:00.000000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 16,
+     "scenario": "只有主队到达，客队开球前一直没有",
+     "arrival_state": "home_only",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "home_only",
+      "30": "home_only",
+      "15": "home_only",
+      "10": "home_only",
+      "5": "home_only",
+      "1": "home_only"
+     },
+     "first_both": {
+      "censoring": "right",
+      "first_confirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 17,
+     "scenario": "只有主队到达，客队开球前一直没有",
+     "arrival_state": "home_only",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "home_only",
+      "30": "home_only",
+      "15": "home_only",
+      "10": "home_only",
+      "5": "home_only",
+      "1": "home_only"
+     },
+     "first_both": {
+      "censoring": "right",
+      "first_confirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 18,
+     "scenario": "开球前一直只有预测阵容",
+     "arrival_state": "no_confirmed",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "no_confirmed",
+      "15": "no_confirmed",
+      "10": "no_confirmed",
+      "5": "no_confirmed",
+      "1": "no_confirmed"
+     },
+     "first_both": {
+      "censoring": "right",
+      "first_confirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 19,
+     "scenario": "开球前一直只有预测阵容",
+     "arrival_state": "no_confirmed",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "no_confirmed",
+      "15": "no_confirmed",
+      "10": "no_confirmed",
+      "5": "no_confirmed",
+      "1": "no_confirmed"
+     },
+     "first_both": {
+      "censoring": "right",
+      "first_confirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 20,
+     "scenario": "接口整段时间返回 HTTP 500",
+     "arrival_state": "interface_failure",
+     "cutoffs": {
+      "75": "interface_failure",
+      "60": "interface_failure",
+      "45": "interface_failure",
+      "30": "interface_failure",
+      "15": "interface_failure",
+      "10": "interface_failure",
+      "5": "interface_failure",
+      "1": "interface_failure"
+     },
+     "first_both": {
+      "censoring": "right",
+      "first_confirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 66,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    }
+   ],
+   "requests": {
+    "lineup_requests_per_match": [
+     66
+    ],
+    "bsd_requests_counted_on_matchday": 1300,
+    "day_plan_lineup_budget": 5361,
+    "day_plan_admitted": 20,
+    "day_plan_omitted": 0
+   }
+  },
+  "每次请求 1.5 秒": {
+   "latency_seconds_per_request": 1.5,
+   "by_cutoff": {
+    "T-75": {
+     "code": {
+      "denominator": 20,
+      "both": 0,
+      "both_separately": 0,
+      "home_only": 0,
+      "away_only": 0,
+      "no_confirmed": 19,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.0,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 3,
+      "home_only": 0,
+      "away_only": 0,
+      "no_confirmed": 16,
+      "interface_failure": 1
+     }
+    },
+    "T-60": {
+     "code": {
+      "denominator": 20,
+      "both": 3,
+      "both_separately": 0,
+      "home_only": 0,
+      "away_only": 0,
+      "no_confirmed": 16,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.15,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 3,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 14,
+      "interface_failure": 1
+     }
+    },
+    "T-45": {
+     "code": {
+      "denominator": 20,
+      "both": 9,
+      "both_separately": 0,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 6,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.45,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 9,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 6,
+      "interface_failure": 1
+     }
+    },
+    "T-30": {
+     "code": {
+      "denominator": 20,
+      "both": 13,
+      "both_separately": 0,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.65,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 13,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1
+     }
+    },
+    "T-15": {
+     "code": {
+      "denominator": 20,
+      "both": 13,
+      "both_separately": 0,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.65,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 13,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1
+     }
+    },
+    "T-10": {
+     "code": {
+      "denominator": 20,
+      "both": 13,
+      "both_separately": 0,
+      "home_only": 4,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.65,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 15,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1
+     }
+    },
+    "T-5": {
+     "code": {
+      "denominator": 20,
+      "both": 15,
+      "both_separately": 0,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.75,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 15,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1
+     }
+    },
+    "T-1": {
+     "code": {
+      "denominator": 20,
+      "both": 15,
+      "both_separately": 0,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1,
+      "no_receipt": 0,
+      "unbound": 0,
+      "unreached": 0
+     },
+     "code_both_fraction": 0.75,
+     "truth_visible_on_bsd_at_that_minute": {
+      "both": 15,
+      "home_only": 2,
+      "away_only": 0,
+      "no_confirmed": 2,
+      "interface_failure": 1
+     }
+    }
+   },
+   "summary_fields": {
+    "denominator_source": "bsd_observed",
+    "conditional_quantiles": true,
+    "first_home_minutes_before": {
+     "p05": 41.763,
+     "p50": 57.913,
+     "p95": 74.737
+    },
+    "first_away_minutes_before": {
+     "p05": 9.637,
+     "p50": 57.888,
+     "p95": 74.737
+    },
+    "first_both_same_sheet_minutes_before": {
+     "p05": 9.637,
+     "p50": 57.888,
+     "p95": 74.737
+    },
+    "first_any_minutes_before": {
+     "p05": 41.763,
+     "p50": 57.913,
+     "p95": 74.737
+    },
+    "fixture_kickoff_versions_polled": 20,
+    "slots_claimed": 1320,
+    "observations": 1320,
+    "both_confirmed_fixtures": 15,
+    "both_missing_or_censored": 5,
+    "fixture_outcomes": {
+     "both": 15,
+     "home_only": 2,
+     "no_confirmed": 2,
+     "interface_failure": 1
+    },
+    "fixtures_with_missed_slots": 0,
+    "first_poll_both_confirmed": 0,
+    "first_both_censoring": {
+     "interval": 12,
+     "left": 3,
+     "right": 5
+    },
+    "first_home_censoring": {
+     "interval": 14,
+     "left": 3,
+     "right": 3
+    },
+    "first_away_censoring": {
+     "interval": 12,
+     "left": 3,
+     "right": 5
+    },
+    "official_arrivals": "not_measured",
+    "receipt_states": {
+     "predicted": 480,
+     "confirmed": 604,
+     "incomplete_confirmed": 170,
+     "http_error": 66
+    }
+   },
+   "per_fixture": [
+    {
+     "event": 1,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:00.750000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:00.750000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 2,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:02.250000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:02.250000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 3,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:03.750000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:03.750000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 4,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:05.250000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:05.250000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 5,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:06.750000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:06.750000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 6,
+     "scenario": "两队同在 T−58 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:02:08.250000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:01:08.250000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 7,
+     "scenario": "两队同在 T−42 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:18:09.750000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:17:09.750000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 8,
+     "scenario": "两队同在 T−42 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:18:11.250000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:17:11.250000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 9,
+     "scenario": "两队同在 T−42 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:18:12.750000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:17:12.750000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 10,
+     "scenario": "两队同在 T−42 到达",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:18:14.250000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:17:14.250000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 11,
+     "scenario": "官方 T−90 已公布，BSD 到 T−75 才开始看",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "both",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "left",
+      "first_confirmed_at": "2027-01-16T18:45:15.750000Z",
+      "last_observed_unconfirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 12,
+     "scenario": "官方 T−90 已公布，BSD 到 T−75 才开始看",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "both",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "left",
+      "first_confirmed_at": "2027-01-16T18:45:17.250000Z",
+      "last_observed_unconfirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 13,
+     "scenario": "官方 T−90 已公布，BSD 到 T−75 才开始看",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "both",
+      "45": "both",
+      "30": "both",
+      "15": "both",
+      "10": "both",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "left",
+      "first_confirmed_at": "2027-01-16T18:45:18.750000Z",
+      "last_observed_unconfirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 14,
+     "scenario": "主队 T−60，客队 T−12（落在 T−15 与 T−10 两次轮询之间）",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "home_only",
+      "30": "home_only",
+      "15": "home_only",
+      "10": "home_only",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:50:20.250000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:45:20.250000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 15,
+     "scenario": "主队 T−60，客队 T−12（落在 T−15 与 T−10 两次轮询之间）",
+     "arrival_state": "both",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "home_only",
+      "30": "home_only",
+      "15": "home_only",
+      "10": "home_only",
+      "5": "both",
+      "1": "both"
+     },
+     "first_both": {
+      "censoring": "interval",
+      "first_confirmed_at": "2027-01-16T19:50:21.750000Z",
+      "last_observed_unconfirmed_at": "2027-01-16T19:45:21.750000Z"
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 16,
+     "scenario": "只有主队到达，客队开球前一直没有",
+     "arrival_state": "home_only",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "home_only",
+      "30": "home_only",
+      "15": "home_only",
+      "10": "home_only",
+      "5": "home_only",
+      "1": "home_only"
+     },
+     "first_both": {
+      "censoring": "right",
+      "first_confirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 17,
+     "scenario": "只有主队到达，客队开球前一直没有",
+     "arrival_state": "home_only",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "home_only",
+      "30": "home_only",
+      "15": "home_only",
+      "10": "home_only",
+      "5": "home_only",
+      "1": "home_only"
+     },
+     "first_both": {
+      "censoring": "right",
+      "first_confirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 18,
+     "scenario": "开球前一直只有预测阵容",
+     "arrival_state": "no_confirmed",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "no_confirmed",
+      "15": "no_confirmed",
+      "10": "no_confirmed",
+      "5": "no_confirmed",
+      "1": "no_confirmed"
+     },
+     "first_both": {
+      "censoring": "right",
+      "first_confirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 19,
+     "scenario": "开球前一直只有预测阵容",
+     "arrival_state": "no_confirmed",
+     "cutoffs": {
+      "75": "no_confirmed",
+      "60": "no_confirmed",
+      "45": "no_confirmed",
+      "30": "no_confirmed",
+      "15": "no_confirmed",
+      "10": "no_confirmed",
+      "5": "no_confirmed",
+      "1": "no_confirmed"
+     },
+     "first_both": {
+      "censoring": "right",
+      "first_confirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 0,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    },
+    {
+     "event": 20,
+     "scenario": "接口整段时间返回 HTTP 500",
+     "arrival_state": "interface_failure",
+     "cutoffs": {
+      "75": "interface_failure",
+      "60": "interface_failure",
+      "45": "interface_failure",
+      "30": "interface_failure",
+      "15": "interface_failure",
+      "10": "interface_failure",
+      "5": "interface_failure",
+      "1": "interface_failure"
+     },
+     "first_both": {
+      "censoring": "right",
+      "first_confirmed_at": null
+     },
+     "planned_slots": 66,
+     "slots_claimed": 66,
+     "receipts": 66,
+     "interface_failure_count": 66,
+     "official_pre_state": "unknown",
+     "official_pre_reason": "no_verified_official_publication_timeline"
+    }
+   ],
+   "requests": {
+    "lineup_requests_per_match": [
+     66
+    ],
+    "bsd_requests_counted_on_matchday": 1300,
+    "day_plan_lineup_budget": 5361,
+    "day_plan_admitted": 20,
+    "day_plan_omitted": 0
+   }
+  }
+ },
+ "C_requests_and_quota": {
+  "polls_per_fixture_in_code": 66,
+  "polls_on_the_matchday_itself": 65,
+  "lineup_cap_in_code": 5361,
+  "fixtures_per_utc_day_that_fit_if_all_slots_same_day": 81,
+  "fixtures_per_utc_day_that_fit_matchday_slots_only": 82
+ }
+}

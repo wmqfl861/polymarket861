@@ -1,0 +1,376 @@
+{
+ "identity": {
+  "claim": "一个盘口的两个方向都被记下、又落在同一组（闸门按比赛判定）时，两侧的 (兑付 − 含费成本) 之和恒等于 1 − (两侧含费成本之和)，与赛果无关、与模型无关；所以每组的平均值只取决于价差和手续费。",
+  "replay_means_by_world": [
+   {
+    "world": "世界一：模型处处没有信息，闸门与此无关",
+    "replay_admitted_mean_net": "-0.021382",
+    "replay_held_mean_net": "-0.021400",
+    "direct_admitted_net_when_model_likes": -0.10207,
+    "direct_held_net_when_model_likes": -0.08687,
+    "direct_admitted_close_minus_ask_when_model_likes": -0.0109,
+    "direct_held_close_minus_ask_when_model_likes": -0.01022
+   },
+   {
+    "world": "世界二：模型处处有信息，闸门与此无关",
+    "replay_admitted_mean_net": "-0.021382",
+    "replay_held_mean_net": "-0.021400",
+    "direct_admitted_net_when_model_likes": 0.12769,
+    "direct_held_net_when_model_likes": 0.00044,
+    "direct_admitted_close_minus_ask_when_model_likes": 0.04141,
+    "direct_held_close_minus_ask_when_model_likes": 0.02987
+   },
+   {
+    "world": "世界三：闸门有用（通过的比赛模型有信息，被拦的比赛没有）",
+    "replay_admitted_mean_net": "-0.021382",
+    "replay_held_mean_net": "-0.021400",
+    "direct_admitted_net_when_model_likes": 0.12769,
+    "direct_held_net_when_model_likes": -0.08687,
+    "direct_admitted_close_minus_ask_when_model_likes": 0.04141,
+    "direct_held_close_minus_ask_when_model_likes": -0.01022
+   }
+  ],
+  "replay_headline_identical_across_worlds": true
+ },
+ "worlds": [
+  {
+   "world": "世界一：模型处处没有信息，闸门与此无关",
+   "replay_output": {
+    "admitted": {
+     "unique_games": 190,
+     "first_observation_market_directions": 380,
+     "first_settled_with_cost": 380,
+     "mean_hypothetical_net_per_share": "-0.02138243684210526315789473684",
+     "mean_brier_first_observation": "0.2425175572631578947368421053",
+     "entry_price_bands": [
+      {
+       "share_price_interval": "[0,.25)",
+       "first_directions": 5,
+       "mean_hypothetical_net_per_share": "-0.2501642",
+       "mean_closing_mid_minus_first_ask": "0.02086",
+       "mean_predicted_probability": "0.23342",
+       "actual_win_frequency": "0"
+      },
+      {
+       "share_price_interval": "[.25,.50)",
+       "first_directions": 182,
+       "mean_hypothetical_net_per_share": "0.002501181318681318681318681319",
+       "mean_closing_mid_minus_first_ask": "-0.006311538461538461538461538462",
+       "mean_predicted_probability": "0.3664313186813186813186813187",
+       "actual_win_frequency": "0.3956043956043956043956043956"
+      },
+      {
+       "share_price_interval": "[.50,.75)",
+       "first_directions": 176,
+       "mean_hypothetical_net_per_share": "-0.04095926136363636363636363636",
+       "mean_closing_mid_minus_first_ask": "-0.01268465909090909090909090909",
+       "mean_predicted_probability": "0.6207085227272727272727272727",
+       "actual_win_frequency": "0.5965909090909090909090909091"
+      },
+      {
+       "share_price_interval": "[.75,1]",
+       "first_directions": 17,
+       "mean_hypothetical_net_per_share": "-0.007111176470588235294117647059",
+       "mean_closing_mid_minus_first_ask": "-0.03077058823529411764705882353",
+       "mean_predicted_probability": "0.7586882352941176470588235294",
+       "actual_win_frequency": "0.7647058823529411764705882353"
+      }
+     ]
+    },
+    "held": {
+     "unique_games": 210,
+     "first_observation_market_directions": 420,
+     "first_settled_with_cost": 420,
+     "mean_hypothetical_net_per_share": "-0.02140007619047619047619047619",
+     "mean_brier_first_observation": "0.2316531808571428571428571429",
+     "entry_price_bands": [
+      {
+       "share_price_interval": "[0,.25)",
+       "first_directions": 5,
+       "mean_hypothetical_net_per_share": "-0.0472512",
+       "mean_closing_mid_minus_first_ask": "0.01912",
+       "mean_predicted_probability": "0.21514",
+       "actual_win_frequency": "0.2"
+      },
+      {
+       "share_price_interval": "[.25,.50)",
+       "first_directions": 197,
+       "mean_hypothetical_net_per_share": "-0.01187805583756345177664974619",
+       "mean_closing_mid_minus_first_ask": "-0.01003654822335025380710659898",
+       "mean_predicted_probability": "0.3725487309644670050761421320",
+       "actual_win_frequency": "0.3807106598984771573604060914"
+      },
+      {
+       "share_price_interval": "[.50,.75)",
+       "first_directions": 208,
+       "mean_hypothetical_net_per_share": "-0.02704885096153846153846153846",
+       "mean_closing_mid_minus_first_ask": "-0.00955",
+       "mean_predicted_probability": "0.6137850961538461538461538462",
+       "actual_win_frequency": "0.6105769230769230769230769231"
+      },
+      {
+       "share_price_interval": "[.75,1]",
+       "first_directions": 10,
+       "mean_hypothetical_net_per_share": "-0.0785638",
+       "mean_closing_mid_minus_first_ask": "-0.0332",
+       "mean_predicted_probability": "0.78649",
+       "actual_win_frequency": "0.7"
+      }
+     ]
+    }
+   },
+   "replay_fields_conditioned_on_model_gap": [
+    "first_observation_market_directions",
+    "scored_first_observation_market_directions"
+   ],
+   "not_in_replay_output": {
+    "admitted": {
+     "all_directions_mean_payout_minus_cost": -0.02138,
+     "directions_where_model_exceeds_cost_by_3pp": 82,
+     "mean_payout_minus_cost_when_model_exceeds_cost_by_3pp": -0.10207,
+     "mean_close_minus_ask_when_model_exceeds_cost_by_3pp": -0.0109,
+     "sd_payout_minus_cost_when_model_exceeds_cost_by_3pp": 0.49315,
+     "sd_close_minus_ask_when_model_exceeds_cost_by_3pp": 0.02906,
+     "model_brier_one_row_per_market": 0.24252,
+     "first_mid_brier_one_row_per_market": 0.23358
+    },
+    "held": {
+     "all_directions_mean_payout_minus_cost": -0.0214,
+     "directions_where_model_exceeds_cost_by_3pp": 85,
+     "mean_payout_minus_cost_when_model_exceeds_cost_by_3pp": -0.08687,
+     "mean_close_minus_ask_when_model_exceeds_cost_by_3pp": -0.01022,
+     "sd_payout_minus_cost_when_model_exceeds_cost_by_3pp": 0.48161,
+     "sd_close_minus_ask_when_model_exceeds_cost_by_3pp": 0.03006,
+     "model_brier_one_row_per_market": 0.23165,
+     "first_mid_brier_one_row_per_market": 0.22661
+    }
+   }
+  },
+  {
+   "world": "世界二：模型处处有信息，闸门与此无关",
+   "replay_output": {
+    "admitted": {
+     "unique_games": 190,
+     "first_observation_market_directions": 380,
+     "first_settled_with_cost": 380,
+     "mean_hypothetical_net_per_share": "-0.02138243684210526315789473684",
+     "mean_brier_first_observation": "0.2339489558947368421052631579",
+     "entry_price_bands": [
+      {
+       "share_price_interval": "[0,.25)",
+       "first_directions": 5,
+       "mean_hypothetical_net_per_share": "-0.2501642",
+       "mean_closing_mid_minus_first_ask": "0.02086",
+       "mean_predicted_probability": "0.26952",
+       "actual_win_frequency": "0"
+      },
+      {
+       "share_price_interval": "[.25,.50)",
+       "first_directions": 182,
+       "mean_hypothetical_net_per_share": "0.002501181318681318681318681319",
+       "mean_closing_mid_minus_first_ask": "-0.006311538461538461538461538462",
+       "mean_predicted_probability": "0.3731862637362637362637362637",
+       "actual_win_frequency": "0.3956043956043956043956043956"
+      },
+      {
+       "share_price_interval": "[.50,.75)",
+       "first_directions": 176,
+       "mean_hypothetical_net_per_share": "-0.04095926136363636363636363636",
+       "mean_closing_mid_minus_first_ask": "-0.01268465909090909090909090909",
+       "mean_predicted_probability": "0.6153954545454545454545454545",
+       "actual_win_frequency": "0.5965909090909090909090909091"
+      },
+      {
+       "share_price_interval": "[.75,1]",
+       "first_directions": 17,
+       "mean_hypothetical_net_per_share": "-0.007111176470588235294117647059",
+       "mean_closing_mid_minus_first_ask": "-0.03077058823529411764705882353",
+       "mean_predicted_probability": "0.7307588235294117647058823529",
+       "actual_win_frequency": "0.7647058823529411764705882353"
+      }
+     ]
+    },
+    "held": {
+     "unique_games": 210,
+     "first_observation_market_directions": 420,
+     "first_settled_with_cost": 420,
+     "mean_hypothetical_net_per_share": "-0.02140007619047619047619047619",
+     "mean_brier_first_observation": "0.227032632",
+     "entry_price_bands": [
+      {
+       "share_price_interval": "[0,.25)",
+       "first_directions": 5,
+       "mean_hypothetical_net_per_share": "-0.0472512",
+       "mean_closing_mid_minus_first_ask": "0.01912",
+       "mean_predicted_probability": "0.2651",
+       "actual_win_frequency": "0.2"
+      },
+      {
+       "share_price_interval": "[.25,.50)",
+       "first_directions": 197,
+       "mean_hypothetical_net_per_share": "-0.01187805583756345177664974619",
+       "mean_closing_mid_minus_first_ask": "-0.01003654822335025380710659898",
+       "mean_predicted_probability": "0.3720949238578680203045685279",
+       "actual_win_frequency": "0.3807106598984771573604060914"
+      },
+      {
+       "share_price_interval": "[.50,.75)",
+       "first_directions": 208,
+       "mean_hypothetical_net_per_share": "-0.02704885096153846153846153846",
+       "mean_closing_mid_minus_first_ask": "-0.00955",
+       "mean_predicted_probability": "0.6156173076923076923076923077",
+       "actual_win_frequency": "0.6105769230769230769230769231"
+      },
+      {
+       "share_price_interval": "[.75,1]",
+       "first_directions": 10,
+       "mean_hypothetical_net_per_share": "-0.0785638",
+       "mean_closing_mid_minus_first_ask": "-0.0332",
+       "mean_predicted_probability": "0.73234",
+       "actual_win_frequency": "0.7"
+      }
+     ]
+    }
+   },
+   "replay_fields_conditioned_on_model_gap": [
+    "first_observation_market_directions",
+    "scored_first_observation_market_directions"
+   ],
+   "not_in_replay_output": {
+    "admitted": {
+     "all_directions_mean_payout_minus_cost": -0.02138,
+     "directions_where_model_exceeds_cost_by_3pp": 27,
+     "mean_payout_minus_cost_when_model_exceeds_cost_by_3pp": 0.12769,
+     "mean_close_minus_ask_when_model_exceeds_cost_by_3pp": 0.04141,
+     "sd_payout_minus_cost_when_model_exceeds_cost_by_3pp": 0.47455,
+     "sd_close_minus_ask_when_model_exceeds_cost_by_3pp": 0.02081,
+     "model_brier_one_row_per_market": 0.23395,
+     "first_mid_brier_one_row_per_market": 0.23358
+    },
+    "held": {
+     "all_directions_mean_payout_minus_cost": -0.0214,
+     "directions_where_model_exceeds_cost_by_3pp": 35,
+     "mean_payout_minus_cost_when_model_exceeds_cost_by_3pp": 0.00044,
+     "mean_close_minus_ask_when_model_exceeds_cost_by_3pp": 0.02987,
+     "sd_payout_minus_cost_when_model_exceeds_cost_by_3pp": 0.49037,
+     "sd_close_minus_ask_when_model_exceeds_cost_by_3pp": 0.0178,
+     "model_brier_one_row_per_market": 0.22703,
+     "first_mid_brier_one_row_per_market": 0.22661
+    }
+   }
+  },
+  {
+   "world": "世界三：闸门有用（通过的比赛模型有信息，被拦的比赛没有）",
+   "replay_output": {
+    "admitted": {
+     "unique_games": 190,
+     "first_observation_market_directions": 380,
+     "first_settled_with_cost": 380,
+     "mean_hypothetical_net_per_share": "-0.02138243684210526315789473684",
+     "mean_brier_first_observation": "0.2339489558947368421052631579",
+     "entry_price_bands": [
+      {
+       "share_price_interval": "[0,.25)",
+       "first_directions": 5,
+       "mean_hypothetical_net_per_share": "-0.2501642",
+       "mean_closing_mid_minus_first_ask": "0.02086",
+       "mean_predicted_probability": "0.26952",
+       "actual_win_frequency": "0"
+      },
+      {
+       "share_price_interval": "[.25,.50)",
+       "first_directions": 182,
+       "mean_hypothetical_net_per_share": "0.002501181318681318681318681319",
+       "mean_closing_mid_minus_first_ask": "-0.006311538461538461538461538462",
+       "mean_predicted_probability": "0.3731862637362637362637362637",
+       "actual_win_frequency": "0.3956043956043956043956043956"
+      },
+      {
+       "share_price_interval": "[.50,.75)",
+       "first_directions": 176,
+       "mean_hypothetical_net_per_share": "-0.04095926136363636363636363636",
+       "mean_closing_mid_minus_first_ask": "-0.01268465909090909090909090909",
+       "mean_predicted_probability": "0.6153954545454545454545454545",
+       "actual_win_frequency": "0.5965909090909090909090909091"
+      },
+      {
+       "share_price_interval": "[.75,1]",
+       "first_directions": 17,
+       "mean_hypothetical_net_per_share": "-0.007111176470588235294117647059",
+       "mean_closing_mid_minus_first_ask": "-0.03077058823529411764705882353",
+       "mean_predicted_probability": "0.7307588235294117647058823529",
+       "actual_win_frequency": "0.7647058823529411764705882353"
+      }
+     ]
+    },
+    "held": {
+     "unique_games": 210,
+     "first_observation_market_directions": 420,
+     "first_settled_with_cost": 420,
+     "mean_hypothetical_net_per_share": "-0.02140007619047619047619047619",
+     "mean_brier_first_observation": "0.2316531808571428571428571429",
+     "entry_price_bands": [
+      {
+       "share_price_interval": "[0,.25)",
+       "first_directions": 5,
+       "mean_hypothetical_net_per_share": "-0.0472512",
+       "mean_closing_mid_minus_first_ask": "0.01912",
+       "mean_predicted_probability": "0.21514",
+       "actual_win_frequency": "0.2"
+      },
+      {
+       "share_price_interval": "[.25,.50)",
+       "first_directions": 197,
+       "mean_hypothetical_net_per_share": "-0.01187805583756345177664974619",
+       "mean_closing_mid_minus_first_ask": "-0.01003654822335025380710659898",
+       "mean_predicted_probability": "0.3725487309644670050761421320",
+       "actual_win_frequency": "0.3807106598984771573604060914"
+      },
+      {
+       "share_price_interval": "[.50,.75)",
+       "first_directions": 208,
+       "mean_hypothetical_net_per_share": "-0.02704885096153846153846153846",
+       "mean_closing_mid_minus_first_ask": "-0.00955",
+       "mean_predicted_probability": "0.6137850961538461538461538462",
+       "actual_win_frequency": "0.6105769230769230769230769231"
+      },
+      {
+       "share_price_interval": "[.75,1]",
+       "first_directions": 10,
+       "mean_hypothetical_net_per_share": "-0.0785638",
+       "mean_closing_mid_minus_first_ask": "-0.0332",
+       "mean_predicted_probability": "0.78649",
+       "actual_win_frequency": "0.7"
+      }
+     ]
+    }
+   },
+   "replay_fields_conditioned_on_model_gap": [
+    "first_observation_market_directions",
+    "scored_first_observation_market_directions"
+   ],
+   "not_in_replay_output": {
+    "admitted": {
+     "all_directions_mean_payout_minus_cost": -0.02138,
+     "directions_where_model_exceeds_cost_by_3pp": 27,
+     "mean_payout_minus_cost_when_model_exceeds_cost_by_3pp": 0.12769,
+     "mean_close_minus_ask_when_model_exceeds_cost_by_3pp": 0.04141,
+     "sd_payout_minus_cost_when_model_exceeds_cost_by_3pp": 0.47455,
+     "sd_close_minus_ask_when_model_exceeds_cost_by_3pp": 0.02081,
+     "model_brier_one_row_per_market": 0.23395,
+     "first_mid_brier_one_row_per_market": 0.23358
+    },
+    "held": {
+     "all_directions_mean_payout_minus_cost": -0.0214,
+     "directions_where_model_exceeds_cost_by_3pp": 85,
+     "mean_payout_minus_cost_when_model_exceeds_cost_by_3pp": -0.08687,
+     "mean_close_minus_ask_when_model_exceeds_cost_by_3pp": -0.01022,
+     "sd_payout_minus_cost_when_model_exceeds_cost_by_3pp": 0.48161,
+     "sd_close_minus_ask_when_model_exceeds_cost_by_3pp": 0.03006,
+     "model_brier_one_row_per_market": 0.23165,
+     "first_mid_brier_one_row_per_market": 0.22661
+    }
+   }
+  }
+ ]
+}

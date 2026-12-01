@@ -1,0 +1,1156 @@
+[
+  {
+    "label": "A 仓库测试原样：合成报告替换真实取证",
+    "synthetic_scout_report": true,
+    "manually_registered_team_reviews": [],
+    "states_after_freeze": [
+      "frozen"
+    ],
+    "states_after_execution": [
+      "filled"
+    ],
+    "intent_status": "filled",
+    "intent_reason": null,
+    "gate_eligible": true,
+    "gate_reasons": [],
+    "freeze_evidence_sha256": "be764c51db0d6e8da24d51d7b8d7e3e48ae613064dbb3fa8fe387935d993dcde",
+    "execution_gate_eligible": true,
+    "execution_gate_reasons": [],
+    "execution_evidence_sha256": "be764c51db0d6e8da24d51d7b8d7e3e48ae613064dbb3fa8fe387935d993dcde",
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "fixture://scout/Southbank FC",
+        "sha256": "c8a4d242dd31ca16e89b0816b199131c89c0f3349e6657baf03eee022b98b144",
+        "observed_at": "2026-03-01T15:22:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "fixture://scout/Northbridge FC",
+        "sha256": "ac42b07263a551c622596872ac38a31f43e70b60a6b07d699e8f12b962babc6c",
+        "observed_at": "2026-03-01T15:22:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "fixture://scout/Southbank FC",
+        "sha256": "c8a4d242dd31ca16e89b0816b199131c89c0f3349e6657baf03eee022b98b144",
+        "observed_at": "2026-03-01T15:22:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "fixture://scout/Northbridge FC",
+        "sha256": "ac42b07263a551c622596872ac38a31f43e70b60a6b07d699e8f12b962babc6c",
+        "observed_at": "2026-03-01T15:22:00.000000Z"
+      }
+    },
+    "check_states": {
+      "availability": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "schedule": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "team_news": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      }
+    },
+    "cash": "9981.600000",
+    "initial_cash": "10000"
+  },
+  {
+    "label": "B 去掉合成报告，走真实 epl_formal_context",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [],
+    "states_after_freeze": [
+      "skipped"
+    ],
+    "states_after_execution": [],
+    "intent_status": "skipped",
+    "intent_reason": "pregame evidence: native_match_evidence_unavailable: missing original schedule confirmation",
+    "gate_eligible": false,
+    "gate_reasons": [
+      "native_match_evidence_unavailable: missing original schedule confirmation"
+    ],
+    "freeze_evidence_sha256": null,
+    "execution_gate_eligible": null,
+    "execution_gate_reasons": null,
+    "execution_evidence_sha256": null,
+    "availability_at_freeze": {},
+    "availability_at_execution": {},
+    "check_states": {},
+    "cash": "10000",
+    "initial_cash": "10000"
+  },
+  {
+    "label": "C0 真实路径 + 合成的双源赛程确认，不登记任何球队复核",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [],
+    "states_after_freeze": [
+      "skipped"
+    ],
+    "states_after_execution": [],
+    "intent_status": "skipped",
+    "intent_reason": "pregame evidence: availability.home.no_verified_team_availability_review, availability.away.no_verified_team_availability_review, player_form.home.no_verified_team_player_form_review, player_form.away.no_verified_team_player_form_review, team_news.home.no_verified_team_team_news_review, team_news.away.no_verified_team_team_news_review, schedule.home.incomplete_match_schedule_or_fitted_team_history, schedule.away.incomplete_match_schedule_or_fitted_team_history",
+    "gate_eligible": false,
+    "gate_reasons": [
+      "availability.home.no_verified_team_availability_review",
+      "availability.away.no_verified_team_availability_review",
+      "player_form.home.no_verified_team_player_form_review",
+      "player_form.away.no_verified_team_player_form_review",
+      "team_news.home.no_verified_team_team_news_review",
+      "team_news.away.no_verified_team_team_news_review",
+      "schedule.home.incomplete_match_schedule_or_fitted_team_history",
+      "schedule.away.incomplete_match_schedule_or_fitted_team_history"
+    ],
+    "freeze_evidence_sha256": "e86ce1b3e9947afe6f63754cfb8317d2fdcb8e4f040964bb811c6736f5e9a223",
+    "execution_gate_eligible": null,
+    "execution_gate_reasons": null,
+    "execution_evidence_sha256": null,
+    "availability_at_freeze": {
+      "away": {
+        "state": "unknown",
+        "source": null,
+        "sha256": null,
+        "observed_at": null
+      },
+      "home": {
+        "state": "unknown",
+        "source": null,
+        "sha256": null,
+        "observed_at": null
+      }
+    },
+    "availability_at_execution": {},
+    "check_states": {
+      "availability": {
+        "away": [
+          "unknown",
+          "no_verified_team_availability_review"
+        ],
+        "home": [
+          "unknown",
+          "no_verified_team_availability_review"
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "unknown",
+          "no_verified_team_player_form_review"
+        ],
+        "home": [
+          "unknown",
+          "no_verified_team_player_form_review"
+        ]
+      },
+      "schedule": {
+        "away": [
+          "unassessed",
+          "incomplete_match_schedule_or_fitted_team_history"
+        ],
+        "home": [
+          "unassessed",
+          "incomplete_match_schedule_or_fitted_team_history"
+        ]
+      },
+      "team_news": {
+        "away": [
+          "unknown",
+          "no_verified_team_team_news_review"
+        ],
+        "home": [
+          "unknown",
+          "no_verified_team_team_news_review"
+        ]
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000"
+  },
+  {
+    "label": "C1 同上 + 人工登记两队的球队新闻复核",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [
+      "home:team_news",
+      "away:team_news"
+    ],
+    "states_after_freeze": [
+      "skipped"
+    ],
+    "states_after_execution": [],
+    "intent_status": "skipped",
+    "intent_reason": "pregame evidence: availability.home.no_verified_team_availability_review, availability.away.no_verified_team_availability_review, player_form.home.no_verified_team_player_form_review, player_form.away.no_verified_team_player_form_review, schedule.home.incomplete_match_schedule_or_fitted_team_history, schedule.away.incomplete_match_schedule_or_fitted_team_history",
+    "gate_eligible": false,
+    "gate_reasons": [
+      "availability.home.no_verified_team_availability_review",
+      "availability.away.no_verified_team_availability_review",
+      "player_form.home.no_verified_team_player_form_review",
+      "player_form.away.no_verified_team_player_form_review",
+      "schedule.home.incomplete_match_schedule_or_fitted_team_history",
+      "schedule.away.incomplete_match_schedule_or_fitted_team_history"
+    ],
+    "freeze_evidence_sha256": "bbb0293eccd0855ed280140585e22f5e405ea2de3076eb1ac301b1ef0d5b082e",
+    "execution_gate_eligible": null,
+    "execution_gate_reasons": null,
+    "execution_evidence_sha256": null,
+    "availability_at_freeze": {
+      "away": {
+        "state": "unknown",
+        "source": null,
+        "sha256": null,
+        "observed_at": null
+      },
+      "home": {
+        "state": "unknown",
+        "source": null,
+        "sha256": null,
+        "observed_at": null
+      }
+    },
+    "availability_at_execution": {},
+    "check_states": {
+      "availability": {
+        "away": [
+          "unknown",
+          "no_verified_team_availability_review"
+        ],
+        "home": [
+          "unknown",
+          "no_verified_team_availability_review"
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "unknown",
+          "no_verified_team_player_form_review"
+        ],
+        "home": [
+          "unknown",
+          "no_verified_team_player_form_review"
+        ]
+      },
+      "schedule": {
+        "away": [
+          "unassessed",
+          "incomplete_match_schedule_or_fitted_team_history"
+        ],
+        "home": [
+          "unassessed",
+          "incomplete_match_schedule_or_fitted_team_history"
+        ]
+      },
+      "team_news": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000"
+  },
+  {
+    "label": "C2 同上 + 人工登记两队的球员状态与球队新闻复核",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [
+      "home:player_form",
+      "home:team_news",
+      "away:player_form",
+      "away:team_news"
+    ],
+    "states_after_freeze": [
+      "skipped"
+    ],
+    "states_after_execution": [],
+    "intent_status": "skipped",
+    "intent_reason": "pregame evidence: availability.home.no_verified_team_availability_review, availability.away.no_verified_team_availability_review, schedule.home.incomplete_match_schedule_or_fitted_team_history, schedule.away.incomplete_match_schedule_or_fitted_team_history",
+    "gate_eligible": false,
+    "gate_reasons": [
+      "availability.home.no_verified_team_availability_review",
+      "availability.away.no_verified_team_availability_review",
+      "schedule.home.incomplete_match_schedule_or_fitted_team_history",
+      "schedule.away.incomplete_match_schedule_or_fitted_team_history"
+    ],
+    "freeze_evidence_sha256": "3a47ea4efe21d482a8e6c370c9072e0dfc193e1712fc591089f2f3f926cf39ea",
+    "execution_gate_eligible": null,
+    "execution_gate_reasons": null,
+    "execution_evidence_sha256": null,
+    "availability_at_freeze": {
+      "away": {
+        "state": "unknown",
+        "source": null,
+        "sha256": null,
+        "observed_at": null
+      },
+      "home": {
+        "state": "unknown",
+        "source": null,
+        "sha256": null,
+        "observed_at": null
+      }
+    },
+    "availability_at_execution": {},
+    "check_states": {
+      "availability": {
+        "away": [
+          "unknown",
+          "no_verified_team_availability_review"
+        ],
+        "home": [
+          "unknown",
+          "no_verified_team_availability_review"
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "schedule": {
+        "away": [
+          "unassessed",
+          "incomplete_match_schedule_or_fitted_team_history"
+        ],
+        "home": [
+          "unassessed",
+          "incomplete_match_schedule_or_fitted_team_history"
+        ]
+      },
+      "team_news": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000"
+  },
+  {
+    "label": "C3 同上 + 人工登记两队全部三项复核（共六份）",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [
+      "home:availability",
+      "home:player_form",
+      "home:team_news",
+      "away:availability",
+      "away:player_form",
+      "away:team_news"
+    ],
+    "states_after_freeze": [
+      "skipped"
+    ],
+    "states_after_execution": [],
+    "intent_status": "skipped",
+    "intent_reason": "pregame evidence: schedule.home.incomplete_match_schedule_or_fitted_team_history, schedule.away.incomplete_match_schedule_or_fitted_team_history",
+    "gate_eligible": false,
+    "gate_reasons": [
+      "schedule.home.incomplete_match_schedule_or_fitted_team_history",
+      "schedule.away.incomplete_match_schedule_or_fitted_team_history"
+    ],
+    "freeze_evidence_sha256": "f906911d3ab9b3858f33d22d2cfa7ea472c5adbc4b1c2f239e45fee3666fb4f2",
+    "execution_gate_eligible": null,
+    "execution_gate_reasons": null,
+    "execution_evidence_sha256": null,
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-desk",
+        "sha256": "052f9c53c810b14a28483862abf16d60751e77dd992e567b37614516cfc9d27f",
+        "observed_at": "2026-03-01T15:24:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-desk",
+        "sha256": "d1aba12663fd70210ccfccddfbd37989525d1c813badc9b8836682c059e5b215",
+        "observed_at": "2026-03-01T15:24:00.000000Z"
+      }
+    },
+    "availability_at_execution": {},
+    "check_states": {
+      "availability": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "schedule": {
+        "away": [
+          "unassessed",
+          "incomplete_match_schedule_or_fitted_team_history"
+        ],
+        "home": [
+          "unassessed",
+          "incomplete_match_schedule_or_fitted_team_history"
+        ]
+      },
+      "team_news": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000"
+  },
+  {
+    "label": "C4 同 C3，并按生产里正常拟合的预测处理（去掉夹具的回退标记）",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [
+      "home:availability",
+      "home:player_form",
+      "home:team_news",
+      "away:availability",
+      "away:player_form",
+      "away:team_news"
+    ],
+    "states_after_freeze": [
+      "frozen"
+    ],
+    "states_after_execution": [
+      "filled"
+    ],
+    "intent_status": "filled",
+    "intent_reason": null,
+    "gate_eligible": true,
+    "gate_reasons": [],
+    "freeze_evidence_sha256": "2d6898dcf256d0d0dc34812f01d44cece793986ec1425e00d02714c1fdee294f",
+    "execution_gate_eligible": true,
+    "execution_gate_reasons": [],
+    "execution_evidence_sha256": "2d6898dcf256d0d0dc34812f01d44cece793986ec1425e00d02714c1fdee294f",
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-desk",
+        "sha256": "052f9c53c810b14a28483862abf16d60751e77dd992e567b37614516cfc9d27f",
+        "observed_at": "2026-03-01T15:24:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-desk",
+        "sha256": "d1aba12663fd70210ccfccddfbd37989525d1c813badc9b8836682c059e5b215",
+        "observed_at": "2026-03-01T15:24:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "probe-desk",
+        "sha256": "052f9c53c810b14a28483862abf16d60751e77dd992e567b37614516cfc9d27f",
+        "observed_at": "2026-03-01T15:24:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-desk",
+        "sha256": "d1aba12663fd70210ccfccddfbd37989525d1c813badc9b8836682c059e5b215",
+        "observed_at": "2026-03-01T15:24:00.000000Z"
+      }
+    },
+    "check_states": {
+      "availability": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "schedule": {
+        "away": [
+          "applied",
+          null
+        ],
+        "home": [
+          "applied",
+          null
+        ]
+      },
+      "team_news": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      }
+    },
+    "cash": "9981.600000",
+    "initial_cash": "10000"
+  },
+  {
+    "label": "C5 同 C4，但六份复核一份都不登记",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [],
+    "states_after_freeze": [
+      "skipped"
+    ],
+    "states_after_execution": [],
+    "intent_status": "skipped",
+    "intent_reason": "pregame evidence: availability.home.no_verified_team_availability_review, availability.away.no_verified_team_availability_review, player_form.home.no_verified_team_player_form_review, player_form.away.no_verified_team_player_form_review, team_news.home.no_verified_team_team_news_review, team_news.away.no_verified_team_team_news_review",
+    "gate_eligible": false,
+    "gate_reasons": [
+      "availability.home.no_verified_team_availability_review",
+      "availability.away.no_verified_team_availability_review",
+      "player_form.home.no_verified_team_player_form_review",
+      "player_form.away.no_verified_team_player_form_review",
+      "team_news.home.no_verified_team_team_news_review",
+      "team_news.away.no_verified_team_team_news_review"
+    ],
+    "freeze_evidence_sha256": "c2c66e51ebaab44a712be04118c06962f93a436ff8d0383d8576f4039db9c795",
+    "execution_gate_eligible": null,
+    "execution_gate_reasons": null,
+    "execution_evidence_sha256": null,
+    "availability_at_freeze": {
+      "away": {
+        "state": "unknown",
+        "source": null,
+        "sha256": null,
+        "observed_at": null
+      },
+      "home": {
+        "state": "unknown",
+        "source": null,
+        "sha256": null,
+        "observed_at": null
+      }
+    },
+    "availability_at_execution": {},
+    "check_states": {
+      "availability": {
+        "away": [
+          "unknown",
+          "no_verified_team_availability_review"
+        ],
+        "home": [
+          "unknown",
+          "no_verified_team_availability_review"
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "unknown",
+          "no_verified_team_player_form_review"
+        ],
+        "home": [
+          "unknown",
+          "no_verified_team_player_form_review"
+        ]
+      },
+      "schedule": {
+        "away": [
+          "applied",
+          null
+        ],
+        "home": [
+          "applied",
+          null
+        ]
+      },
+      "team_news": {
+        "away": [
+          "unknown",
+          "no_verified_team_team_news_review"
+        ],
+        "home": [
+          "unknown",
+          "no_verified_team_team_news_review"
+        ]
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000"
+  },
+  {
+    "label": "D1 伤停由新闻采集自动放行（冻结前 10 分钟轮询过一次），另登记四份复核",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [
+      "home:player_form",
+      "home:team_news",
+      "away:player_form",
+      "away:team_news"
+    ],
+    "states_after_freeze": [
+      "frozen"
+    ],
+    "states_after_execution": [
+      "filled"
+    ],
+    "intent_status": "filled",
+    "intent_reason": null,
+    "gate_eligible": true,
+    "gate_reasons": [],
+    "freeze_evidence_sha256": "d2a879f39283122b429b7f02a6f792b13ec34233acc107bf0bc6b5787a98efea",
+    "execution_gate_eligible": true,
+    "execution_gate_reasons": [],
+    "execution_evidence_sha256": "d2a879f39283122b429b7f02a6f792b13ec34233acc107bf0bc6b5787a98efea",
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "0bbdaa39aaf6c2553bdcc61a5eab405aad4bcfdc997a344309eb3f4cebe487b3",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "0bbdaa39aaf6c2553bdcc61a5eab405aad4bcfdc997a344309eb3f4cebe487b3",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "0bbdaa39aaf6c2553bdcc61a5eab405aad4bcfdc997a344309eb3f4cebe487b3",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "0bbdaa39aaf6c2553bdcc61a5eab405aad4bcfdc997a344309eb3f4cebe487b3",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "check_states": {
+      "availability": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "schedule": {
+        "away": [
+          "applied",
+          null
+        ],
+        "home": [
+          "applied",
+          null
+        ]
+      },
+      "team_news": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      }
+    },
+    "cash": "9981.600000",
+    "initial_cash": "10000",
+    "news_polls_relative_to_cutoff_seconds": [
+      -600.0
+    ],
+    "active_player_facts_in_news_snapshot": []
+  },
+  {
+    "label": "D2 同 D1，但冻结与成交之间新闻采集又轮询了一次，内容没有任何变化",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [
+      "home:player_form",
+      "home:team_news",
+      "away:player_form",
+      "away:team_news"
+    ],
+    "states_after_freeze": [
+      "frozen"
+    ],
+    "states_after_execution": [
+      "filled"
+    ],
+    "intent_status": "filled",
+    "intent_reason": null,
+    "gate_eligible": true,
+    "gate_reasons": [],
+    "freeze_evidence_sha256": "d2a879f39283122b429b7f02a6f792b13ec34233acc107bf0bc6b5787a98efea",
+    "execution_gate_eligible": true,
+    "execution_gate_reasons": [],
+    "execution_evidence_sha256": "9ef47684b4ff8a93a83429c02a436ee00f6a812a09dd1ca8c414641d4862bafe",
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "0bbdaa39aaf6c2553bdcc61a5eab405aad4bcfdc997a344309eb3f4cebe487b3",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "0bbdaa39aaf6c2553bdcc61a5eab405aad4bcfdc997a344309eb3f4cebe487b3",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "0bbdaa39aaf6c2553bdcc61a5eab405aad4bcfdc997a344309eb3f4cebe487b3",
+        "observed_at": "2026-03-01T15:30:01.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "0bbdaa39aaf6c2553bdcc61a5eab405aad4bcfdc997a344309eb3f4cebe487b3",
+        "observed_at": "2026-03-01T15:30:01.000000Z"
+      }
+    },
+    "check_states": {
+      "availability": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "schedule": {
+        "away": [
+          "applied",
+          null
+        ],
+        "home": [
+          "applied",
+          null
+        ]
+      },
+      "team_news": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      }
+    },
+    "cash": "9981.600000",
+    "initial_cash": "10000",
+    "news_polls_relative_to_cutoff_seconds": [
+      -600.0,
+      1.0
+    ],
+    "active_player_facts_in_news_snapshot": []
+  },
+  {
+    "label": "D3 同 D1，但新闻快照里主队有一条有效的伤病事实",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [
+      "home:player_form",
+      "home:team_news",
+      "away:player_form",
+      "away:team_news"
+    ],
+    "states_after_freeze": [
+      "skipped"
+    ],
+    "states_after_execution": [],
+    "intent_status": "skipped",
+    "intent_reason": "pregame evidence: availability.home.latest_availability_differs_from_priced_facts",
+    "gate_eligible": false,
+    "gate_reasons": [
+      "availability.home.latest_availability_differs_from_priced_facts"
+    ],
+    "freeze_evidence_sha256": "4f3bd388d41085ec0e6d828ac6522c5b03f98b197b12976833db86b9f3e67517",
+    "execution_gate_eligible": null,
+    "execution_gate_reasons": null,
+    "execution_evidence_sha256": null,
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "0bbdaa39aaf6c2553bdcc61a5eab405aad4bcfdc997a344309eb3f4cebe487b3",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "unassessed",
+        "source": null,
+        "sha256": null,
+        "observed_at": null
+      }
+    },
+    "availability_at_execution": {},
+    "check_states": {
+      "availability": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "unassessed",
+          "latest_availability_differs_from_priced_facts"
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "schedule": {
+        "away": [
+          "applied",
+          null
+        ],
+        "home": [
+          "applied",
+          null
+        ]
+      },
+      "team_news": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000",
+    "news_polls_relative_to_cutoff_seconds": [
+      -600.0
+    ],
+    "active_player_facts_in_news_snapshot": [
+      {
+        "id": "probe-fact-1",
+        "team": "Northbridge FC",
+        "player_id": "p-9",
+        "event": "injury",
+        "status": "confirmed",
+        "availability": "out",
+        "chance_of_playing": 0,
+        "position": "FW",
+        "revision": 1,
+        "conflict": false,
+        "suspension_competition": null
+      }
+    ]
+  },
+  {
+    "label": "D4 同 D3，再人工登记两队的伤停复核（六份复核齐全）",
+    "synthetic_scout_report": false,
+    "manually_registered_team_reviews": [
+      "home:availability",
+      "home:player_form",
+      "home:team_news",
+      "away:availability",
+      "away:player_form",
+      "away:team_news"
+    ],
+    "states_after_freeze": [
+      "skipped"
+    ],
+    "states_after_execution": [],
+    "intent_status": "skipped",
+    "intent_reason": "pregame evidence: availability.home.latest_availability_differs_from_priced_facts",
+    "gate_eligible": false,
+    "gate_reasons": [
+      "availability.home.latest_availability_differs_from_priced_facts"
+    ],
+    "freeze_evidence_sha256": "6feb56e25d4ea05b8d178765935e08cbe212b1bff782b9eb8928757eb85e3fcc",
+    "execution_gate_eligible": null,
+    "execution_gate_reasons": null,
+    "execution_evidence_sha256": null,
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "0bbdaa39aaf6c2553bdcc61a5eab405aad4bcfdc997a344309eb3f4cebe487b3",
+        "observed_at": "2026-03-01T15:24:00.000000Z"
+      },
+      "home": {
+        "state": "unassessed",
+        "source": null,
+        "sha256": null,
+        "observed_at": null
+      }
+    },
+    "availability_at_execution": {},
+    "check_states": {
+      "availability": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "unassessed",
+          "latest_availability_differs_from_priced_facts"
+        ]
+      },
+      "lineups": {
+        "away": [
+          "confirmed",
+          null
+        ],
+        "home": [
+          "confirmed",
+          null
+        ]
+      },
+      "player_form": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      },
+      "schedule": {
+        "away": [
+          "applied",
+          null
+        ],
+        "home": [
+          "applied",
+          null
+        ]
+      },
+      "team_news": {
+        "away": [
+          "clear",
+          null
+        ],
+        "home": [
+          "clear",
+          null
+        ]
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000",
+    "news_polls_relative_to_cutoff_seconds": [
+      -600.0
+    ],
+    "active_player_facts_in_news_snapshot": [
+      {
+        "id": "probe-fact-1",
+        "team": "Northbridge FC",
+        "player_id": "p-9",
+        "event": "injury",
+        "status": "confirmed",
+        "availability": "out",
+        "chance_of_playing": 0,
+        "position": "FW",
+        "revision": 1,
+        "conflict": false,
+        "suspension_competition": null
+      }
+    ]
+  }
+]

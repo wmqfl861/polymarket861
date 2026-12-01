@@ -1,0 +1,182 @@
+{
+ "verdict": {
+  "question": "新的汇总数能不能把两个世界分开",
+  "band_gap_ge_plus_5pp": [
+   {
+    "world": "模型没有信息",
+    "directions": 149,
+    "mean_closing_mid_minus_first_ask": "-0.01469865771812080536912751678",
+    "mean_hypothetical_net_per_share": "-0.03745771812080536912751677852"
+   },
+   {
+    "world": "模型有信息",
+    "directions": 40,
+    "mean_closing_mid_minus_first_ask": "0.04797",
+    "mean_hypothetical_net_per_share": "0.1533"
+   }
+  ],
+  "paired_contract_brier": [
+   {
+    "world": "模型没有信息",
+    "paired_binary_contracts": 400,
+    "mean_n2_brier": "0.23355413475",
+    "mean_first_market_mid_brier": "0.227914879575",
+    "mean_closing_market_mid_brier": "0.22465229915"
+   },
+   {
+    "world": "模型有信息",
+    "paired_binary_contracts": 400,
+    "mean_n2_brier": "0.22587871585",
+    "mean_first_market_mid_brier": "0.227914879575",
+    "mean_closing_market_mid_brier": "0.22465229915"
+   }
+  ],
+  "old_identity_field_still_present": false
+ },
+ "worlds": [
+  {
+   "world": "模型没有信息",
+   "review_output": {
+    "basis": "team_model_without_injuries",
+    "observations": 800,
+    "unique_games": 400,
+    "unique_market_directions": 800,
+    "first_50_directions_observed": true,
+    "verified_closes": 800,
+    "binary_settled": 800,
+    "by_n2_minus_first_ask": [
+     {
+      "band": "gap_le_minus_5pp",
+      "unique_games": 229,
+      "unique_contracts": 229,
+      "directions": 229,
+      "binary_settled": 229,
+      "with_close": 229,
+      "with_verified_cost_and_payout": 229,
+      "mean_closing_mid_minus_first_ask": "-0.006165938864628820960698689956",
+      "mean_closing_mid_minus_first_cost": "-0.006165938864628820960698689956",
+      "mean_hypothetical_net_per_share": "0.02113100436681222707423580786"
+     },
+     {
+      "band": "minus_5pp_to_zero",
+      "unique_games": 171,
+      "unique_contracts": 171,
+      "directions": 210,
+      "binary_settled": 210,
+      "with_close": 210,
+      "with_verified_cost_and_payout": 210,
+      "mean_closing_mid_minus_first_ask": "-0.01009761904761904761904761905",
+      "mean_closing_mid_minus_first_cost": "-0.01009761904761904761904761905",
+      "mean_hypothetical_net_per_share": "-0.03499476190476190476190476190"
+     },
+     {
+      "band": "zero_to_plus_5pp",
+      "unique_games": 212,
+      "unique_contracts": 212,
+      "directions": 212,
+      "binary_settled": 212,
+      "with_close": 212,
+      "with_verified_cost_and_payout": 212,
+      "mean_closing_mid_minus_first_ask": "-0.01074245283018867924528301887",
+      "mean_closing_mid_minus_first_cost": "-0.01074245283018867924528301887",
+      "mean_hypothetical_net_per_share": "0.0004297169811320754716981132075"
+     },
+     {
+      "band": "gap_ge_plus_5pp",
+      "unique_games": 149,
+      "unique_contracts": 149,
+      "directions": 149,
+      "binary_settled": 149,
+      "with_close": 149,
+      "with_verified_cost_and_payout": 149,
+      "mean_closing_mid_minus_first_ask": "-0.01469865771812080536912751678",
+      "mean_closing_mid_minus_first_cost": "-0.01469865771812080536912751678",
+      "mean_hypothetical_net_per_share": "-0.03745771812080536912751677852"
+     }
+    ],
+    "paired_contract_brier": {
+     "unit": "one_contract_first_quote_tie_by_token_id",
+     "contracts": 400,
+     "paired_binary_contracts": 400,
+     "missing": {},
+     "mean_n2_brier": "0.23355413475",
+     "mean_first_market_mid_brier": "0.227914879575",
+     "mean_closing_market_mid_brier": "0.22465229915"
+    },
+    "gaps": {}
+   }
+  },
+  {
+   "world": "模型有信息",
+   "review_output": {
+    "basis": "team_model_without_injuries",
+    "observations": 800,
+    "unique_games": 400,
+    "unique_market_directions": 800,
+    "first_50_directions_observed": true,
+    "verified_closes": 800,
+    "binary_settled": 800,
+    "by_n2_minus_first_ask": [
+     {
+      "band": "gap_le_minus_5pp",
+      "unique_games": 112,
+      "unique_contracts": 112,
+      "directions": 112,
+      "binary_settled": 112,
+      "with_close": 112,
+      "with_verified_cost_and_payout": 112,
+      "mean_closing_mid_minus_first_ask": "-0.051875",
+      "mean_closing_mid_minus_first_cost": "-0.051875",
+      "mean_hypothetical_net_per_share": "-0.09690535714285714285714285714"
+     },
+     {
+      "band": "minus_5pp_to_zero",
+      "unique_games": 288,
+      "unique_contracts": 288,
+      "directions": 369,
+      "binary_settled": 369,
+      "with_close": 369,
+      "with_verified_cost_and_payout": 369,
+      "mean_closing_mid_minus_first_ask": "-0.01969539295392953929539295393",
+      "mean_closing_mid_minus_first_cost": "-0.01969539295392953929539295393",
+      "mean_hypothetical_net_per_share": "-0.03146178861788617886178861789"
+     },
+     {
+      "band": "zero_to_plus_5pp",
+      "unique_games": 279,
+      "unique_contracts": 279,
+      "directions": 279,
+      "binary_settled": 279,
+      "with_close": 279,
+      "with_verified_cost_and_payout": 279,
+      "mean_closing_mid_minus_first_ask": "0.01132186379928315412186379928",
+      "mean_closing_mid_minus_first_cost": "0.01132186379928315412186379928",
+      "mean_hypothetical_net_per_share": "0.02985949820788530465949820789"
+     },
+     {
+      "band": "gap_ge_plus_5pp",
+      "unique_games": 40,
+      "unique_contracts": 40,
+      "directions": 40,
+      "binary_settled": 40,
+      "with_close": 40,
+      "with_verified_cost_and_payout": 40,
+      "mean_closing_mid_minus_first_ask": "0.04797",
+      "mean_closing_mid_minus_first_cost": "0.04797",
+      "mean_hypothetical_net_per_share": "0.1533"
+     }
+    ],
+    "paired_contract_brier": {
+     "unit": "one_contract_first_quote_tie_by_token_id",
+     "contracts": 400,
+     "paired_binary_contracts": 400,
+     "missing": {},
+     "mean_n2_brier": "0.22587871585",
+     "mean_first_market_mid_brier": "0.227914879575",
+     "mean_closing_market_mid_brier": "0.22465229915"
+    },
+    "gaps": {}
+   }
+  }
+ ]
+}

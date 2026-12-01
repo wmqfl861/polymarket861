@@ -1,0 +1,127 @@
+{
+ "source": "tests/fixtures/nba/market-lines-20261128.zip",
+ "function": "polymarket861.sports_odds_quotes._book @ main 4bba9ed",
+ "constants": {
+  "MAX_BOOK_AGE_seconds": 900.0,
+  "DISPLAY_TTL_seconds": 360.0,
+  "MAX_SPREAD": "0.04"
+ },
+ "http_replies_judged_fresh_by_repo": {
+  "True": 11
+ },
+ "books": 1642,
+ "states": {
+  "empty_side": 8,
+  "ok": 810,
+  "stale_book": 16,
+  "wide_spread": 808
+ },
+ "ok_share": 0.4933,
+ "earlier_round_main_4d74094": {
+  "ok_as_is": 494,
+  "ok_with_15min_line": 810
+ },
+ "previous_round_main_b809841": {
+  "ok": 810,
+  "ok_books_whose_validity_ends_before_next_5min_collection": 14
+ },
+ "ok_books_whose_validity_ends_before_next_5min_collection": 0,
+ "ok_books_short_lived_share": 0.0,
+ "by_game": [
+  {
+   "slug": "nba-mem-min-2026-11-27",
+   "http_fresh": true,
+   "states": {
+    "empty_side": 2,
+    "ok": 130,
+    "wide_spread": 58
+   }
+  },
+  {
+   "slug": "nba-dal-phx-2026-11-27",
+   "http_fresh": true,
+   "states": {
+    "empty_side": 2,
+    "ok": 134,
+    "wide_spread": 52
+   }
+  },
+  {
+   "slug": "nba-lal-sas-2026-11-27",
+   "http_fresh": true,
+   "states": {
+    "ok": 130,
+    "wide_spread": 52
+   }
+  },
+  {
+   "slug": "nba-den-uta-2026-11-27",
+   "http_fresh": true,
+   "states": {
+    "ok": 130,
+    "wide_spread": 58
+   }
+  },
+  {
+   "slug": "nba-nop-lac-2026-11-27",
+   "http_fresh": true,
+   "states": {
+    "ok": 130,
+    "stale_book": 2,
+    "wide_spread": 52
+   }
+  },
+  {
+   "slug": "nba-gsw-por-2026-11-27",
+   "http_fresh": true,
+   "states": {
+    "ok": 134,
+    "stale_book": 6,
+    "wide_spread": 52
+   }
+  },
+  {
+   "slug": "nba-orl-was-2026-11-28",
+   "http_fresh": true,
+   "states": {
+    "empty_side": 2,
+    "ok": 14,
+    "stale_book": 2,
+    "wide_spread": 112
+   }
+  },
+  {
+   "slug": "nba-bkn-cha-2026-11-28",
+   "http_fresh": true,
+   "states": {
+    "empty_side": 2,
+    "ok": 2,
+    "stale_book": 6,
+    "wide_spread": 122
+   }
+  },
+  {
+   "slug": "nba-ind-chi-2026-11-28",
+   "http_fresh": true,
+   "states": {
+    "ok": 2,
+    "wide_spread": 124
+   }
+  },
+  {
+   "slug": "nba-okc-mil-2026-11-28",
+   "http_fresh": true,
+   "states": {
+    "ok": 2,
+    "wide_spread": 126
+   }
+  },
+  {
+   "slug": "nba-phi-hou-2026-11-28",
+   "http_fresh": true,
+   "states": {
+    "ok": 2
+   }
+  }
+ ]
+}

@@ -1,0 +1,82 @@
+审核环境与测试结果（2026-12-01，北京时间 10 时至 11 时许）
+
+审核对象：wmqfl861/polymarket861 main @ 4bba9ed4e8c55e3c9edc736df5dcff2a5ffdd305（PR #10 合并后），安装包 0.6.0a2+providers.1
+对照基线：main @ b80984115ed0095107a3205f121e99b5d63c2d26（上一轮审核的对象）；区间内 1 个提交加 1 次合并、39 个文件、+2,386 / −113 行
+环境：Linux 容器，无部署机访问，无任何密钥，没有读取或使用任何密钥；Polymarket 与 BSD 的接口在本环境不可达，
+      订单簿结论用仓库自带的真实原件，其余探针全部用虚构的比赛和球队。
+      仓库 AGENTS.md 列的是部署机上的任务，审核环境不是部署机，没有执行
+
+解释器与依赖（按 constraints/research.txt 安装）
+  Python 3.11.18  numpy 2.3.5  scipy 1.17.0  httpx 0.28.1
+  Python 3.12.3   numpy 2.3.5  scipy 1.17.0  httpx 0.28.1
+  Python 3.13.18  numpy 2.3.5  scipy 1.17.0  httpx 0.28.1
+  ruff 0.17.6  mypy 1.18.2
+
+全部测试：python -m unittest discover -s tests（OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1）
+  3.11  Ran 1115 tests in 382.939s  OK (skipped=3)
+  3.12  Ran 1115 tests in 401.713s  OK (skipped=3)
+  3.13  Ran 1115 tests in 355.748s  OK (skipped=3)
+  上一轮（b809841）是 1,090 项。三项跳过与上一轮相同，都是 test_dashboard.DashboardBrowserTests 的可选浏览器冒烟测试
+  （'optional Chromium browser smoke test'，本环境没有设置 PM861_TEST_CHROMIUM；GitHub 上装了 Chromium 会运行）
+
+持续集成的其余各步（在 3.12 上本地运行）
+  scripts/check_league_boundaries.py                      退出码 0
+  scripts/check_recipe_references.py                      退出码 0（B0/B1/B3 各 61 条、B2 60 条已复核引用，unreviewed 0，obsolete 0）
+  scripts/check_paper_bindings.py                         退出码 0（128 处部署脚本绑定；上一轮 127 处）
+  ruff check src tests scripts deploy                     All checks passed
+  mypy --strict（blob_storage、score_bounds、experiment_statistics） Success: no issues found in 3 source files
+  scripts/check_recipe_identity.py --approved scripts/football-recipe-baseline.json
+      3.11、3.12、3.13 各退出码 0；--compare 三份输出：parts_that_differ_between_interpreters 为空
+      B1/primary = 2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f
+  没有在本地运行：systemd-deploy 这一项（部署演练脚本）
+
+GitHub 上各提交的检查（gh api repos/wmqfl861/polymarket861/commits/<提交>/check-runs；时间为 UTC，北京时间加 8 小时）
+  PR #10（00:30:16 打开，00:39:06 合并；1 个提交）
+    d517780  作者时间 00:28:57，提交时间 00:29:19
+             推送和 PR 各触发一组检查，两组都是：unittest 3.11/3.12/3.13 success · recipe-identity success · systemd-deploy success
+             最后一项 00:38:15 完成；51 秒后合并
+    4bba9ed  合并提交 00:39:05
+             unittest 3.11/3.12/3.13 success · recipe-identity success · systemd-deploy success（最后一项 00:46:20 完成）
+             另有十一联赛实况检查 observe success（00:39:37）
+  PR #10 没有任何评论或评审记录。审核期间 main 没有新的提交（12 月 1 日 11 时许复查仍是 4bba9ed）
+
+与仓库文档对照的生产状态（随仓证据，docs/PREGAME-REVIEW-20261201.md 的“部署交接”一节）
+  核对时现场主工作树为 b809841；五大推荐和模拟账户使用 .local-deploy 的现场脚本副本，其中有维护分支以外的差异；
+  日报从 /usr/local/lib/polymarket861 加载复盘脚本。按文档，PR #10 的代码在文档写成时还没有上生产。
+  审核时是否已经上线，仓库里看不出来（未核实）
+
+数据盘的两处读数（随仓证据，docs/SPORTS-MARKET-ODDS.md；对账是本文的推算，见审核稿 T1-1）
+  11-30 12:56 UTC  已用约 62%，可用约 30.9 GB，赔率归档约 80 MiB
+  11-30 23:55 UTC  总容量 83,937,878,016 字节，可用 25,710,473,216 字节，赔率归档数据库文件 410,640,384 字节
+  相隔 10 小时 59 分：可用空间少约 5.2 GB，赔率归档增约 0.33 GB，决策归档约 0.02 GB，其余约 4.9 GB 未对上
+
+探针（脚本在上一级目录，输出在本目录，命令见 README.md；除注明外在 3.12 上运行）
+  1 probe_formal_ledger_real_evidence_path.py        12 种情形：A、C4、D1、D2 成交；B 跳过（测试数据没有双源赛程确认）；C0 至 C3、C5 跳过；
+                                                     D3、D4 跳过（latest_availability_differs_from_priced_facts）。与上一轮相比只有 D2 从跳过变为成交
+                                                     输出文件 SHA-256：3.11 1c05e98915e8176a3957770e4e084786d3e90a827beccf05b21330b392265eab
+                                                                      3.12 8c2bd949fcb29c91f2db76193dff2445b1da94e616f3a2ca93ecff7b7644939d（本目录的文件）
+                                                                      3.13 ed5007f6707149121c1ac28e11d875bf8a41195ceb129d1f019463e4845b74dc
+                                                     三份只在 freeze_evidence_sha256、execution_evidence_sha256 两个字段上不同（各 15 处）；
+                                                     同一用例的预测封存：recipe_digest、input_manifest_sha256、概率三个解释器相同，
+                                                     release_provenance_sha256 和封存摘要各不相同
+  2 probe_domestic_absence_hold.py                   5 种情形：E1、E4 放行；E2 拦下（reported_absence_outside_priced_arms）；
+                                                     E3 拦下（club_news_links_await_match_relevance_review）；E5 拦下（六项缺复核）。输出与上一轮逐字节相同
+  3 probe_nba_gap_review_statistics_v2.py            gap_ge_plus_5pp 一段：模型没有信息 149 个方向，收盘减卖一 -0.0147，每份假设损益 -0.0375；
+                                                     模型有信息 40 个方向，+0.0480，+0.1533。成对 Brier：N2 0.23355 对 0.22588，
+                                                     首次中间价 0.22791，收盘中间价 0.22465。旧的恒等式字段不在输出里
+  4 probe_research_scan_nba_output.py                NBA 四个方向只在 nba_model_market_gaps，按盘口相邻排列，没有参考价和买入方向字段；
+                                                     research_picks 只有足球；两条归档入口的候选清单都是 2 条，NBA 观测各 4 条
+  5 probe_sports_odds_book_rule_on_real_books.py     1,642 本：ok 810 · wide_spread 808 · empty_side 8 · stale_book 16；有效期撑不到下一次采集的 0 本（上一轮 14 本）
+  6 probe_football11_score_and_lineup_timing.py      输出与上一轮逐字节相同
+  7 probe_recipe_digests_pr10.sh                     3 个检出点（b809841、d517780、4bba9ed）：一组摘要，与各自基线文件零差异
+  8 probe_formal_ledger_recheck_cases.py             7 种情形：G0、G1、G2 成交；G3、G5 跳过（match_evidence_changed_since_freeze）；
+                                                     G4 跳过（availability.home.latest_availability_differs_from_priced_facts）；
+                                                     G6 跳过（availability.home.no_verified_team_availability_review）
+  9 probe_football_observation_review_statistics.py  三个世界里复盘的 mean_hypothetical_net_per_share 相同：通过组 -0.021382，拦截组 -0.021400。
+                                                     直接计算“模型高出含费成本 3 个百分点”的方向（通过组 | 拦截组：方向数、每份盈亏、收盘减卖一）：
+                                                     世界一 82、-0.102、-0.011 | 85、-0.087、-0.010
+                                                     世界二 27、+0.128、+0.041 | 35、+0.000、+0.030
+                                                     世界三 27、+0.128、+0.041 | 85、-0.087、-0.010
+                                                     每份盈亏的标准差 0.47 至 0.49，收盘变动的标准差 0.018 至 0.030
+ 10 probe_football_gate_coverage_report.py           10 项计数全部符合预期（all_ok true）
+  探针 2、3、5、6、7、8、9、10 在 3.11、3.12、3.13 上的输出逐字节相同；探针 4 除两处 valid_until 以外相同

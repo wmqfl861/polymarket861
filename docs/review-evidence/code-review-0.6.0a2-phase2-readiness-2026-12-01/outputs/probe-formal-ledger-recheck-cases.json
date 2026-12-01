@@ -1,0 +1,550 @@
+[
+  {
+    "scenario": "G0",
+    "label": "什么都没发生（对照）",
+    "status_after_freeze": "frozen",
+    "status_after_execution": "filled",
+    "freeze_eligible": true,
+    "freeze_reasons": [],
+    "execution_eligible": true,
+    "execution_reasons": [],
+    "full_evidence_digest_same": true,
+    "decision_digest_same": true,
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "schedule_at_freeze": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "schedule_at_execution": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "cash": "9981.600000",
+    "initial_cash": "10000"
+  },
+  {
+    "scenario": "G1",
+    "label": "新闻采集对两队各重查一次，内容一字未变",
+    "status_after_freeze": "frozen",
+    "status_after_execution": "filled",
+    "freeze_eligible": true,
+    "freeze_reasons": [],
+    "execution_eligible": true,
+    "execution_reasons": [],
+    "full_evidence_digest_same": false,
+    "decision_digest_same": true,
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "c559c39433210feaf765497550280598f31fa787a7fc4cf37de22d4c646747ae",
+        "observed_at": "2026-03-01T15:30:01.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "c559c39433210feaf765497550280598f31fa787a7fc4cf37de22d4c646747ae",
+        "observed_at": "2026-03-01T15:30:01.000000Z"
+      }
+    },
+    "schedule_at_freeze": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "schedule_at_execution": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "cash": "9981.600000",
+    "initial_cash": "10000"
+  },
+  {
+    "scenario": "G2",
+    "label": "赛程重新核验：两路原件的收件时刻和整页摘要变了，比赛身份没变",
+    "status_after_freeze": "frozen",
+    "status_after_execution": "filled",
+    "freeze_eligible": true,
+    "freeze_reasons": [],
+    "execution_eligible": true,
+    "execution_reasons": [],
+    "full_evidence_digest_same": false,
+    "decision_digest_same": true,
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "schedule_at_freeze": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "schedule_at_execution": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "7d88d4f997abfa4dd160146f774c68939fe5fd39fd998a8ce75c69bfd50a501d",
+        "observed_at": "2026-03-01T15:30:01.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "bb2d6df2a58fbfdfdccfd056064638bebe8027a051b5dddc46b132bad1b0dc74",
+        "observed_at": "2026-03-01T15:30:01.000000Z"
+      }
+    },
+    "cash": "9981.600000",
+    "initial_cash": "10000"
+  },
+  {
+    "scenario": "G3",
+    "label": "赛程重新核验后 Gamma 绑定的赛事编号换了",
+    "status_after_freeze": "frozen",
+    "status_after_execution": "skipped",
+    "freeze_eligible": true,
+    "freeze_reasons": [],
+    "execution_eligible": false,
+    "execution_reasons": [
+      "match_evidence_changed_since_freeze"
+    ],
+    "full_evidence_digest_same": false,
+    "decision_digest_same": false,
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "schedule_at_freeze": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "schedule_at_execution": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b5c48126b4777ec97961c56d981c4489811b356792fccffb604372aed25f5974",
+        "receipt_sha256": "408f87c41c38624d23155b7bd724c56077c16edd15eb0455bce6885366a79458",
+        "observed_at": "2026-03-01T15:30:01.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "5953f7635011d3ffd23a4a7e8a2aa843c03c9dbf1b6b8678090d96ee8ae2bc6b",
+        "receipt_sha256": "aa6796730f0f5de6a9c32fed2e7112167bbb07f3e028b02ed204b61e775a0e73",
+        "observed_at": "2026-03-01T15:30:01.000000Z"
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000"
+  },
+  {
+    "scenario": "G4",
+    "label": "主队多出一条有效的伤病事实",
+    "status_after_freeze": "frozen",
+    "status_after_execution": "skipped",
+    "freeze_eligible": true,
+    "freeze_reasons": [],
+    "execution_eligible": false,
+    "execution_reasons": [
+      "availability.home.latest_availability_differs_from_priced_facts"
+    ],
+    "full_evidence_digest_same": false,
+    "decision_digest_same": false,
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "unassessed",
+        "reason": "latest_availability_differs_from_priced_facts"
+      }
+    },
+    "schedule_at_freeze": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "schedule_at_execution": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000"
+  },
+  {
+    "scenario": "G5",
+    "label": "主队多了一路可用的伤停来源，事实仍为空",
+    "status_after_freeze": "frozen",
+    "status_after_execution": "skipped",
+    "freeze_eligible": true,
+    "freeze_reasons": [],
+    "execution_eligible": false,
+    "execution_reasons": [
+      "match_evidence_changed_since_freeze"
+    ],
+    "full_evidence_digest_same": false,
+    "decision_digest_same": false,
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-club, probe-wire",
+        "sha256": "7e1d45da901ab171f344652828685a7d636c367c8ae44edb26ced9a57fd84c47",
+        "receipt_sha256": "ac1ff9abcb0e7fd2ab7cde24ab8e6db1ba2d2113094641e8a90da68f40e89e63",
+        "observed_at": "2026-03-01T15:30:01.000000Z"
+      }
+    },
+    "schedule_at_freeze": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "schedule_at_execution": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000"
+  },
+  {
+    "scenario": "G6",
+    "label": "主队唯一来源的那次重查失败",
+    "status_after_freeze": "frozen",
+    "status_after_execution": "skipped",
+    "freeze_eligible": true,
+    "freeze_reasons": [],
+    "execution_eligible": false,
+    "execution_reasons": [
+      "availability.home.no_verified_team_availability_review"
+    ],
+    "full_evidence_digest_same": false,
+    "decision_digest_same": false,
+    "availability_at_freeze": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      }
+    },
+    "availability_at_execution": {
+      "away": {
+        "state": "clear",
+        "source": "probe-wire",
+        "sha256": "89aba64ab0c73e61fc7091028224dca61e0f920b7c8a193420c3645bc0a20eb4",
+        "receipt_sha256": "73ac18b36491b06fec8ec9247bae85fb1c5ed90e878e170f23f6244b10a94440",
+        "observed_at": "2026-03-01T15:20:00.000000Z"
+      },
+      "home": {
+        "state": "unknown",
+        "reason": "no_verified_team_availability_review"
+      }
+    },
+    "schedule_at_freeze": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "schedule_at_execution": {
+      "away": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "ec919fbc1ac1fa16588aa5acb8db0f999e88f7922bea9c419f88db671d82a225",
+        "receipt_sha256": "261564759d36198440a42655b56ec80fce91786385c9a12807fdf3d831ca9e75",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      },
+      "home": {
+        "state": "applied",
+        "source": "openligadb+gamma-schedule",
+        "sha256": "b0b03a8ba5716cf4668b40024a26b8abaea9d2249facd55664431f27828ef5a0",
+        "receipt_sha256": "26866d41e64f80c287a598f21c4fddd6c83def5acfb3b4370b7001b41316df53",
+        "observed_at": "2026-03-01T15:29:00.000000Z"
+      }
+    },
+    "cash": "10000",
+    "initial_cash": "10000"
+  }
+]

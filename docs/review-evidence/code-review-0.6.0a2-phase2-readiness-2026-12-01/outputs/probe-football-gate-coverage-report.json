@@ -1,0 +1,95 @@
+{
+ "report": {
+  "window_start": "2026-11-30T12:00:00.000000Z",
+  "window_end": "2026-12-14T12:00:00.000000Z",
+  "first_measured_feed": "2026-12-14T06:59:00.000000Z",
+  "last_measured_feed": "2026-12-14T10:19:00.000000Z",
+  "distinct_feeds": 3,
+  "archives_without_fixture_rows": 1,
+  "distinct_fixtures": 4,
+  "distinct_scheduled_versions": 4,
+  "price_screen_known": 4,
+  "entered_price_screen": 3,
+  "passed_price_strategy": 3,
+  "gate_assessed": 4,
+  "passed_evidence_gate": 3,
+  "passed_price_and_evidence_same_scan": 1,
+  "blocked_at_least_once": {
+   "availability.home": 1,
+   "availability.away": 0,
+   "player_form.home": 0,
+   "player_form.away": 0,
+   "team_news.home": 0,
+   "team_news.away": 1,
+   "lineups.home": 0,
+   "lineups.away": 0,
+   "schedule.home": 0,
+   "schedule.away": 0
+  },
+  "blocked_in_price_screen": {
+   "availability.home": 1,
+   "availability.away": 0,
+   "player_form.home": 0,
+   "player_form.away": 0,
+   "team_news.home": 0,
+   "team_news.away": 1,
+   "lineups.home": 0,
+   "lineups.away": 0,
+   "schedule.home": 0,
+   "schedule.away": 0
+  }
+ },
+ "checks": {
+  "distinct_feeds": {
+   "expected": 3,
+   "actual": 3,
+   "ok": true
+  },
+  "archives_without_fixture_rows": {
+   "expected": 1,
+   "actual": 1,
+   "ok": true
+  },
+  "distinct_fixtures": {
+   "expected": 4,
+   "actual": 4,
+   "ok": true
+  },
+  "entered_price_screen": {
+   "expected": 3,
+   "actual": 3,
+   "ok": true
+  },
+  "passed_price_strategy": {
+   "expected": 3,
+   "actual": 3,
+   "ok": true
+  },
+  "gate_assessed": {
+   "expected": 4,
+   "actual": 4,
+   "ok": true
+  },
+  "passed_evidence_gate": {
+   "expected": 3,
+   "actual": 3,
+   "ok": true
+  },
+  "passed_price_and_evidence_same_scan": {
+   "expected": 1,
+   "actual": 1,
+   "ok": true
+  },
+  "blocked_at_least_once.availability.home": {
+   "expected": 1,
+   "actual": 1,
+   "ok": true
+  },
+  "blocked_in_price_screen.team_news.away": {
+   "expected": 1,
+   "actual": 1,
+   "ok": true
+  }
+ },
+ "all_ok": true
+}
