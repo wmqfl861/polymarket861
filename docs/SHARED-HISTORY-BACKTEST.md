@@ -2,12 +2,12 @@
 
 `pm861 football backtest` 可读取由中心只读接口导出的固定版本。OpenFootball 由 polymarket861 发布。中心将发布者的 `pm-shared-history-manifest-v2` 转换为 `shared-history-v1` 消费清单。Alpha 发布的其他来源沿用各自的 dataset 与版本。下例使用 OpenFootball，不需要数据库写权限或上游连接。
 
-目标机用已配置的只读中心客户端按 dataset 和版本选择清单，按 SHA-256 流式取得正文。保存清单的原始 UTF-8 字节、相应的可见时点凭据和 `bodies/<原 SHA-256>.bin`。执行前从同次可信导出独立取得两份 JSON 的 SHA-256。给回测单独指定可写的运行目录和结果目录。以下变量指向本次已核实的输入、版本、截止时间和输出。
+Windows 中心使用固定 PostgreSQL 只读视图，由 Python CLI 提供 `list`、`manifest`、`read`。先锁定 `dataset_id`、`version` 和中心清单 SHA-256，再按所选文件的 SHA-256 取得正文。项目机可以消费协调方代转的同一份导出。保存清单的原始 UTF-8 字节、相应的可见时点凭据和 `bodies/<原 SHA-256>.bin`。执行前从同次可信导出独立取得两份 JSON 的 SHA-256。给回测单独指定可写的运行目录和结果目录。以下变量指向本次已核实的输入、版本、截止时间和输出。
 
 ```sh
 pm861 --data-dir "$RUN_STATE" football backtest "$CENTER_MANIFEST" \
   --shared-history-sha256 "$MANIFEST_SHA" \
-  --shared-dataset openfootball/football.json --shared-version "$DATASET_VERSION" \
+  --shared-dataset "$DATASET_ID" --shared-version "$DATASET_VERSION" \
   --shared-visibility "$VISIBILITY_FILE" --shared-visibility-sha256 "$VISIBILITY_SHA" \
   --shared-as-of "$AS_OF_UTC" --shared-seasons 2022-23 \
   --from-season 2022-23 --to-season 2022-23 --horizons 60 \
@@ -17,12 +17,12 @@ pm861 --data-dir "$RUN_STATE" football backtest "$CENTER_MANIFEST" \
 
 默认读取既有英超协议的 `YYYY-YY/en.1.json`。按项目既有协议，`--league lal|bun|sea|fl1|epl` 选择相应的注册联赛。用 `--shared-seasons` 逐个指定输入赛季，包含全部评分赛季及需要的预热赛季。例如 `--shared-seasons 2022-23 2023-24` 配合 `--from-season 2023-24 --to-season 2023-24` 可用前一季训练、后一季评分。省略全部共享参数时，原有的普通本地历史目录和单文件用法照常。
 
-中心清单包含 `format`、`dataset_id`、`version`、`files`。每条文件记录包含上游相对路径 `path`、`receipt_id`、`sha256`、`bytes`、可空的 `source_published_at`、`publisher_received_at` 和 `supersedes_receipt_id`。版本内路径唯一。后续更正使用固定的新版本，旧版本仍可复算。示例中的日期和收据仅说明字段形状。
+中心清单包含 `format`、`dataset_id`、`version`、`files`。每条文件记录包含上游相对路径 `path`、`receipt_id`、`sha256`、`bytes`、可空的 `source_published_at`、`publisher_received_at` 和 `supersedes_receipt_id`。版本内路径唯一。数据集的版本由中心分配；来源的 Git 提交单独登记在可见性回执。后续更正使用固定的新版本，旧版本仍可复算。示例中的日期和收据仅说明字段形状。
 
 ```json
 {
   "format": "shared-history-visibility-v1",
-  "dataset_id": "openfootball/football.json",
+  "dataset_id": "peer-openfootball-history",
   "version": "VERSION",
   "source_family": "openfootball",
   "upstream_revision": "40 lowercase hex characters",
