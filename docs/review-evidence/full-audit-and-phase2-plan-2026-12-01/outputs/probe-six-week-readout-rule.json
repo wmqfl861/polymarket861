@@ -1,0 +1,268 @@
+{
+ "rule_text": "未计价伤停层的主读数为负且区间上端低于零，提请继续拦截；为正且区间下端高于零，提请研究放行；其余继续收样",
+ "step1_through_replay_seed_20261201_400_games": [
+  {
+   "world": "世界一：模型处处没有信息，伤停与此无关",
+   "通过组": {
+    "directions": 82,
+    "games": 82,
+    "mean": -0.0109,
+    "ci95": [
+     -0.01732,
+     -0.00486
+    ],
+    "verdict_by_written_rule": "继续拦截"
+   },
+   "拦截组": {
+    "directions": 85,
+    "games": 85,
+    "mean": -0.01022,
+    "ci95": [
+     -0.01667,
+     -0.00413
+    ],
+    "verdict_by_written_rule": "继续拦截"
+   },
+   "两队无伤停层 both_clear": {
+    "directions": 82,
+    "games": 82,
+    "mean": -0.0109,
+    "ci95": [
+     -0.01732,
+     -0.00486
+    ],
+    "verdict_by_written_rule": "继续拦截"
+   },
+   "主队未计价伤停层 home_unpriced_no_team_direction": {
+    "directions": 85,
+    "games": 85,
+    "mean": -0.01022,
+    "ci95": [
+     -0.01667,
+     -0.00413
+    ],
+    "verdict_by_written_rule": "继续拦截"
+   },
+   "layers_present": [
+    "both_clear",
+    "home_unpriced_no_team_direction"
+   ]
+  },
+  {
+   "world": "世界二：模型处处有信息，伤停与此无关",
+   "通过组": {
+    "directions": 27,
+    "games": 27,
+    "mean": 0.04141,
+    "ci95": [
+     0.0336,
+     0.04881
+    ],
+    "verdict_by_written_rule": "研究放行"
+   },
+   "拦截组": {
+    "directions": 35,
+    "games": 35,
+    "mean": 0.02987,
+    "ci95": [
+     0.0242,
+     0.03548
+    ],
+    "verdict_by_written_rule": "研究放行"
+   },
+   "两队无伤停层 both_clear": {
+    "directions": 27,
+    "games": 27,
+    "mean": 0.04141,
+    "ci95": [
+     0.0336,
+     0.04881
+    ],
+    "verdict_by_written_rule": "研究放行"
+   },
+   "主队未计价伤停层 home_unpriced_no_team_direction": {
+    "directions": 35,
+    "games": 35,
+    "mean": 0.02987,
+    "ci95": [
+     0.0242,
+     0.03548
+    ],
+    "verdict_by_written_rule": "研究放行"
+   },
+   "layers_present": [
+    "both_clear",
+    "home_unpriced_no_team_direction"
+   ]
+  },
+  {
+   "world": "世界三：闸门有用（有未计价伤停的比赛模型没有信息）",
+   "通过组": {
+    "directions": 27,
+    "games": 27,
+    "mean": 0.04141,
+    "ci95": [
+     0.0336,
+     0.04881
+    ],
+    "verdict_by_written_rule": "研究放行"
+   },
+   "拦截组": {
+    "directions": 85,
+    "games": 85,
+    "mean": -0.01022,
+    "ci95": [
+     -0.01667,
+     -0.00413
+    ],
+    "verdict_by_written_rule": "继续拦截"
+   },
+   "两队无伤停层 both_clear": {
+    "directions": 27,
+    "games": 27,
+    "mean": 0.04141,
+    "ci95": [
+     0.0336,
+     0.04881
+    ],
+    "verdict_by_written_rule": "研究放行"
+   },
+   "主队未计价伤停层 home_unpriced_no_team_direction": {
+    "directions": 85,
+    "games": 85,
+    "mean": -0.01022,
+    "ci95": [
+     -0.01667,
+     -0.00413
+    ],
+    "verdict_by_written_rule": "继续拦截"
+   },
+   "layers_present": [
+    "both_clear",
+    "home_unpriced_no_team_direction"
+   ]
+  }
+ ],
+ "step2_verdict_counts": [
+  {
+   "world": "世界一：模型处处没有信息，伤停与此无关",
+   "games_per_run": 400,
+   "runs": 300,
+   "A_written_rule_vs_zero": {
+    "继续拦截": 244,
+    "研究放行": 0,
+    "继续收样": 56
+   },
+   "B_difference_vs_both_clear": {
+    "继续拦截": 8,
+    "研究放行": 7,
+    "继续收样": 285
+   },
+   "C_vs_zero_from_entry_mid": {
+    "继续拦截": 10,
+    "研究放行": 4,
+    "继续收样": 286
+   }
+  },
+  {
+   "world": "世界二：模型处处有信息，伤停与此无关",
+   "games_per_run": 400,
+   "runs": 300,
+   "A_written_rule_vs_zero": {
+    "继续拦截": 0,
+    "研究放行": 300,
+    "继续收样": 0
+   },
+   "B_difference_vs_both_clear": {
+    "继续拦截": 10,
+    "研究放行": 6,
+    "继续收样": 284
+   },
+   "C_vs_zero_from_entry_mid": {
+    "继续拦截": 0,
+    "研究放行": 300,
+    "继续收样": 0
+   }
+  },
+  {
+   "world": "世界三：闸门有用（有未计价伤停的比赛模型没有信息）",
+   "games_per_run": 400,
+   "runs": 300,
+   "A_written_rule_vs_zero": {
+    "继续拦截": 244,
+    "研究放行": 0,
+    "继续收样": 56
+   },
+   "B_difference_vs_both_clear": {
+    "继续拦截": 300,
+    "研究放行": 0,
+    "继续收样": 0
+   },
+   "C_vs_zero_from_entry_mid": {
+    "继续拦截": 12,
+    "研究放行": 3,
+    "继续收样": 285
+   }
+  },
+  {
+   "world": "世界一：模型处处没有信息，伤停与此无关",
+   "games_per_run": 150,
+   "runs": 300,
+   "A_written_rule_vs_zero": {
+    "继续拦截": 126,
+    "研究放行": 0,
+    "继续收样": 174
+   },
+   "B_difference_vs_both_clear": {
+    "继续拦截": 11,
+    "研究放行": 9,
+    "继续收样": 280
+   },
+   "C_vs_zero_from_entry_mid": {
+    "继续拦截": 6,
+    "研究放行": 9,
+    "继续收样": 285
+   }
+  },
+  {
+   "world": "世界二：模型处处有信息，伤停与此无关",
+   "games_per_run": 150,
+   "runs": 300,
+   "A_written_rule_vs_zero": {
+    "继续拦截": 0,
+    "研究放行": 300,
+    "继续收样": 0
+   },
+   "B_difference_vs_both_clear": {
+    "继续拦截": 9,
+    "研究放行": 12,
+    "继续收样": 279
+   },
+   "C_vs_zero_from_entry_mid": {
+    "继续拦截": 0,
+    "研究放行": 300,
+    "继续收样": 0
+   }
+  },
+  {
+   "world": "世界三：闸门有用（有未计价伤停的比赛模型没有信息）",
+   "games_per_run": 150,
+   "runs": 300,
+   "A_written_rule_vs_zero": {
+    "继续拦截": 126,
+    "研究放行": 0,
+    "继续收样": 174
+   },
+   "B_difference_vs_both_clear": {
+    "继续拦截": 300,
+    "研究放行": 0,
+    "继续收样": 0
+   },
+   "C_vs_zero_from_entry_mid": {
+    "继续拦截": 6,
+    "研究放行": 12,
+    "继续收样": 282
+   }
+  }
+ ]
+}

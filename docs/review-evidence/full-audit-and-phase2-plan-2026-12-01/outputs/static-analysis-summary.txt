@@ -1,0 +1,74 @@
+# 全库静态分析摘要（PR #11 检出 b1b7a23，Python 3.12）
+
+## 规模（git 跟踪的 .py 文件）
+src: 文件 161，行 74847
+tests: 文件 159，行 46851
+deploy: 文件 22，行 5431
+scripts: 文件 19，行 4572
+src/polymarket861 顶层模块数: 131；Markdown 文件: 134；systemd 单元: service 22，timer 21
+
+## 圈复杂度（radon cc，src deploy scripts）
+2311 blocks (classes, functions, methods) analyzed.
+Average complexity: C (10.415404586758978)
+块数 2311 {'A(1-5)': 1131, 'B(6-10)': 447, 'C(11-20)': 385, 'D(21-30)': 183, 'E(31-40)': 90, 'F(41+)': 75}
+复杂度不低于 30 的块: 177 ；不低于 50 的块: 45
+最高的 15 个：
+  131  deploy/paper-automation/five-automation/recommendation-feed/discover.py:run  (392 行)
+  118  src/polymarket861/result_admission.py:reconcile  (334 行)
+  105  src/polymarket861/news.py:snapshot  (294 行)
+  104  src/polymarket861/pipeline.py:make_forecast  (393 行)
+  102  src/polymarket861/schedule_consensus.py:_readiness  (276 行)
+  101  src/polymarket861/football.py:score_round  (222 行)
+   95  src/polymarket861/news_ai.py:_judgement  (115 行)
+   84  src/polymarket861/jobs_research.py:register_candidate  (236 行)
+   83  src/polymarket861/five_league_budget.py:_replay  (252 行)
+   82  src/polymarket861/result_freshness.py:status  (239 行)
+   80  src/polymarket861/runner.py:run_due  (240 行)
+   76  src/polymarket861/nba/markets.py:_snapshot  (225 行)
+   76  src/polymarket861/ledger.py:freeze  (283 行)
+   75  src/polymarket861/news.py:_poll_stream  (207 行)
+   72  src/polymarket861/jobs_research.py:_judge  (174 行)
+
+## ruff 扩展规则（仓库自己的配置之外另选 C901,S,BLE,B,DTZ；只作盘点，不是持续集成的要求）
+298	C901  	complex-structure
+ 90	S608  	hardcoded-sql-expression
+ 43	B905  	zip-without-explicit-strict
+ 22	BLE001	blind-except
+ 16	S101  	assert
+ 12	B023  	function-uses-loop-variable
+ 12	S603  	subprocess-without-shell-equals-true
+ 11	S310  	suspicious-url-open-usage
+  8	B007  	unused-loop-control-variable
+  6	S607  	start-process-with-partial-path
+  5	DTZ007	call-datetime-strptime-without-zone
+  4	B904  	raise-without-from-inside-except
+  3	DTZ001	call-datetime-without-tzinfo
+  3	S311  	suspicious-non-cryptographic-random-usage
+  2	B019  	cached-instance-method
+  2	S324  	hashlib-insecure-hash-function
+  2	S314  	suspicious-xml-element-tree-usage
+  1	S105  	hardcoded-password-string
+  1	S108  	hardcoded-temp-file
+  1	B034  	re-sub-positional-args
+  1	S113  	request-without-timeout
+Found 543 errors.
+47 unsafe fixes available with `--fix --unsafe-fixes`.
+
+## mypy（非严格模式，全包；持续集成只对 3 个模块跑严格模式）
+Found 38 errors in 12 files (checked 161 source files)
+
+## vulture（置信度 80 以上的疑似死代码）
+7
+
+## mypy 其他模式（全包 161 个源文件）
+默认模式: Found 38 errors in 12 files
+--check-untyped-defs: Found 674 errors in 124 files
+--strict: Found 8734 errors in 155 files
+带返回类型标注的函数定义: 87 / 2113（grep 统计）
+
+## 抽查
+字符串拼接 SQL（S608，90 处）：按拼进去的内容分类，72 处是表名、列名、排序方向或条件片段这类程序内部变量，12 处是占位符列表，6 处其他；
+  逐行读了 archive_proof.py:171/339、big5_scheduler.py:246、kickoff_proof.py:110/449/490、ledger.py:806/825/831、nba/data.py:454/539/542 共 12 处，
+  数据值全部走参数绑定，没有见到把外部数据拼进语句的情形。
+mypy 默认模式报的调用签名错误（football.py:468、model_study.py:387/460/559、league_rosters.py:478、big5_scheduler.py:489、nba/markets.py:206）逐个看过，都是星号展开或多态变量造成的误报。
+B023（循环变量被闭包引用，12 处，分布在 watch-picks.py:989、big5_market_schedule.py:674、budget_schedule.py:105、nba/source_probes.py:157、news_market.py:971、season_backfill.py:497）：逐处看过，闭包都在当次循环内被调用，不是缺陷。
