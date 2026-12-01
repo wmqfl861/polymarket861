@@ -1,0 +1,17 @@
+[Unit]
+Description=Record five-league win calibration against locally sealed pregame forecasts
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+EnvironmentFile=/etc/pm861-football-win-shadow.conf
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ExecStart=/usr/bin/env $SHADOW_PYTHON -P -B -m polymarket861.football_win_shadow collect $SHADOW_STATE $EPL_DATABASE $DOMESTIC_ROOT $SHADOW_PROFILE --profile-sha256 $SHADOW_PROFILE_SHA256
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateNetwork=true
+PrivateTmp=true
+ReadWritePaths=/mnt/d/polymarket861/.local-deploy/win-calibration/state
