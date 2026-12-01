@@ -38,14 +38,30 @@ python -m polymarket861.football_win_shadow freeze "$HISTORY" "$OUT/summary.json
 
 2026/27 参数 **1.1442964610** 使用 2,593 场已知的非平局结果，最新标签为 2026-05-25 19:00 UTC。运行器绑定参数内容摘要 `d15d7d6e6525b68ad113cdeafdf5fbfaf25bcfd941051bad3754aca6dadae9ea`。在读到各联赛的 T−60 封存后，同时记录原模型、候选、训练摘要、来源摘要和本机实际写入时间。同场重复调度按同一开球时刻去重。[本季冻结参数](../../reports/research/five-league-win-profile.json)
 
-本机用 `polymarket861-five-forecast-watchdog.timer` 原有的分钟调度，父服务成功后触发独立的一次性 `pm861-football-win-shadow.service`。来源以 SQLite 只读方式打开，研究数据库在数据盘的 `.local-deploy/win-calibration/state/`。线上推荐和账户继续使用已批准的配方。程序只收登记后的赛前配对，首场用实际收件确认。[服务样例](../../deploy/examples/football-win-shadow/pm861-football-win-shadow.service) · [已有看门狗的触发配置](../../deploy/examples/football-win-shadow/50-win-calibration.conf)
+首次部署提交为 `80d3316a0bf5f8da48162c352f6ce58bd7367e76`。GitHub 于 2026-12-01 11:31:07 UTC 完成验收，Python 3.11、3.12、3.13 回归、配方一致性和 systemd 部署检查均成功。3.12 运行 1,125 个测试。加载的研究源码和冻结参数逐项核对到该提交后，原有看门狗自然触发，研究库于 11:32:28 UTC 登记。11:34:43 UTC 实读为五个联赛到期基线 0 场、按时配对 0 场、漏配 0 场，两轮以上自然调用退出码为 0。此前一次 CI 指出读库分支重复声明联赛范围，现已复用原生四联赛调度器的分组。[精确部署提交的验收](https://github.com/wmqfl861/polymarket861/actions/runs/46636120266) · [代码与文档 PR](https://github.com/wmqfl861/polymarket861/pull/12)
 
-部署提交为 `80d3316a0bf5f8da48162c352f6ce58bd7367e76`。GitHub 于 2026-12-01 11:31:07 UTC 完成验收，Python 3.11、3.12、3.13 回归、配方一致性和 systemd 部署检查均成功。3.12 运行 1,125 个测试。加载的研究源码和冻结参数逐项核对到该提交后，原有看门狗自然触发，研究库于 11:32:28 UTC 登记。11:34:43 UTC 实读为五个联赛到期基线 0 场、按时配对 0 场、漏配 0 场，两轮以上自然调用退出码为 0。此前一次 CI 指出读库分支重复声明联赛范围，现已复用原生四联赛调度器的分组。[精确部署提交的验收](https://github.com/wmqfl861/polymarket861/actions/runs/46636120266) · [代码与文档 PR](https://github.com/wmqfl861/polymarket861/pull/12)
+## 独立分钟定时器与现场验收
 
-启动核查和日常查数可执行下列命令。在本机系统配置中，`SHADOW_PYTHON` 指向固定解释器，`PYTHONPATH` 指向通过 CI 的独立检出，`EPL_DATABASE`、`DOMESTIC_ROOT` 是现有读库，`SHADOW_STATE` 和 `SHADOW_PROFILE` 是研究状态和冻结文件。赛季结束前 `review` 返回到期基线、配对和漏窗数，结束后以当前有效完赛收件重算概率评分。已撤回和开球时间对不上的结果单列为未配对。
+每分钟由 `pm861-football-win-shadow.timer` 单独触发同一个 oneshot。四国调度器继续产出原生封存。若某库出错，采集器记下该联赛原因，继续处理其余联赛并返回失败状态。缺少对应封存的场次没有进入本研究的到期封存分母，原生调度器的漏封仍从其自身健康报告查看。[影子定时器](../../deploy/examples/football-win-shadow/pm861-football-win-shadow.timer) · [影子服务](../../deploy/examples/football-win-shadow/pm861-football-win-shadow.service)
+
+2026-12-01 13:45:33 UTC 本机五个联赛到期基线、按时配对、漏配均为 0。研究库此时登记于 11:32:28 UTC。本次先于首个样本登记了赛季末胜率斜率检验，规则及预计检出率见补充登记 `e676774`。[前向判读](WIN-CALIBRATION-FORWARD.md)
+
+同日 13:36–13:42 UTC 的旧服务日志连续报告四个联赛的 SQLite 打开失败。用独立挂载命名空间及一份已提交且已关闭的 WAL 模式 SQLite 夹具，整个来源目录只读且边文件尚未存在时重现 `SQLITE_CANTOPEN`。让来源目录支持创建 WAL 边文件，并将主库文件单独只读挂载后，夹具正常读出原行，写表返回 `SQLITE_READONLY`。用这些挂载参数执行一次性的只读现场核查，五个主库均可读，五个主库挂载均为只读。程序显式使用 `mode=ro`，读活动 WAL。来源目录定制时，需同步修改服务中每个 `ReadWritePaths` 和配套的 `ReadOnlyPaths`。研究结果写到 `.local-deploy/win-calibration/state/`。
+
+在通过检查的部署检出，将现有 `/etc/pm861-football-win-shadow.conf` 中的源码和参数路径指向该固定版本，沿用已登记的摘要、原研究状态与两个来源位置。安装仓库的服务和定时器后，在同一次 daemon-reload 前移除旧的 OnSuccess 触发。下例只处理这次研究安装的原件。已有其他 OnSuccess 动作的主机保留那些动作。
 
 ```bash
-systemctl is-active polymarket861-five-forecast-watchdog.timer
+set -eu
+units=deploy/examples/football-win-shadow
+sudo install -m 644 "$units"/pm861-football-win-shadow.{service,timer} /etc/systemd/system/
+old=/etc/systemd/system/polymarket861-five-forecast-watchdog.service.d/50-win-calibration.conf
+if [ -f "$old" ]; then
+  cmp "$old" <(git show 80d3316:deploy/examples/football-win-shadow/50-win-calibration.conf)
+  sudo mv -- "$old" "${old}.disabled"
+fi
+sudo systemctl daemon-reload
+sudo systemctl enable --now pm861-football-win-shadow.timer
+systemctl list-timers --all pm861-football-win-shadow.timer
 systemctl show polymarket861-five-forecast-watchdog.service -p OnSuccess
 systemctl show pm861-football-win-shadow.service -p Result -p ExecMainStatus
 journalctl -u pm861-football-win-shadow.service -n 8 --no-pager
@@ -56,4 +72,4 @@ set +a
   "$SHADOW_STATE" "$EPL_DATABASE" "$DOMESTIC_ROOT"
 ```
 
-如需停用这项观察，移除本次安装的 `polymarket861-five-forecast-watchdog.service.d/50-win-calibration.conf` 并执行 `systemctl daemon-reload`。研究库保留原始参数与采集记录。正式模型切换另走项目原有的 38 轮配对及负责人审批。[模型发布规则](../model-release-governance.md)
+验收时看定时器的下次时间、原看门狗的触发列表及两次独立自然执行。每次的 `errors` 应为空。用 `review` 对照五联赛各自的到期基线、配对、漏窗和英超只有正式模式封存的场数。赛季截止前 `conditional_slope` 与 `matched_results` 均为 `null`。期满后用可信完赛收件及当前修订复算评分与斜率结果。停用时执行 `sudo systemctl disable --now pm861-football-win-shadow.timer`，研究库和固定参数留存。[模型发布规则](../model-release-governance.md)

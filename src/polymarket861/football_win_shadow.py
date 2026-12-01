@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 from . import football, football_model, football_win_study as study
 from . import league_registry, league_study, pipeline, result_pairings, store
 from .big5_market import NEW_LEAGUES
-from .football_win_calibration import calibrate_matrix
+from .football_win_calibration import calibrate_matrix, forward_slope_test
 
 
 SEASON = "2026-27"
@@ -73,8 +73,8 @@ def _seals(db, league, registered, checked, *, elapsed=False):
     clocks = (store.iso(first), store.iso(min(last, store.instant(END))), registered, checked)
     if league not in NEW_LEAGUES:
         for row in db.execute(
-            "SELECT * FROM forecast_seals WHERE horizon='T-60m' AND mode='technical' "
-            "AND kickoff BETWEEN ? AND ? AND sealed_at BETWEEN ? AND ?", clocks,
+            "SELECT * FROM forecast_seals WHERE horizon='T-60m' AND (mode='technical' OR (? AND mode='formal')) "
+            "AND kickoff BETWEEN ? AND ? AND sealed_at BETWEEN ? AND ?", (elapsed, *clocks),
         ):
             base = pipeline._verified_seal(row)
             if base["purpose"] == "main" and base["model_version"].split("@")[0] == "B1":
@@ -206,14 +206,23 @@ def review(state, primary_db, domestic_root, *, clock=store.now_utc):
     for league, path in _source_paths(primary_db, domestic_root).items():
         with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as src:
             src.row_factory = sqlite3.Row
-            sources = {(base["fixture_id"], store.iso(base["kickoff"])): digest
-                       for digest, sealed, cutoff, base in _seals(src, league, registered, checked, elapsed=True)
-                       if base["season"] == SEASON and base["model"] in ("B1", "B0")
-                       and store.instant(registered) <= store.instant(cutoff) <= store.instant(sealed)
-                       <= store.instant(base["kickoff"]) - timedelta(hours=1)}
-            matched = [p for key, p in pairs[league].items() if p["source_sha256"] == sources.get(key)]
+            # Every eligible fixture/kickoff is one opportunity. A formal-only seal
+            # is visible in the denominator, but only a registered technical seal can pair.
+            sources = defaultdict(set)
+            for digest, sealed, cutoff, base in _seals(src, league, registered, checked, elapsed=True):
+                kickoff = store.instant(base["kickoff"])
+                if (base["season"] == SEASON and base["model"] in ("B1", "B0") and kickoff < store.instant(END)
+                        and store.instant(registered) <= store.instant(cutoff) <= store.instant(sealed)
+                        <= kickoff - timedelta(hours=1)):
+                    digests = sources[(base["fixture_id"], store.iso(kickoff))]
+                    if base.get("mode") != "formal":
+                        digests.add(digest)
+            matched = [pair for key, pair in pairs[league].items()
+                       if pair["source_sha256"] in sources.get(key, ())]
             coverage[league] = {"elapsed_native_seals": len(sources), "paired": len(matched),
                                 "missing_pairs": len(sources) - len(matched)}
+            if league not in NEW_LEAGUES:
+                coverage[league]["formal_only"] = sum(not digests for digests in sources.values())
             if finished and matched:
                 outcomes = _outcomes(src, league)
                 for pair in matched:
@@ -230,7 +239,9 @@ def review(state, primary_db, domestic_root, *, clock=store.now_utc):
             if finished:
                 coverage[league]["with_current_result"] = sum(r["league"] == league for r in scored)
     return {"registered_at": registered, "checked_at": checked, "profile_sha256": pinned, "coverage": coverage,
-            "status": "end_of_window" if finished else "observing", "matched_results": study.summarize(scored) if scored else None}
+            "status": "end_of_window" if finished else "observing",
+            "matched_results": study.summarize(scored) if scored else None,
+            "conditional_slope": forward_slope_test(scored) if finished else None}
 
 
 def main():

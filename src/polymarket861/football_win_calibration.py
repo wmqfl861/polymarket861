@@ -50,3 +50,51 @@ def calibrate_matrix(matrix, slope):
         group = grid[mask]
         grid[mask] = (group / group.sum()) * (decisive_mass * fraction)
     return grid
+
+
+def forward_slope_test(rows):
+    """Test the identity slope in the registered conditional home-win model."""
+    draws = fallbacks = zero_mass = decisive = 0
+    scores, information = [], []
+    for row in rows:
+        home_goals, away_goals = row["goals"]
+        probabilities = row["baseline"]["probabilities"]
+        home, away = probabilities["home_win"], probabilities["away_win"]
+        if row["model"] != "B1":
+            fallbacks += 1
+        elif home_goals == away_goals:
+            draws += 1
+        elif min(home, away) == 0:
+            zero_mass += 1
+        else:
+            decisive += 1
+            log_odds = math.log(home) - math.log(away)
+            prob_home = home / (home + away)
+            prob_away = away / (home + away)
+            residual = prob_away if home_goals > away_goals else -prob_home
+            scores.append(log_odds * residual)
+            information.append(log_odds ** 2 * prob_home * prob_away)
+    score, fisher = math.fsum(scores), math.fsum(information)
+    result = {
+        "method": "conditional-logit-score-at-slope-1",
+        "decisive_b1": decisive, "excluded_draws_b1": draws, "excluded_fallbacks": fallbacks,
+        "excluded_zero_mass_decisive": zero_mass, "score": score, "fisher_information": fisher,
+        "z": None, "p_two_sided": None, "local_slope_minus_one_95": None,
+        "direction": "no_information", "disposition": "season_description_only",
+    }
+    if fisher > 0:
+        standard_error = 1.0 / math.sqrt(fisher)
+        difference = score / fisher
+        z = score * standard_error
+        # Local score interval is centered at the one-step update from the null.
+        critical = 1.959963984540054
+        lower = difference - critical * standard_error
+        upper = difference + critical * standard_error
+        result.update(z=z, p_two_sided=math.erfc(abs(z) / math.sqrt(2.0)),
+                      local_slope_minus_one_95={"difference": difference, "lower": lower, "upper": upper},
+                      direction="inconclusive")
+        if upper < 0:
+            result.update(direction="below_one", disposition="archive_stop")
+        elif lower > 0:
+            result.update(direction="above_one")
+    return result

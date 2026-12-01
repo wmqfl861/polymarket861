@@ -2,7 +2,7 @@
 
 本机把“启动项目”作为五大联赛、NBA、英超研究队列和十一联赛只读观察服务的共同检查入口。足球服务由 `ubuntu` 运行，NBA 独立使用 `pm861-nba`。十一联赛由 `pm861-football11` 独立采集，综合扫描在 `football11_observations` 下显示赛程、首发和盘口来源状态。[十一联赛采集与扫描交接](football-11-plan/OPERATIONS.md)
 
-启动时一并核对五大联赛胜率校准的赛前观察。查看 `polymarket861-five-forecast-watchdog.service` 的 OnSuccess、`pm861-football-win-shadow.service` 的最近退出状态，以及各联赛已到期基线和按时配对数。[胜率校准运行交接](five-leagues-0.5/WIN-CALIBRATION-HANDOFF.md)
+启动时一并核对五大联赛胜率校准的赛前观察。查看 `pm861-football-win-shadow.timer` 的下次运行、同名 service 的最近退出状态与各联赛已到期基线、按时配对和漏配数。英超另列只有正式模式封存的场数。[胜率校准运行交接](five-leagues-0.5/WIN-CALIBRATION-HANDOFF.md)
 
 ## 查在役服务并启动队列
 

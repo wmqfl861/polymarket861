@@ -1,0 +1,10 @@
+[Unit]
+Description=Record five-league T-60 win calibration every minute
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=1s
+Unit=pm861-football-win-shadow.service
+
+[Install]
+WantedBy=timers.target

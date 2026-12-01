@@ -32,7 +32,7 @@ class ForwardWinObservation(unittest.TestCase):
     def tick(self):
         return shadow.collect(self.state, self.english, self.root, self.profile, self.pinned, clock=lambda: store.iso(self.at))
 
-    def seal(self, league, model="B1", corrupt=False):
+    def seal(self, league, model="B1", corrupt=False, mode="technical"):
         grid = [[0.2, 0.1], [0.5, 0.2]]
         p, _ = football_model.probabilities(grid, ())
         fixture = {"league": league, "fixture_id": f"{league}/2026-27/home/away", "season": shadow.SEASON,
@@ -41,7 +41,7 @@ class ForwardWinObservation(unittest.TestCase):
         base = dict(fixture, model=model, matrix=grid, cutoff=cut, probabilities=p,
                     evidence={"latest_result_available_at": store.iso(self.registered), "input_sha256": "a"*64})
         if league == "epl":
-            base.update(purpose="main", mode="technical", horizon="T-60m", model_version="B1@digest", protocol=store.PROTOCOL,
+            base.update(purpose="main", mode=mode, horizon="T-60m", model_version="B1@digest", protocol=store.PROTOCOL,
                         cutoff=store.iso(self.deadline), input_cutoff=cut, sealed_at=sealed)
             keys = ["fixture_id", "kickoff", "cutoff", "horizon", "model_version", "protocol", "mode", "sealed_at"]
             with sqlite3.connect(self.english) as db:
@@ -82,6 +82,50 @@ class ForwardWinObservation(unittest.TestCase):
             db.execute("UPDATE domestic_result_heads SET record=?", (store.canonical(dict(grade="observed", received=at, score=None)),))
             self.assertEqual(shadow._outcomes(db, "lal"), {})
 
+    def test_formal_baseline_is_visible_without_changing_observation_eligibility(self):
+        self.tick()
+        self.seal("epl", mode="formal")
+        self.at = self.deadline - timedelta(minutes=1)
+        self.assertEqual(self.tick()["new_pairs"]["epl"], 0)
+        self.at = self.deadline
+        formal = shadow.review(self.state, self.english, self.root, clock=lambda: store.iso(self.at))
+        self.assertEqual(formal["coverage"]["epl"], {
+            "elapsed_native_seals": 1, "paired": 0, "missing_pairs": 1, "formal_only": 1,
+        })
+        self.assertIsNone(formal["conditional_slope"])
+        self.seal("epl")
+        self.assertEqual(self.tick()["new_pairs"]["epl"], 1)
+        self.seal("epl", mode="replay")
+        mixed = shadow.review(self.state, self.english, self.root, clock=lambda: store.iso(self.at))
+        self.assertEqual(mixed["coverage"]["epl"], {
+            "elapsed_native_seals": 1, "paired": 1, "missing_pairs": 0, "formal_only": 0,
+        })
+
+    def test_fixed_readout_matches_the_null_score_and_reports_opposite_direction(self):
+        def row(goals=(1, 0), home=0.5, away=0.25, model="B1"):
+            return {"goals": goals, "model": model,
+                    "baseline": {"probabilities": {"home_win": home, "away_win": away}}}
+
+        excluded = [row((0, 0)), row(model="B0"), row(away=0)]
+        empty = shadow.forward_slope_test(excluded + [row(home=0.3, away=0.3)])
+        self.assertEqual(empty["direction"], "no_information")
+        self.assertEqual((empty["decisive_b1"], empty["excluded_draws_b1"],
+                          empty["excluded_fallbacks"], empty["excluded_zero_mass_decisive"]), (1, 1, 1, 1))
+        self.assertIsNone(empty["p_two_sided"])
+        for home_wins, wins_direction, disposition in (
+            (24, "above_one", "season_description_only"),
+            (16, "inconclusive", "season_description_only"),
+            (8, "below_one", "archive_stop"),
+        ):
+            with self.subTest(home_wins=home_wins):
+                rows = [row()] * home_wins + [row((0, 1))] * (24 - home_wins)
+                result = shadow.forward_slope_test(rows + excluded)
+                self.assertAlmostEqual(result["z"], (home_wins - 16) / (24 * 2 / 9) ** 0.5)
+                self.assertEqual((result["direction"], result["disposition"]), (wins_direction, disposition))
+                self.assertEqual(result["decisive_b1"], 24)
+                bounds = result["local_slope_minus_one_95"]
+                self.assertEqual(result["p_two_sided"] < 0.05, bounds["lower"] > 0 or bounds["upper"] < 0)
+
     def test_damaged_source_does_not_hide_other_leagues_and_profile_is_immutable(self):
         self.tick()
         self.seal("bun", corrupt=True)
@@ -120,3 +164,5 @@ class ForwardWinObservation(unittest.TestCase):
         final = shadow.review(self.state, self.english, self.root, clock=lambda: shadow.END)
         self.assertEqual(final["coverage"]["lal"]["with_current_result"], 1)
         self.assertEqual(final["matched_results"]["games"], 1)
+        self.assertEqual(final["conditional_slope"]["decisive_b1"], 1)
+        self.assertEqual(final["conditional_slope"]["disposition"], "season_description_only")
