@@ -124,7 +124,8 @@ def evaluate(row, market, fee, first, second):
     edge = row["fair"] - max(at_cap["cost"], fill["cost"])
     if row["sport"] == "football" and edge < MIN_EDGE["football"]:
         return None
-    return dict(row, price=price, executable_cost=max(at_cap["cost"], fill["cost"]), edge=edge, quoted=provider.moment(b["received_at"]),
+    return dict(row, observed_opposite=next(t for t in labels if t != row["token"]),
+                price=price, bid=b["bid"], midpoint=b["mid"], executable_cost=max(at_cap["cost"], fill["cost"]), edge=edge, quoted=provider.moment(b["received_at"]),
                 quote_hashes=[a["source_sha256"], b["source_sha256"]], gamma_hash=market["source_sha256"])
 
 

@@ -4,6 +4,7 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
+from copy import deepcopy
 from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -140,6 +141,68 @@ class FootballDecisionEvidence(unittest.TestCase):
         self.assertEqual(ctx["checks"]["availability"]["home"]["state"], "unknown")
         self.assertEqual(ctx["checks"]["schedule"]["home"]["state"], "applied")
         self.assertFalse((data / "runtime.sqlite3").exists())
+
+    def test_schedule_rechecks_bind_match_identity_and_preserve_distinct_originals(self):
+        # The latest Gamma payload can include new quotes for the already-bound match.
+        player = {"source": "api-football-v3", "lineup": {"teams": {}}, "injuries": {"teams": {}}}
+        fixture = dict(self.fixture, league="lal", fixture_id="lal/2026-27/real-madrid/getafe", home="Real Madrid CF", away="Getafe CF")
+        binding = dict(slug="home-away", event_id="g1", home_id="h", away_id="a", kickoff=self.kickoff,
+                       receipt=self.last, last_verified=self.last, sha256="c" * 64, last_sha256="e" * 64)
+
+        def schedule(verified):
+            ctx = fp.domestic_context(self.root, fixture, self.info, self.base, {}, verified, player, self.at)
+            return ctx["checks"]["schedule"]["home"]
+
+        first = schedule(binding)
+        newer = dict(binding, last_verified=store.iso(self.at), last_sha256="b" * 64)
+        second = schedule(newer)
+        self.assertNotEqual(first["receipt_sha256"], second["receipt_sha256"])
+        self.assertEqual(first["sha256"], second["sha256"])
+        self.assertNotEqual(second["sha256"], schedule(dict(newer, event_id="replacement"))["sha256"])
+        self.both()
+        a = self.check(self.sample())
+        self.proof["openligadb"]["received_at"] = store.iso(self.at)
+        later = self.check(self.sample())
+        self.assertNotEqual(a["evidence_sha256"], later["evidence_sha256"])
+        self.assertEqual(a["decision_sha256"], later["decision_sha256"])
+        self.proof["openligadb"]["url"] = "https://updated.example/changed-source"
+        self.assertNotEqual(a["decision_sha256"], self.check(self.sample())["decision_sha256"])
+
+    def test_priced_fact_keeps_source_minutes_status_and_roster_across_polls(self):
+        at = store.iso(self.start)
+        fact = {"id": "injured-player", "team": self.fixture["home"], "player_id": "9", "event": "injury",
+                "availability": "out", "status": "confirmed", "last_seen_at": at,
+                "player_importance": {"known_at": at, "minutes": 870, "original_sha256": "b"*64}}
+        source = {"id": "press", "status": "ok", "origin": "club.example", "availability_observed": True,
+                  "fetch_complete": True, "source_observed_at": at, "checked_at": at}
+        cov = {"sources": [source, dict(source, id="wire")], "observed": True,
+               "roster": {"digest": "d"*64, "seen_at": at, "expires_at": self.kickoff}}
+        snapshot = {"coverage": {"home": cov}, "facts": [fact]}
+
+        def check(doc):
+            return fp._native_availability(doc, "home", self.fixture, [{"id": fact["id"], "side": "home"}], [fact])
+
+        before = check(snapshot)
+        later = deepcopy(snapshot)
+        stamp = store.iso(self.start + timedelta(minutes=5))
+        later["coverage"]["home"]["sources"][0].update(checked_at=stamp, source_observed_at=stamp)
+        later["coverage"]["home"]["roster"]["seen_at"] = stamp
+        later["facts"][0].update(last_seen_at=stamp, last_seen_receipt="r2")
+        later["facts"][0]["player_importance"]["known_at"] = stamp
+        after = check(later)
+        self.assertEqual(after["sha256"], before["sha256"])
+        self.assertNotEqual(after["receipt_sha256"], before["receipt_sha256"])
+        for path, key, value in ((("facts", 0, "player_importance"), "minutes", 400),
+                                 (("coverage", "home", "sources", 1), "origin", "new-source.example"),
+                                 (("coverage", "home", "roster"), "digest", "e"*64)):
+            material = deepcopy(later)
+            row = material
+            for part in path:
+                row = row[part]
+            row[key] = value
+            self.assertNotEqual(check(material)["sha256"], before["sha256"])
+        later["facts"][0]["availability"] = "available"
+        self.assertEqual(check(later)["reason"], "latest_availability_differs_from_priced_facts")
 
 
 if __name__ == "__main__":

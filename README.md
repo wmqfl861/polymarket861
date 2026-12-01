@@ -1,6 +1,6 @@
 # polymarket861
 
-2026-11-30 第一阶段代码复核已逐项回应。晚间交接补录了五大联赛三场备用赔率和阵容实测、未来 24 小时综合扫描，以及挪超和丹超首个赛前盘口窗口。[晚间生产交接](docs/football-11-plan/PHASE1-CODE-REVIEW-RESPONSE.md#11-月-30-日晚间生产交接) · [完整审核回应](docs/football-11-plan/PHASE1-CODE-REVIEW-RESPONSE.md)
+12 月 1 日审核交接记录了五大联赛的两项推荐条件、英超模拟成交复核，以及足球和 NBA 的赛后评分口径。11 月 30 日晚间的实收另有记录。[赛前资讯审核修复与交接](docs/PREGAME-REVIEW-20261201.md) · [晚间生产交接](docs/football-11-plan/PHASE1-CODE-REVIEW-RESPONSE.md#11-月-30-日晚间生产交接) · [十一联赛第一阶段审核回应](docs/football-11-plan/PHASE1-CODE-REVIEW-RESPONSE.md)
 
 男子英超、西甲、德甲、意甲、法甲的赛前概率研究与 Polymarket 国际站模拟账本。系统在同一份比分分布上给出胜平负、全场进球大小、主队进球大小和客队进球大小。默认在开球前 24 小时、60 分钟分别封存预测。模拟买入使用买方实际能取得的卖盘、深度和费用，持有至合约兑付。
 

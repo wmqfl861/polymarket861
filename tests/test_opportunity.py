@@ -157,7 +157,7 @@ class Opportunities(unittest.TestCase):
             ):
                 archive.discover(self.root, SLUG)
 
-    def prepare_inputs(self):
+    def prepare_inputs(self, *, history=(), register_season=None, publish_scout=True):
         raw = self.root / "inputs"
         (raw / CHAMP).mkdir(parents=True)
         games = [
@@ -187,13 +187,14 @@ class Opportunities(unittest.TestCase):
             },
         ]
         source = raw / CHAMP / "en.1.json"
-        source.write_text(json.dumps({"matches": games}))
+        source.write_text(json.dumps({"matches": [*history, *games]}))
         with at(self.early):
             data = datasets.observe(
                 self.root,
                 raw,
                 revision="a" * 40,
                 expected={CHAMP: football.blob_sha(source.read_bytes())},
+                register_season=register_season,
             )
             with closing(store.connect(self.root)) as db, db:
                 db.execute(
@@ -222,7 +223,8 @@ class Opportunities(unittest.TestCase):
                 },
             )
         lineup_at = CUT - timedelta(minutes=8)
-        decision_evidence_fixture.publish(self.root, FID, store.iso(lineup_at))
+        if publish_scout:
+            decision_evidence_fixture.publish(self.root, FID, store.iso(lineup_at))
         with at(lineup_at):
             evidence.import_evidence(
                 self.root,
@@ -246,8 +248,8 @@ class Opportunities(unittest.TestCase):
             )
         return data
 
-    def seal(self):
-        data = self.prepare_inputs()
+    def seal(self, data=None):
+        data = data or self.prepare_inputs()
         with at(CUT - timedelta(minutes=1)):
             return pipeline.make_forecast(
                 self.root,

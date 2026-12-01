@@ -65,3 +65,17 @@ sudo journalctl -u pm861-sports-odds.service -n 40
 ```
 
 用户命令默认读取已发布快照，也支持 `home_total` 和 `away_total`。主动刷新使用同一个 systemd 实例，沿用生产网络配置。联赛目录状态、已挂牌数量及各方向报价在快照中分别提供。初次安装或修复后，检查快照的 `checked_at`、`state`、`leagues` 与 `quotes`，可区分没有赛程、没有挂牌、盘口价差较宽及网络失败。[赔率字段与策略范围](../../../docs/SPORTS-MARKET-ODDS.md)
+
+## 候选容量告警
+
+`pm861-sports-odds-watchdog.service` 和同名 `.timer` 随仓供审核，独立于采集器。目标部署为每小时 UTC 第 2、17、32、47 分按 `pm861-sports-odds` 账号执行。它关闭网络，以只读方式查看数据盘、赔率归档和公开快照，只在现有 `pm861-sports-odds:ubuntu`、2750 的发布目录内写入运维收件箱。普通安装步骤仅安装采集服务。部署该候选需要发布已过检查、包含 `polymarket861.sports_odds_watchdog` 的版本并单独安装及启用这对单元。
+
+部署后本机运维账号 `ubuntu` 可通过以下命令查看收件箱、最近的退出状态与执行日志。
+
+```bash
+pm861-sports-odds alerts
+systemctl status pm861-sports-odds-watchdog.service
+journalctl -u pm861-sports-odds-watchdog.service -n 20
+```
+
+`/var/lib/polymarket861-research/sports-odds/operations-alert.json` 权限 0640，记录最新状态、最近 32 次告警原因变化和恢复，以及最近 9 个 UTC 日的首个物理测量。`daily_changes` 同时报经过小时数和增长字节，便于发现缺日或不足一天的间隔。触及容量阈值、90 天全量预计超出余量、采集报告陈旧或不可读时，退出码为 1，systemd 将该次执行记为失败。收到正常的最新报告并具备所需空间后恢复为 `ok`。2026 年 11 月 30 日的告警演练和生产容量测算见[归档交接](../../../docs/SPORTS-MARKET-ODDS.md)。

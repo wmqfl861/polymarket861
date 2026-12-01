@@ -1,0 +1,10 @@
+[Unit]
+Description=Check sports odds data every fifteen minutes
+
+[Timer]
+OnCalendar=*-*-* *:02/15:00 UTC
+Persistent=true
+Unit=pm861-sports-odds-watchdog.service
+
+[Install]
+WantedBy=timers.target

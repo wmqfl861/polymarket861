@@ -25,6 +25,29 @@ class PregameEvidence(unittest.TestCase):
         expected = {k: context[k] for k in ("sport", "game_id", "home", "away", "seal", "kickoff")}
         return policy.evaluate(context, **(expected | {"now": NOW} | overrides))
 
+    def test_recheck_keeps_two_integrity_receipts_and_the_original_deadline(self):
+        ctx = verified_context("football")
+        first = ctx["checks"]["team_news"]["home"]
+        first["valid_until"] = (NOW + timedelta(seconds=8)).isoformat()
+        previous = self.decide(ctx)
+        later = copy.deepcopy(ctx)
+        checked = NOW + timedelta(seconds=5)
+        later["as_of"] = checked.isoformat()
+        row = later["checks"]["team_news"]["home"]
+        row.update(observed_at=checked.isoformat(), valid_until=later["kickoff"])
+        current = self.decide(later, now=checked)
+        self.assertNotEqual(previous["evidence_sha256"], current["evidence_sha256"])
+        self.assertEqual(previous["decision_sha256"], current["decision_sha256"])
+        self.assertIsNone(policy.recheck(previous, current, checked))
+        self.assertEqual(policy.recheck(previous, current, NOW + timedelta(seconds=8)), "frozen_match_evidence_expired")
+        legacy = {k: v for k, v in previous.items() if k != "decision_sha256"}
+        self.assertIsNone(policy.recheck(legacy, previous, checked))
+        self.assertEqual(policy.recheck(legacy, current, checked), "match_evidence_changed_since_freeze")
+        for field, new in (("source", "another desk"), ("sha256", "b" * 64), ("review_id", "new review")):
+            copy_row = copy.deepcopy(later)
+            copy_row["checks"]["team_news"]["home"][field] = new
+            self.assertNotEqual(previous["decision_sha256"], self.decide(copy_row, now=checked)["decision_sha256"])
+
     def test_evidence_must_cover_both_teams_at_the_decision_point(self):
         ctx = verified_context()
         original = self.decide(ctx)

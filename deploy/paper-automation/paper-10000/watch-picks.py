@@ -31,6 +31,7 @@ from polymarket861 import (
     market_provider,
     news_events,
     pipeline,
+    pregame_evidence,
     schedule_consensus,
     shadow_market,
     store,
@@ -357,7 +358,7 @@ def domestic_model(pick, at):
     )
 
 
-def refresh_decision(pick, at, stage, *, expected_seal=None, expected_evidence=None):
+def refresh_decision(pick, at, stage, *, expected_seal=None, expected_evidence=None, expected_review=None):
     model = epl_model if pick["league"] == "epl" else domestic_model
     fixture, info, _, _, _, issue = model(pick, at)
     require(fixture["fixture_id"] == pick["forecast_fixture_id"] and
@@ -369,6 +370,10 @@ def refresh_decision(pick, at, stage, *, expected_seal=None, expected_evidence=N
     require(checked["eligible"], "pregame_evidence: " + ", ".join(checked["reasons"]))
     require(not expected_evidence or checked["evidence_sha256"] == expected_evidence,
             "decision_evidence_changed")
+    if expected_review is not None:
+        reason = pregame_evidence.recheck(expected_review, checked, at)
+        if reason:
+            raise ValueError(reason)
     return info["decision_evidence"], checked
 
 
@@ -1008,7 +1013,7 @@ def monitor(picks):
                 row["state"] = "price_above_limit"
             elif not row["reasons"]:
                 refresh_decision(p, store.now_utc(), "research", expected_seal=row["model"]["digest"],
-                                 expected_evidence=row["decision_review"]["evidence_sha256"])
+                                 expected_review=row["decision_review"])
                 row["state"] = "retain"
         except ERRORS as exc:
             row["reasons"].append(str(exc))

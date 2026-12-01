@@ -149,10 +149,11 @@ class SportsQuotes(unittest.TestCase):
         quotes.add_quotes([fixture],fetch=lambda *_:reply([raw]),clock=lambda:NOW)
         q=fixture["outcomes"][0]["quote"]
         self.assertEqual(q["state"],"ok")
-        self.assertEqual(q["valid_until"],iso(NOW+timedelta(minutes=3)))
+        self.assertEqual(q["valid_until"],iso(NOW+quotes.DISPLAY_TTL))
         self.assertTrue(quotes.snapshot_quote(q,kickoff=fixture["kickoff"],checked_at=NOW,now=NOW+timedelta(minutes=2)))
         self.assertEqual(q["receipt_age_seconds"],120.0)
-        self.assertFalse(quotes.snapshot_quote(q,kickoff=fixture["kickoff"],checked_at=NOW,now=NOW+timedelta(minutes=3)))
+        self.assertTrue(quotes.snapshot_quote(q,kickoff=fixture["kickoff"],checked_at=NOW,now=NOW+timedelta(minutes=5)))
+        self.assertFalse(quotes.snapshot_quote(q,kickoff=fixture["kickoff"],checked_at=NOW,now=NOW+quotes.DISPLAY_TTL))
         settings=dict(requested_at=NOW, received_at=NOW, server_date=reply([]).headers["date"],
                       age=None,exchange_at=NOW,kickoff=fixture["kickoff"],as_of=NOW)
         for change,reason in (({"requested_at":None},"stale_http"),({"age":"31"},"stale_http"),

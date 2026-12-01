@@ -61,3 +61,25 @@ class PregameLedger(unittest.TestCase):
                 self.assertEqual(entry["status"], "skipped")
                 self.assertIn(reason, entry["execution_decision_evidence"]["reasons"])
                 self.assertEqual(Decimal(report["cash"]), Decimal(report["initial_cash"]))
+
+    def test_legacy_unchanged_envelope_fills_and_damaged_frozen_original_is_rejected(self):
+        with match.at(self.freeze_at):
+            for account in ("old", "damaged"):
+                opportunity.process(self.case.root, match.SLUG, account=account)
+        with ledger.connection(self.case.root, True) as db:
+            for account in ("old", "damaged"):
+                original = json.loads(db.execute("SELECT result FROM paper_intents WHERE account=?", (account,)).fetchone()[0])
+                saved = original["decision_evidence"]
+                if account == "old":
+                    del saved["decision_sha256"]
+                else:
+                    saved["context"]["as_of"] = store.iso(store.instant(saved["context"]["as_of"]) + timedelta(seconds=1))
+                db.execute("UPDATE paper_intents SET result=? WHERE account=?", (store.canonical(original), account))
+        self.case.book(self.fill_at, self.price)
+        with match.at(self.fill_at + timedelta(seconds=1)):
+            for account in ("old", "damaged"):
+                opportunity.process(self.case.root, match.SLUG, account=account)
+                entry = ledger.ledger_report(self.case.root, account)["intents"][0]
+                self.assertEqual(entry["status"], "filled" if account == "old" else "skipped")
+                if account == "damaged":
+                    self.assertIn("frozen_match_evidence_digest_mismatch", entry["execution_decision_evidence"]["reasons"])

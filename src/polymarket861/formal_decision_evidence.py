@@ -23,7 +23,7 @@ def _check(data_dir, db, intent, at):
                 raise ValueError("fixture_schedule_changed")
             context = _native_context(data_dir, db, fixture["fixture_id"], intent["forecast_digest"], store.iso(at))
     except (OSError, sqlite3.Error, ValueError, KeyError, IndexError, TypeError, OverflowError) as exc:
-        return receipt | {"eligible": False, "evidence_sha256": None, "valid_until": None,
+        return receipt | {"eligible": False, "evidence_sha256": None, "decision_sha256": None, "valid_until": None,
                           "reasons": ["native_match_evidence_unavailable: " + str(exc)]}
     receipt["context"] = context
     return receipt | pregame_evidence.evaluate(
@@ -36,11 +36,21 @@ def _check(data_dir, db, intent, at):
 def require(obj, data_dir, db, intent, at, *, execution=False):
     receipt = _check(data_dir, db, intent, at)
     previous = obj.get("decision_evidence") or {}
-    if execution and receipt["eligible"] and (
-        not previous.get("eligible") or previous.get("evidence_sha256") != receipt["evidence_sha256"]
-    ):
-        reason = "match_evidence_changed_since_freeze" if previous else "missing_frozen_match_evidence"
-        receipt.update(eligible=False, reasons=[reason])
+    if execution and receipt["eligible"]:
+        reason = pregame_evidence.recheck(previous, receipt, at)
+        if not reason:
+            # A legacy intent only survives an exact full-envelope match. For
+            # new intents recheck both archived identities and the original TTL.
+            identity = {k: receipt["context"][k] for k in ("sport", "game_id", "home", "away", "kickoff", "seal")}
+            frozen = pregame_evidence.evaluate(previous.get("context"), **identity, now=at, stage="paper")
+            if frozen["evidence_sha256"] != previous.get("evidence_sha256") or (
+                "decision_sha256" in previous and frozen["decision_sha256"] != previous["decision_sha256"]
+            ):
+                reason = "frozen_match_evidence_digest_mismatch"
+            elif not frozen["eligible"]:
+                reason = "frozen_match_evidence_expired"
+        if reason:
+            receipt.update(eligible=False, reasons=[reason])
     obj["execution_decision_evidence" if execution else "decision_evidence"] = receipt
     if not receipt["eligible"]:
         raise ValueError("pregame evidence: " + ", ".join(receipt["reasons"]))

@@ -17,6 +17,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from polymarket861 import pregame_evidence, store
+from polymarket861.football_gate_coverage import GateCoverage
 
 _spec = importlib.util.spec_from_file_location("nba_gap_review", Path(__file__).with_name("nba_gap_review.py"))
 nba_gap_review = importlib.util.module_from_spec(_spec)
@@ -70,6 +71,24 @@ def bound_settlement(position, as_of):
     return {"payout": str(payout), "observed_at": store.iso(cutoff), "actual_paper_pnl": str(profit)}
 
 
+def verify_paper_reviews(order, row, executed_at):
+    if "pricing_decision_evidence" not in order and "execution_decision_sha256" not in order:
+        return
+    before = order.get("pricing_decision_evidence")
+    if not isinstance(before, dict) or not before.get("context") or not order.get("execution_decision_sha256"):
+        raise ValueError("paper order has an incomplete original review pair")
+    priced_at = order["decision_at"]
+    if store.instant(priced_at) > store.instant(executed_at):
+        raise ValueError("paper pricing review postdates execution")
+    first = pregame_evidence.evaluate(before["context"], now=priced_at, stage="paper", **identity(row))
+    final = pregame_evidence.evaluate(row["decision_evidence"], now=executed_at, stage="paper", **identity(row))
+    if (any(first[k] != before.get(k) for k in ("eligible", "evidence_sha256", "decision_sha256", "valid_until"))
+            or not final["eligible"] or final["evidence_sha256"] != order.get("decision_evidence_sha256")
+            or final["decision_sha256"] != order["execution_decision_sha256"]
+            or pregame_evidence.recheck(first, final, executed_at)):
+        raise ValueError("paper pricing or execution review contradicts its original")
+
+
 def account_rows(account, slate, original_bytes=None):
     if (account.get("schema") != "five-league-paper-risk-v1" or account.get("state") != "ok"
             or account.get("evidence_mode") != "local_receipts"):
@@ -119,7 +138,9 @@ def account_rows(account, slate, original_bytes=None):
                      "away": native.get("away") or order.get("away") or teams.get("away"),
                      "kickoff": pos["kickoff"], "seal": native.get("model_sha256") or order.get("model_sha256"),
                      "league": pos["league"], "family": order.get("family"), "price": price,
+                     "executable_cost":str(Decimal(pos["cost_including_cash_fees"])/Decimal(pos["fill"]["net_shares"])),
                      "condition": pos["condition_id"], "token": pos["token_id"], "decision_evidence": context}
+        verify_paper_reviews(native, candidate, pos["at"])
         yield {"row": candidate, "at": pos["at"], "stage": "paper", "action": "filled",
                "model_probability": None, "decision_probability": probability,
                "observed_settlement": bound_settlement(pos, account["as_of"])}
@@ -127,6 +148,12 @@ def account_rows(account, slate, original_bytes=None):
 
 def scan_rows(scan):
     at = store.iso(scan.get("checked_at") or scan.get("as_of") or scan["generated_at"])
+    # Older deployed scans mixed selective and complete capture. Preserve their available
+    # historical rows without adding admissions to a group whose missed holds are unknown.
+    if scan.get("schema") == "pregame-decision-audit-v1":
+        stage = "research" if scan.get("candidate_coverage") == "complete-v2" else "legacy_selected"
+    else:
+        stage = "research" if "evidence_candidates" in scan else "legacy_selected"
     published = {(p["sport"], p["game_id"], p["condition"], p["token"]) for p in scan["research_picks"]}
     rows = {}
     for row in [*scan["research_picks"], *scan.get("evidence_candidates", [])]:
@@ -140,21 +167,37 @@ def scan_rows(scan):
             raise ValueError("contradictory candidate and publication in the same snapshot")
         rows[key] = row
     for key, row in rows.items():
-        yield {"row": row, "at": at, "stage": "research",
+        yield {"row": row, "at": at, "stage": stage,
                "action": "published" if key in published else "priced_candidate",
                "model_probability": row.get("model"), "observed_settlement": None}
 
 
 def decision_gate(row, at, stage):
     verdict = pregame_evidence.evaluate(row.get("decision_evidence"), now=at, stage=stage, **identity(row))
-    initial = row.get("initial_evidence_sha256")
-    if "initial_evidence_sha256" in row and initial != verdict["evidence_sha256"]:
+    digest = "decision_sha256" if "initial_decision_sha256" in row else "evidence_sha256"
+    initial = "initial_" + digest
+    if digest == "decision_sha256":
+        priced_at = row.get("pricing_checked_at", at)
+        if store.instant(priced_at) > store.instant(at):
+            raise ValueError("initial review postdates publication")
+        original = row.get("pricing_decision_evidence", row.get("decision_evidence"))
+        before = pregame_evidence.evaluate(original, now=priced_at, stage=stage, **identity(row))
+        if (before["evidence_sha256"] != row.get("initial_evidence_sha256") or
+                before["decision_sha256"] != row[initial]):
+            raise ValueError("archived initial evidence or decision fingerprint differs from its original")
+        if verdict["eligible"]:
+            if not before["eligible"]:
+                verdict["reasons"].append("initial_evidence_ineligible")
+            elif store.instant(before["valid_until"]) <= store.instant(at):
+                verdict["reasons"].append("initial_evidence_expired")
+    if initial in row and row[initial] != verdict[digest]:
         verdict["reasons"].append("evidence_changed_while_pricing")
     if row.get("upstream_evidence_hold"):
         verdict["reasons"].append("upstream_evidence_hold")
     recorded = row.get("decision_gate")
     if isinstance(recorded, dict):
-        if recorded.get("evidence_sha256") != verdict["evidence_sha256"]:
+        if (recorded.get("evidence_sha256") != verdict["evidence_sha256"] or
+                "decision_sha256" in recorded and recorded["decision_sha256"] != verdict["decision_sha256"]):
             raise ValueError("archived admission digest differs from reviewed evidence")
         # The upstream feed may have withdrawn the research row while pricing it.
         # That hold applies even if the final two teams' reports alone would qualify.
@@ -200,7 +243,7 @@ def football_terminal(db, root, row, at, cutoff):
             or store.instant(market["game_times"][0]) != store.instant(row["kickoff"])):
         raise ValueError("football entry contract differs from priced fixture, kickoff or terms")
     pair = [t["token_id"] for t in market["tokens"]]
-    if len(pair) != 2 or len(set(pair)) != 2 or row["token"] not in pair:
+    if len(pair) != 2 or len(set(pair)) != 2 or row["token"] not in pair or (row.get("opposite") is not None and set(pair) != {row["token"],row["opposite"]}):
         raise ValueError("football entry contract has no matching pair of tokens")
     observed = {}
     for token in pair:
@@ -224,14 +267,75 @@ def football_terminal(db, root, row, at, cutoff):
             "observed_at": max(store.iso(v["resolved_at"]) for v in observed.values())}
 
 
-def native_outcomes(records, sport, database, cutoff, *, skip=()):
+def football_close(db, root, row, at, cutoff):
+    """Last original, freshly received two-sided book in T-120..T-10s with the same market identity."""
+    from polymarket861 import archive_proof, ledger_rules
+    from polymarket861 import market_provider as venue
+
+    tip = store.instant(row["kickoff"])
+    if (
+        not row.get("opposite")
+        or store.instant(cutoff) < tip
+        or not db.execute("SELECT 1 FROM sqlite_master WHERE name='ma_books'").fetchone()
+    ):
+        return None
+    earliest, latest = store.iso(tip - timedelta(seconds=120)), store.iso(tip - timedelta(seconds=10))
+    books = db.execute(
+        "SELECT sha,received_at,payload FROM ma_books WHERE token=? AND received_at BETWEEN ? AND ? "
+        "AND received_at>? ORDER BY received_at DESC,sha",
+        (row["token"], earliest, latest, store.iso(at)),
+    )
+
+    def verify(contract, market, **unused):
+        ids = {t["token_id"]: t["outcome"] for t in market["tokens"]}
+        if (
+            market["fixture"] != row["fixture"]
+            or market["slug"] != row["market_slug"]
+            or market["game_times"] != [store.iso(tip)]
+            or market["market_open"] is not True
+            or market["live"] is True
+            or market["ended"] is True
+            or set(ids) != {row["token"], row["opposite"]}
+            or ids[row["token"]].casefold() != row["outcome"].casefold()
+        ):
+            raise ValueError("closing contract participants, rule or direction changed")
+
+    contract = {"condition_id": row["condition"], "token_id": row["token"], "rule_sha256": row["rule"]}
+    for sample in books:
+        try:
+            book, _ = archive_proof._original_book(db, root, contract, sample, fee_check=verify)
+            bids, asks = venue.levels(book["bids"], True), venue.levels(book["asks"], False)
+            bid, ask = Decimal(bids[0]["price"]), Decimal(asks[0]["price"])
+            if (
+                not 0 < ask - bid <= ledger_rules.MAX_SPREAD
+                or store.iso(book["requested_at"]) < earliest
+                or store.instant(book["received_at"]) - store.instant(book["exchange_at"])
+                > timedelta(minutes=15)
+                or book.get("pregame") is False
+            ):
+                continue
+            return {
+                "midpoint": str((bid + ask) / 2),
+                "observed_at": sample["received_at"],
+                "sha256": sample["sha"],
+            }
+        except (ValueError, IndexError, TypeError, KeyError, OSError, ArithmeticError, zlib.error):
+            continue
+    return None
+
+
+def market_key(row):
+    return row["sport"], row["game_id"], row["condition"], row["token"]
+
+
+def native_outcomes(records, sport, database, cutoff, *, skip=(), closes=None):
     results, verified = {}, {}
     cutoff = store.iso(cutoff)
     groups = {}
     for rec in records:
         row = rec["row"]
-        key = row["condition"], row["token"]
-        if (row["sport"] == sport and rec["stage"] == "research" and key not in skip
+        key = market_key(row)
+        if (row["sport"] == sport and rec["stage"] in ("research","legacy_selected","football_observation") and (key not in skip or sport=="football" and closes is not None)
                 and store.instant(row["kickoff"]) <= store.instant(cutoff)):
             groups.setdefault(key, []).append(rec)
     if not groups:
@@ -241,15 +345,33 @@ def native_outcomes(records, sport, database, cutoff, *, skip=()):
         db.execute("BEGIN")
         for key, group in groups.items():
             earliest = min(group, key=lambda r: store.instant(r["at"]))
-            row = earliest["row"]
-            fields = ("kickoff", "game_id", "home", "away", "rule", "event_id", "fixture", "market_slug", "opposite")
-            if any(any(r["row"].get(k) != row.get(k) for k in fields) for r in group):
+            row = dict(earliest["row"])
+            fields = ("kickoff", "home", "away", "rule", "event_id", "fixture", "market_slug", "opposite", "outcome")
+            observed = {field:{r["row"][field] for r in group if r["row"].get(field) is not None} for field in fields}
+            if any(len(values) > 1 for values in observed.values()):
                 verified[key] = "pregame_market_binding_conflict"
+                continue
+            # An older original may lack the opposite token. When independently known from a later
+            # observation it must match the original Gamma pair at both the entry and closing clocks.
+            row.update({field:next(iter(values)) for field, values in observed.items() if values})
+            observations = [r for r in group if r["stage"] == "football_observation"]
+            if sport == "football" and closes is not None and observations:
+                first_observed = min(observations, key=lambda r: store.instant(r["at"]))
+                candidate = football_close(db, database.parent, first_observed["row"], first_observed["at"], cutoff)
+                previous = closes.get(key)
+                if candidate and (not previous or previous["observed_at"] < candidate["observed_at"]):
+                    closes[key] = candidate
+                elif candidate and previous["observed_at"] == candidate["observed_at"]:
+                    if previous.get("midpoint") != candidate["midpoint"]:
+                        closes[key] = {"observed_at":candidate["observed_at"],"reason":"conflicting_native_closing_books"}
+                    elif candidate["sha256"] < previous["sha256"]:
+                        closes[key] = candidate
+            if key in skip:
                 continue
             try:
                 final = (nba_terminal(db, row, cutoff) if sport == "nba"
                          else football_terminal(db, database.parent, row, earliest["at"], cutoff))
-            except (ValueError, KeyError, IndexError, TypeError, OSError, ArithmeticError, EOFError, zlib.error) as exc:
+            except (ValueError, KeyError, IndexError, TypeError, OSError, ArithmeticError, EOFError, sqlite3.Error, zlib.error) as exc:
                 verified[key] = "invalid_terminal_evidence: " + str(exc)
                 continue
             if final:
@@ -263,39 +385,70 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
     cutoff = store.iso(cutoff or store.now_utc())
     records = []
     gap_rows = {}
+    legacy_scans = Counter()
+    gate_coverage = GateCoverage(cutoff)
 
     def research():
         for scan in scans:
+            checked = store.iso(scan.get("checked_at") or scan.get("as_of") or scan["generated_at"])
+            if checked > cutoff:
+                raise ValueError("archived scan postdates replay cutoff")
+            gate_coverage.add(scan)
             if scan.get("nba_gap_observations"):
                 nba_gap_review.record_gaps(scan, gap_rows)
+            if scan.get("schema") == "pregame-decision-audit-v1" and scan.get("candidate_coverage") != "complete-v2":
+                legacy_scans["archives_excluded_from_admission_comparison"] += 1
+                legacy_scans["rows_in_archived_candidate_subset"] += len(scan.get("evidence_candidates", []))
+            for row in scan.get("football_model_market_observations", []):
+                at = store.iso(row["decision_at"])
+                feed_at = scan.get("football_feed_checked_at", checked)
+                if (row["sport"] != "football" or not store.iso(row["quoted"]) <= at <= store.iso(feed_at) <= checked
+                        or not at < store.iso(row["kickoff"])):
+                    raise ValueError("football observation has a contradictory fixture or receipt clock")
+                yield {"row":row,"stage":"football_observation","at":at,"action":"observed_only",
+                       "model_probability":row["model"],"observed_settlement":None}
             yield from scan_rows(scan)
 
     paper = account_rows(account, slate, original_bytes) if account is not None else ()
     for rec in chain(research(), paper):
+        if store.iso(rec["at"]) > cutoff:
+            continue
+        if rec["observed_settlement"] and store.iso(rec["observed_settlement"]["observed_at"]) > cutoff:
+            rec["observed_settlement"] = None
         row = rec["row"]
         # Whole original team reports are verified and discarded one scan at a time.
         # A daily run retains just the fields needed for settlement joins and metrics.
-        rec["verdict"] = decision_gate(row, rec["at"], rec["stage"])
+        rec["verdict"] = decision_gate(row, rec["at"], "research" if rec["stage"] != "paper" else "paper")
         rec["row"] = {k: row.get(k) for k in (*KEYS, "condition", "token", "opposite", "event_id", "fixture",
-                                                "market_slug", "rule", "league", "family", "price")}
+                                                "market_slug", "rule", "league", "family", "price", "executable_cost", "midpoint", "outcome")}
         records.append(rec)
-    outcomes, unavailable = {}, {}
+    outcomes, unavailable, closes = {}, {}, {}
     roots = [football_archive] if isinstance(football_archive, Path) else football_archive or []
     sources = [("nba", nba_db), *(("football", root / "runtime.sqlite3") for root in roots)]
     for sport, database in sources:
-        if database:
-            # A second local collector can have the terminal pair missing from the first.
-            # A verified conflict in either examined archive is never cured by an alternate one.
+        if database and database.is_file():
             rejected = {key for key, reason in unavailable.items() if reason != "awaiting_verified_terminal_pair"}
-            resolved, gaps = native_outcomes(records, sport, database, cutoff, skip=outcomes.keys() | rejected)
-            outcomes.update(resolved)
-            unavailable.update(gaps)
+            resolved, gaps = native_outcomes(records, sport, database, cutoff, skip=rejected, closes=closes)
+            for key, result in resolved.items():
+                prior = outcomes.get(key)
+                if prior and Decimal(prior["payout"]) != Decimal(result["payout"]):
+                    gaps[key] = "conflicting_native_terminal_payouts"
+                elif not prior or result["observed_at"] < prior["observed_at"]:
+                    outcomes[key] = result
+                    unavailable.pop(key,None)
+            for key, reason in gaps.items():
+                if reason == "awaiting_verified_terminal_pair":
+                    if key not in outcomes:
+                        unavailable.setdefault(key, reason)
+                else:
+                    outcomes.pop(key,None)
+                    unavailable[key] = reason
     observations = {}
     for record in records:
         row, when, stage = record["row"], store.iso(record["at"]), record["stage"]
         settled = record["observed_settlement"]
         if settled is not None:
-            pair = (row["condition"], row["token"])
+            pair = market_key(row)
             final = {k: settled[k] for k in ("payout", "observed_at")}
             if pair in outcomes and Decimal(outcomes[pair]["payout"]) != Decimal(final["payout"]):
                 raise ValueError("conflicting outcomes for one contract")
@@ -306,6 +459,7 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
         item = {**binding, "at": when, "stage": stage, "actual_action": record["action"],
                 "league": row.get("league") or ("nba" if row["sport"] == "nba" else "unknown"),
                 "family": row.get("family") or "unknown", "entry_price": row.get("price"),
+                "executable_cost":row.get("executable_cost"), "first_midpoint":row.get("midpoint"),
                 "decision_probability": record.get("decision_probability") if stage == "paper" else record["model_probability"],
                 "condition": row["condition"], "token": row["token"], "model_probability": record["model_probability"],
                 **record["verdict"], "settlement": settled}
@@ -315,13 +469,28 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
         observations[key] = item
     items = sorted(observations.values(), key=lambda o: (o["at"], o["sport"], o["token"]))
     for item in items:
-        pair = (item["condition"], item["token"])
+        pair = market_key(item)
+        if item["stage"] == "football_observation":
+            close = closes.get(pair)
+            reason = "pregame" if store.instant(item["kickoff"]) > store.instant(cutoff) else "no_verified_matching_closing_book"
+            if close:
+                reason = close.get("reason") or ("closing_book_not_after_decision" if close["observed_at"] <= item["at"] else None)
+            if unavailable.get(pair) == "pregame_market_binding_conflict":
+                reason = unavailable[pair]
+            item["closing_quote"] = close if not reason else None
+            if reason:
+                item["unscored_close_reason"] = reason
         final = outcomes.get(pair)
         if final and item["settlement"] is None and store.instant(final["observed_at"]) > store.instant(item["at"]):
             item["settlement"] = dict(final)
         if item["settlement"] is None:
             item["unscored_reason"] = ("pregame" if store.instant(item["kickoff"]) > store.instant(cutoff)
                                        else unavailable.get(pair, "no_authenticated_terminal_source"))
+        if item["settlement"] and item["executable_cost"] is not None:
+            cost = nba_gap_review.number(item["executable_cost"])
+            if cost <= 0:
+                raise ValueError("invalid archived executable cost")
+            item["hypothetical_net_per_share"] = str(nba_gap_review.unit(item["settlement"]["payout"])-cost)
         if item["settlement"] and item["model_probability"] is not None:
             payout = Decimal(item["settlement"]["payout"])
             probability = Decimal(str(item["model_probability"]))
@@ -330,7 +499,7 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
             if payout in (0, 1):
                 item["brier"] = str((probability - payout) ** 2)
     stages = {}
-    for stage in ("research", "paper"):
+    for stage in ("research", "paper", "football_observation", "legacy_selected"):
         rows = [r for r in items if r["stage"] == stage]
         stages[stage] = report_group(rows)
         grouped = {}
@@ -340,6 +509,7 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
             {"sport": k[0], "league": k[1], "family": k[2], **report_group(v)} for k, v in sorted(grouped.items())
         ]
     return {"schema": "pregame-admission-replay-v1", "outcome_cutoff": cutoff, "stages": stages, "observations": items,
+            "legacy_archives":dict(legacy_scans), "football_gate_coverage_14d":gate_coverage.report(),
             "nba_model_market_gaps": nba_gap_review.summarize(gap_rows, nba_db, cutoff, nba_terminal)}
 
 
@@ -347,7 +517,8 @@ def report_group(rows):
     summary = {"observations": len(rows), "unique_games": len({(r["sport"], r["game_id"]) for r in rows}),
                "actual_actions": dict(Counter(r["actual_action"] for r in rows)),
                "hold_reasons": dict(Counter(reason for r in rows for reason in r["reasons"])),
-               "unscored_outcomes": dict(Counter(r["unscored_reason"] for r in rows if "unscored_reason" in r))}
+               "unscored_outcomes": dict(Counter(r["unscored_reason"] for r in rows if "unscored_reason" in r)),
+               "unscored_closes":dict(Counter(r["unscored_close_reason"] for r in rows if "unscored_close_reason" in r))}
     first = {}
     for r in rows:
         first.setdefault((r["sport"], r["game_id"], r["condition"], r["token"]), r)
@@ -360,7 +531,10 @@ def report_group(rows):
         first_scores = [Decimal(r["brier"]) for r in cohort if "brier" in r]
         profits = [Decimal(r["settlement"]["actual_paper_pnl"]) for r in selected if
                    r["stage"] == "paper" and r["settlement"] and "actual_paper_pnl" in r["settlement"]]
-        summary[group] = {"observations": len(selected), "settled": sum(r["settlement"] is not None for r in selected),
+        net = [nba_gap_review.number(r["hypothetical_net_per_share"]) for r in cohort if "hypothetical_net_per_share" in r]
+        summary[group] = {"first_settled_with_cost":len(net), "mean_hypothetical_net_per_share":nba_gap_review.mean(net),
+                          "entry_price_bands":price_bands(cohort), "unique_games":len({(r["sport"],r["game_id"]) for r in cohort}),
+                          "observations": len(selected), "settled": sum(r["settlement"] is not None for r in selected),
                           "scored_binary_forecasts": len(scores),
                           "mean_brier_per_observation": str(sum(scores) / len(scores)) if scores else None,
                           "first_observation_market_directions": len(cohort),
@@ -391,7 +565,15 @@ def price_bands(first_rows):
         if any(not p.is_finite() or not 0 <= p <= 1 for p in probabilities):
             raise ValueError("invalid probability for entry share price analysis")
         received = sum(Decimal(r["settlement"]["payout"]) for r in paired)
-        result.append({"share_price_interval": name, "first_directions": len(items), "settled": len(settled),
+        hypothetical = [Decimal(str(r["settlement"]["payout"]))-Decimal(str(r["executable_cost"]))
+                        for r in settled if r.get("executable_cost") is not None]
+        closed = [r for r in items if r.get("closing_quote") and r.get("entry_price") is not None]
+        close_changes = [Decimal(r["closing_quote"]["midpoint"])-Decimal(str(r["entry_price"])) for r in closed]
+        result.append({"unique_games":len({(r["sport"],r["game_id"]) for r in items}),
+                       "settled_with_cost":len(hypothetical), "settled_without_cost":len(settled)-len(hypothetical),
+                       "mean_hypothetical_net_per_share":nba_gap_review.mean(hypothetical),
+                       "verified_closes":len(closed), "mean_closing_mid_minus_first_ask":nba_gap_review.mean(close_changes),
+                       "share_price_interval": name, "first_directions": len(items), "settled": len(settled),
                        "binary_settled": len(binary), "binary_with_prediction": len(paired),
                        "admitted_first_directions": sum(r["eligible"] for r in items),
                        "mean_predicted_probability": str(sum(probabilities) / len(paired)) if paired else None,

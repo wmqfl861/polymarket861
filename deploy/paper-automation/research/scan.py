@@ -7,6 +7,7 @@ from decimal import Decimal as D
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import NamedTemporaryFile
@@ -119,9 +120,85 @@ def reviewed(row, now):
         kickoff=row.get("kickoff"), home=row.get("home"), away=row.get("away"), seal=row.get("seal"), now=now)
 
 
-def football_input(args, now, holds, audit):
+def football_observations(feed, now):
+    """Archive this provider batch independently of paper-account and external-price availability."""
+    seen = rules.instant(feed["checked_at"])
+    if (
+        feed.get("schema_version") != 1
+        or feed.get("policy_id") not in FOOTBALL_POLICIES
+        or feed.get("status") not in ("ok", "partial", "unavailable")
+        or not fresh(seen, now, timedelta(minutes=15))
+    ):
+        raise ValueError("football observation feed unavailable or expired")
+    batch = {
+        "feed_checked_at": feed["checked_at"],
+        "has_model_market_observations": "football_model_market_observations" in feed,
+        "observations": [],
+        "invalid_observations": 0,
+    }
+    fixtures = feed.get("coverage", {}).get("fixture_results")
+    if isinstance(fixtures, list):
+        batch["fixtures"] = []
+        for f in fixtures:
+            if not isinstance(f, dict) or not f.get("kickoff") or not f.get("fixture_id"):
+                continue
+            if not seen < rules.instant(f["kickoff"]):
+                continue
+            fields = ("fixture_id", "league", "kickoff", "price_screen_entered", "price_strategy_passed")
+            record = {k: f[k] for k in fields if k in f}
+            verdict = f.get("decision_review")
+            if isinstance(verdict, dict):
+                record["decision_review"] = {k: verdict[k] for k in ("eligible", "reasons") if k in verdict}
+            batch["fixtures"].append(record)
+    for row in feed.get("football_model_market_observations", []):
+        try:
+            if (
+                row["sport"] != "football"
+                or row["league"] not in LEAGUES
+                or not all(
+                    isinstance(row.get(k), str) and row[k].strip()
+                    for k in (
+                        "game_id",
+                        "fixture",
+                        "home",
+                        "away",
+                        "market_slug",
+                        "condition",
+                        "token",
+                        "opposite",
+                        "family",
+                        "outcome",
+                    )
+                )
+                or row["token"] == row["opposite"]
+                or "line" not in row
+                or not all(
+                    isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+                    for value in (row["rule"], row["seal"], row["gamma_hash"], *row["quote_hashes"])
+                )
+                or len(row["quote_hashes"]) != 2
+                or not rules.instant(row["quoted"]) <= rules.instant(row["decision_at"]) <= seen
+                or not seen < rules.instant(row["kickoff"]) <= seen + DAY
+            ):
+                raise ValueError("invalid football observation identity or point-in-time receipts")
+            ask, midpoint = rules.unit(row["price"]), rules.unit(row["midpoint"])
+            cost = rules.number(row["executable_cost"])
+            rules.unit(row["model"])
+            if not 0 < midpoint < ask < 1 or cost < ask:
+                raise ValueError("invalid bound football price or fill cost")
+            if not isinstance(row.get("decision_gate"), dict):
+                raise ValueError("missing football observation verdict")
+            batch["observations"].append(row)
+        except (TypeError, ValueError, KeyError, ArithmeticError, OverflowError):
+            batch["invalid_observations"] += 1
+    return batch
+
+
+def football_input(args, now, holds, audit, batch=None):
     rows = []
     feed = json.loads(args.football_feed.read_bytes())
+    if batch is not None:
+        batch.update(football_observations(feed, now))
     if feed.get("status") == "unavailable":
         reasons = sorted({g["reason"] for g in feed.get("coverage", {}).get("gaps", [])
                           if isinstance(g, dict) and g.get("stage") == "scoreboard" and isinstance(g.get("reason"), str)})
@@ -145,11 +222,11 @@ def football_input(args, now, holds, audit):
     return rows
 
 
-def inputs(args, now, holds=None, *, audit=False, statuses=None):
+def inputs(args, now, holds=None, *, audit=False, statuses=None, football_batch=None):
     rows = []
     sources = []
     if args.football_feed:
-        sources.append(("football", lambda: football_input(args, now, holds, audit)))
+        sources.append(("football", lambda: football_input(args, now, holds, audit, football_batch)))
     if args.nba_feed:
         sources.append(("nba", lambda: nba(json.loads(args.nba_feed.read_bytes()), now)))
     for sport, load in sources:
@@ -179,18 +256,26 @@ def inputs(args, now, holds=None, *, audit=False, statuses=None):
                           "reasons": decision["reasons"] or ["upstream_evidence_hold"],
                           "evidence_sha256": decision["evidence_sha256"]}
         if audit or row["sport"] == "nba" or decision["eligible"] and not row.get("upstream_evidence_hold"):
-            candidates.append(dict(row, evidence_sha256=decision["evidence_sha256"], decision_gate=decision))
+            candidates.append(dict(row, evidence_sha256=decision["evidence_sha256"], decision_sha256=decision["decision_sha256"], decision_gate=decision))
     return candidates
 
 
-def archive_decisions(directory, checked, picks, candidates, *, output=None, gaps=()):
+def archive_decisions(directory, checked, picks, candidates, *, output=None, gaps=(), football_observations=(),
+                      fixture_coverage=None):
     directory.mkdir(parents=True, mode=0o700, exist_ok=True)
     if directory.stat().st_mode & 0o077:
         raise ValueError("decision archive requires a private directory (mode 0700)")
     name = checked.strftime("%Y%m%dT%H%M%S.%fZ.json")
     data = {"schema": "pregame-decision-audit-v1", "checked_at": checked.isoformat(),
             "research_picks": picks, "evidence_candidates": candidates,
-            "nba_gap_observations": list(gaps), "public_output": output}
+            "candidate_coverage": "complete-v2", "nba_gap_observations": list(gaps),
+            "nba_legacy_threshold_subset": {
+                "purpose": "historical_threshold_comparison_only",
+                "directions": [{k:r[k] for k in ("sport","game_id","condition","token","seal")} for r in gaps
+                               if rules.number(r["edge"]) >= D(".05") and abs(rules.unit(r["n1"])-rules.unit(r["n2"])) <= D(".05")]},
+            "football_model_market_observations": list(football_observations), "public_output": output}
+    if fixture_coverage is not None:
+        data.update(fixture_coverage)
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory, delete=False) as f:
         try:
             json.dump(data, f, default=str, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
@@ -203,13 +288,14 @@ def archive_decisions(directory, checked, picks, candidates, *, output=None, gap
 
 
 def screen(args):
-    audit = args.archive_decisions is not None
     initial = {}
-    ordered = ranked(inputs(args, datetime.now(UTC), audit=audit, statuses=initial))
+    pricing_at = datetime.now(UTC)
+    ordered = ranked(inputs(args, pricing_at, audit=True, statuses=initial))
     checked = datetime.now(UTC)
     holds = {}
     statuses = {}
-    latest = {(r["sport"], r["game_id"], r["token"]): r for r in inputs(args, checked, holds, audit=audit, statuses=statuses)}
+    football_batch = {}
+    latest = {(r["sport"], r["game_id"], r["token"]): r for r in inputs(args, checked, holds, audit=True, statuses=statuses, football_batch=football_batch)}
     valid, candidates, gaps = [], [], []
 
     for priced in ordered:
@@ -223,7 +309,9 @@ def screen(args):
             continue
         gate = row["decision_gate"].copy()
         reasons = list(gate["reasons"])
-        if priced["evidence_sha256"] != row["evidence_sha256"]:
+        if gate["eligible"] and not priced["decision_gate"]["eligible"]:
+            reasons.append("initial_evidence_ineligible")
+        if priced["decision_sha256"] != row["decision_sha256"]:
             reasons.append("evidence_changed_while_pricing")
         if row.get("upstream_evidence_hold") or priced.get("upstream_evidence_hold"):
             reasons.append("upstream_evidence_hold")
@@ -234,31 +322,40 @@ def screen(args):
                           "home": row.get("home"), "away": row.get("away"),
                           "reasons": reasons, "evidence_sha256": row["evidence_sha256"]}
         combined = dict(priced, decision_gate=gate, decision_evidence=row.get("decision_evidence"),
+                        pricing_checked_at=pricing_at.isoformat(),
                         evidence_sha256=row["evidence_sha256"], initial_evidence_sha256=priced["evidence_sha256"],
+                        decision_sha256=row["decision_sha256"], initial_decision_sha256=priced["decision_sha256"],
                         until=min(rules.instant(priced["until"]), rules.instant(row["until"])), stage="research")
+        if priced["evidence_sha256"] != row["evidence_sha256"]:
+            combined["pricing_decision_evidence"] = priced.get("decision_evidence")
+        if priced.get("observed_opposite"):
+            combined["opposite"] = priced["observed_opposite"]
         if row["sport"] == "nba":
             gaps.append(combined)
-            if audit and priced["edge"] >= D(".05") and abs(D(str(row["n1"])) - D(str(row["n2"]))) <= D(".05"):
-                candidates.append(combined)
-        elif audit:
+        else:
             candidates.append(combined)
         if gate["eligible"] and row["sport"] == "football":
             valid.append(combined)
     picks = shortlist(valid, checked)
-    public = [{k: v for k, v in r.items() if k not in ("decision_evidence", "decision_gate")} for r in picks]
+    public = [{k: v for k, v in r.items() if k not in ("decision_evidence", "pricing_decision_evidence", "pricing_checked_at", "decision_gate")} for r in picks]
     public_gaps = []
+    gaps.sort(key=lambda r: (rules.instant(r["kickoff"]), r["game_id"], r["family"], r["condition"], r["token"]))
     for row in gaps:
         gap = {k: row.get(k) for k in ("game_id", "event_id", "kickoff", "home", "away", "horizon", "family", "line",
                                         "outcome", "condition", "token", "rule", "seal", "quote_hashes", "gamma_hash")}
         price = row["price"]
         gap.update(basis="team_model_without_injuries", n1=row["n1"], n2=row["n2"], observed_ask=price,
-                   observed_at=row["quoted"], fee_adjusted_cost=row["executable_cost"],
+                   observed_at=row["quoted"], observed_midpoint=row.get("midpoint"), fee_adjusted_cost=row["executable_cost"],
                    n1_minus_ask=rules.unit(row["n1"]) - price, n2_minus_ask=rules.unit(row["n2"]) - price)
         public_gaps.append(gap)
-    return checked, {"checked_at": checked.isoformat(), "research_picks": public,
+    football_public = {"state":("available" if football_batch.get("has_model_market_observations") else "unreported" if football_batch else "unavailable"),
+                       "priced_directions":len(football_batch.get("observations", [])),
+                       "invalid_observations":football_batch.get("invalid_observations", 0),
+                       "feed_checked_at":football_batch.get("feed_checked_at")}
+    return checked, {"football_model_market_coverage":football_public, "checked_at": checked.isoformat(), "research_picks": public,
                      "nba_model_market_gaps": public_gaps, "evidence_holds": list(holds.values()),
                      "sources": {sport: {"initial": initial[sport], "publication": last}
-                                 for sport, last in statuses.items()}}, picks, candidates, gaps
+                                 for sport, last in statuses.items()}}, picks, candidates, gaps, football_batch
 
 
 def provenance():
@@ -371,7 +468,7 @@ def main():
     odds_path = args.sports_odds or SPORTS_ODDS
     if not (args.football_feed or args.nba_feed or observations or args.sports_odds or odds_path.is_file()):
         parser.error("supply football inputs, an NBA feed, football11 observations or a sports odds snapshot")
-    checked, output, picks, candidates, gaps = screen(args)
+    checked, output, picks, candidates, gaps, football_batch = screen(args)
     output["provenance"] = provenance()
     if observations is not None:
         output["football11_observations"] = observations
@@ -386,7 +483,10 @@ def main():
     if not archive and os.environ.get("PM861_SCAN_ARCHIVE"):
         archive = Path(os.environ["PM861_SCAN_ARCHIVE"])
     if archive is not None:
-        archive_decisions(archive, checked, picks, candidates, output=output, gaps=gaps)
+        coverage = ({"football_gate_fixtures":football_batch["fixtures"], "football_feed_checked_at":football_batch["feed_checked_at"]}
+                    if "fixtures" in football_batch else None)
+        archive_decisions(archive, checked, picks, candidates, output=output, gaps=gaps,
+                          football_observations=football_batch.get("observations", []), fixture_coverage=coverage)
     print(json.dumps(output, default=str, ensure_ascii=False, allow_nan=False))
 
 

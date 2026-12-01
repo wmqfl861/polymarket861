@@ -56,8 +56,7 @@ def snapshot_quote(quote, *, kickoff, checked_at, now):
         state = book_clock_state(requested_at=quote["requested_at"], received_at=received,
                                  server_date=quote["server_date"], age=quote["age"], exchange_at=quote["exchange_at"],
                                  kickoff=tip, as_of=checked)
-        limit = min(api.moment(quote["valid_until"]), received + DISPLAY_TTL,
-                    api.moment(quote["exchange_at"]) + MAX_BOOK_AGE, tip)
+        limit = min(api.moment(quote["valid_until"]), received + DISPLAY_TTL, tip)
         if checked > at or not received <= checked or state != "ok" or at >= limit:
             quote.update(state="expired", decimal_odds=None)
             return False
@@ -118,9 +117,7 @@ def _book(raw, market, received_at, fresh_http, receipt):
                 quote.update(
                     state="ok",
                     decimal_odds=quote["observed_decimal_odds"],
-                    valid_until=iso(
-                        min(received_at + DISPLAY_TTL, exchange + MAX_BOOK_AGE, kickoff)
-                    ),
+                    valid_until=iso(min(received_at + DISPLAY_TTL, kickoff)),
                 )
     except (KeyError, ValueError, TypeError, ArithmeticError, OSError):
         pass
