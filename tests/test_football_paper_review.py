@@ -51,6 +51,33 @@ class FootballPaperReview(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
 
+    def test_five_league_evidence_between_price_and_execution(self):
+        from copy import deepcopy
+        from datetime import timedelta
+        from test_pregame_evidence import NOW, SEAL, verified_context
+
+        first = verified_context("football")
+        fresh = deepcopy(first)
+        rechecked = NOW + timedelta(seconds=5)
+        fresh["as_of"] = rechecked.isoformat()
+        fresh["checks"]["availability"]["home"]["observed_at"] = rechecked.isoformat()
+        fixture = dict(fixture_id="game", kickoff=first["kickoff"], home="home", away="away")
+        watch = feed.watch
+        for stage in ("research", "paper"):
+            for league, reader in (("epl", "epl_model"), ("lal", "domestic_model")):
+                pick = dict(league=league, forecast_fixture_id="game", kickoff=first["kickoff"])
+                def model(*args):
+                    return fixture, dict(digest=SEAL, decision_evidence=first if args[1] == NOW else fresh), None, None, None, None
+                with self.subTest(stage=stage, league=league), patch.object(watch, reader, side_effect=model):
+                    _, initial = watch.refresh_decision(pick, NOW, stage)
+                    _, final = watch.refresh_decision(pick, rechecked, stage, expected_seal=SEAL, expected_review=initial)
+                    self.assertNotEqual(initial["evidence_sha256"], final["evidence_sha256"])
+                    self.assertEqual(initial["decision_sha256"], final["decision_sha256"])
+                    row = fresh["checks"]["availability"]["home"]
+                    with patch.dict(row, source="another-source"):
+                        with self.assertRaisesRegex(ValueError, "match_evidence_changed"):
+                            watch.refresh_decision(pick, rechecked, stage, expected_review=initial)
+
     def test_denied_before_transport_across_all_three_entry_points(self):
         pick = {"league": "epl", "espn_id": "123", "kickoff": "2026-12-01T12:00:00Z"}
         with patch.object(odds.market_provider, "get") as request:

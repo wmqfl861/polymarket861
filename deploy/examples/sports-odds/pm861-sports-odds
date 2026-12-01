@@ -2,6 +2,9 @@
 set -eu
 
 case "${1:-status}" in
+  alerts)
+    exec cat /var/lib/polymarket861-research/sports-odds/operations-alert.json
+    ;;
   status)
     if [ "$#" -gt 0 ]; then shift; fi
     snapshot=/var/lib/polymarket861-research/sports-odds/latest.json
@@ -18,10 +21,10 @@ case "${1:-status}" in
     exec "$0" status
     ;;
   -h|--help)
-    echo 'pm861-sports-odds [status [--league CODE ...] [--family FAMILY] [--fixture SLUG] [--detail] | scan]'
+    echo 'pm861-sports-odds [status [--league CODE ...] [--family FAMILY] [--fixture SLUG] [--detail] | scan | alerts]'
     ;;
   *)
-    echo 'Usage: pm861-sports-odds [status [options] | scan]' >&2
+    echo 'Usage: pm861-sports-odds [status [options] | scan | alerts]' >&2
     exit 2
     ;;
 esac

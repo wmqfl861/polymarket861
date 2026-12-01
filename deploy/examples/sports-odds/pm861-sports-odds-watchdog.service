@@ -1,0 +1,17 @@
+[Unit]
+Description=Deliver odds archive capacity and collection alerts to the local ubuntu operator
+RequiresMountsFor=/mnt/d/polymarket861-sports-odds
+
+[Service]
+Type=oneshot
+User=pm861-sports-odds
+Group=pm861-sports-odds
+ExecStart=/mnt/d/polymarket861-sports-odds/current/bin/python -I -B -m polymarket861.sports_odds_watchdog --data-dir /mnt/d/polymarket861-sports-odds/state --snapshot /var/lib/polymarket861-research/sports-odds/latest.json --mailbox /var/lib/polymarket861-research/sports-odds/operations-alert.json
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/polymarket861-research/sports-odds
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+UMask=0027

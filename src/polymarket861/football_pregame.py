@@ -36,6 +36,10 @@ def _entry(state, source, digest, observed, expiry, **extra):
             "valid_until": store.iso(expiry), **extra}
 
 
+def _without(row, *fields):
+    return {k: v for k, v in row.items() if k not in fields}
+
+
 def _stamp(row):
     return max(store.instant(row[k]) for k in ("published_at", "received_at", "first_recorded_at"))
 
@@ -177,6 +181,7 @@ def _native_availability(snapshot, side, fixture, applied, priced_facts):
         return hold("latest_availability_differs_from_priced_facts")
     if not sources or not cov.get("observed") or cov.get("coverage_gap"):
         return hold("incomplete_native_availability_review") if active else None
+    sources.sort(key=lambda s: s["id"])
     src = max(sources, key=lambda s: (s["source_observed_at"], s["id"]))
     source_time = min(store.instant(src["source_observed_at"]),
                       store.instant(src.get("provider_state_as_of") or src["source_observed_at"]))
@@ -184,8 +189,25 @@ def _native_availability(snapshot, side, fixture, applied, priced_facts):
     roster = cov.get("roster", {})
     if roster.get("expires_at"):
         expires = min(expires, store.instant(roster["expires_at"]))
-    return _entry("applied" if ids else "clear", src["id"], store.digest([src, roster, active]), src["checked_at"],
-                  expires, facts=sorted(ids))
+    active.sort(key=lambda f: f["id"])
+    facts = []
+    for f in active:
+        item = _without(f, "last_seen_at", "last_seen_state_as_of", "last_seen_receipt", "last_seen_response_sha256",
+                        "roster_validated_at", "directory_identity_validated_at")
+        if isinstance(item.get("player_importance"), dict):
+            item["player_importance"] = _without(item["player_importance"], "known_at", "received_at", "provider_as_of")
+        facts.append(item)
+    content = [
+        [_without(s, "checked_at", "source_observed_at", "provider_state_as_of") for s in sources],
+        _without(roster, "seen_at", "expires_at"),
+        facts,
+    ]
+    last_check = max(store.instant(s["checked_at"]) for s in sources)
+    if roster.get("seen_at"):
+        last_check = max(last_check, store.instant(roster["seen_at"]))
+    return _entry("applied" if ids else "clear", ", ".join(s["id"] for s in sources),
+                  store.digest(content), last_check, expires,
+                  receipt_sha256=store.digest([sources, roster, active]), facts=sorted(ids))
 
 
 def _registry_dimension(data_dir, db, kind, fixture, side, rows, issues, native, applied_ids, at, links):
@@ -216,6 +238,11 @@ def _registry_dimension(data_dir, db, kind, fixture, side, rows, issues, native,
                                       store.instant(i["received_at"]) > store.instant(review["observed_at"])
                                       for i in links)):
         return hold("club_news_links_await_match_relevance_review")
+    if native and review:
+        return dict(native, review_id=review["review_id"], review_sha256=review["sha256"],
+                    review_source=review["source"], original_sha256=review["original_sha256"],
+                    observed_at=max(native["observed_at"], review["observed_at"]),
+                    valid_until=min(native["valid_until"], review["valid_until"]))
     return native or review or hold("no_verified_team_" + kind + "_review", state="unknown")
 
 
@@ -288,9 +315,10 @@ def _assemble(data_dir, db, fixture, info, base, binding, rows, issues, snapshot
         if info.get("regular_seal_missing"):
             native["schedule"] = hold("no_regular_forecast_seal")
         elif schedule_ok:
-            native["schedule"] = _entry("applied", binding["source"], store.digest([trained, binding, fixture[side]]),
+            native["schedule"] = _entry("applied", binding["source"], store.digest([trained, binding["content_sha256"], fixture[side]]),
                                         max(store.instant(info["published"]), store.instant(binding["observed_at"])), kickoff,
-                                        model_sha256=seal, training_sha256=trained["input_sha256"])
+                                        model_sha256=seal, training_sha256=trained["input_sha256"],
+                                        receipt_sha256=store.digest([trained, binding, fixture[side]]))
         else:
             native["schedule"] = hold("incomplete_match_schedule_or_fitted_team_history")
         if set(r.get("withdrawn", ())) & (applied_ids | set(forecast_context.get("evidence_ids", ()))):
@@ -325,7 +353,17 @@ def epl_context(data_dir, db, fixture, info, base, proof, at, *, pair=None, pric
         snapshot = snapshot_at_seal or {}
     else:
         snapshot = news.snapshot(data_dir, fixture["fixture_id"], store.iso(at))
-    binding = {"source": "openligadb+gamma-schedule", "sha256": store.digest(proof),
+    schedule = _without(proof, "confirmed_at")
+    if "registered" in proof:
+        schedule["registered"] = _without(proof["registered"], "known_at", "recorded_at")
+    for name in ("openligadb", "gamma"):
+        witness = _without(proof[name], "received_at", "requested_at")
+        # Both native originals were reopened for this fixture. Another market in
+        # the Gamma response or another result in the round can change its bytes.
+        if witness.get("teams") and witness.get("kickoff") and (witness.get("match_id") or witness.get("event_id")):
+            witness.pop("sha256", None)
+        schedule[name] = witness
+    binding = {"source": "openligadb+gamma-schedule", "sha256": store.digest(proof), "content_sha256": store.digest(schedule),
                "observed_at": max(proof["openligadb"]["received_at"], proof["gamma"]["received_at"])}
     return _assemble(data_dir, db, fixture, info, base, binding, rows, issues, snapshot,
                      (pair or {}).get("applied", ()), at, priced_facts=priced_facts)
@@ -369,7 +407,13 @@ def domestic_context(data_dir, fixture, info, base, snapshot, binding, player, a
         db.row_factory = sqlite3.Row
         db.execute("BEGIN")
         rows, issues = registry(db, fixture, at)
+        schedule = _without(binding, "last_verified", "receipt", "known_at")
+        if all(binding.get(k) for k in ("slug", "event_id", "home_id", "away_id", "kickoff")):
+            schedule.pop("last_sha256", None)
+        if schedule.get("reschedule_source"):
+            schedule["reschedule_source"] = _without(schedule["reschedule_source"], "observed_at")
         proof = {"source": "registered_domestic_schedule_and_gamma", "sha256": store.digest(binding),
+                 "content_sha256": store.digest(schedule),
                  "observed_at": binding["last_verified"]}
         return _assemble(data_dir, db, fixture, info, base, proof, rows, issues, snapshot, [], at,
                          domestic={"player": player, "press": league_press.fixture_news_as_of(data_dir, fixture, at)})

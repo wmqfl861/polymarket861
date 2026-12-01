@@ -264,13 +264,49 @@ class Football11Observations(unittest.TestCase):
         self.assertEqual([r["sport"] for r in result["research_picks"]], ["football"])
         self.assertNotIn("decision_evidence", result["research_picks"][0])
         self.assertNotIn("evidence_candidates", result)
-        self.assertEqual([r["decision_gate"]["eligible"] for r in archived["evidence_candidates"]], [True, False])
+        self.assertEqual([r["decision_gate"]["eligible"] for r in archived["evidence_candidates"]], [True])
+        self.assertEqual([r["sport"] for r in archived["nba_legacy_threshold_subset"]["directions"]], ["nba"])
+        self.assertEqual(archived["candidate_coverage"], "complete-v2")
         self.assertEqual(archived["research_picks"][0]["decision_evidence"], ctx)
         self.assertEqual(archived["public_output"], result)
         self.assertEqual(len(archived["nba_gap_observations"]), 1)
         with self.assertRaises(FileExistsError):
             scan.archive_decisions(history, datetime.fromisoformat(archived["checked_at"]), [], [])
         self.assertEqual(archived, json.loads(snap.read_bytes()))
+
+        def repolled_while_pricing(rows):
+            # The same source and report was collected again during the book read.
+            cutoff = datetime.now(UTC).isoformat()
+            ctx["as_of"] = cutoff
+            ctx["checks"]["team_news"]["away"]["observed_at"] = cutoff
+            football_file.write_text(json.dumps(feed))
+            return price(rows)
+
+        with patch.object(scan, "ranked", side_effect=repolled_while_pricing):
+            result = self.run_scan(*args, "--archive-decisions", history)
+        self.assertEqual([r["sport"] for r in result["research_picks"]], ["football"])
+        archived_pick = json.loads(max(history.glob("*.json")).read_bytes())["research_picks"][0]
+        self.assertNotEqual(archived_pick["evidence_sha256"], archived_pick["initial_evidence_sha256"])
+        self.assertEqual(archived_pick["decision_sha256"], archived_pick["initial_decision_sha256"])
+        self.assertNotEqual(archived_pick["decision_evidence"], archived_pick["pricing_decision_evidence"])
+        self.assertNotIn("pricing_decision_evidence", result["research_picks"][0])
+
+        # The first pricing pass saw an expired report. Refreshing only its clocks
+        # may qualify the next scan but cannot retroactively validate this quote.
+        original_expiry = ctx["valid_until"]
+        ctx["valid_until"] = stamp
+        football_file.write_text(json.dumps(feed))
+
+        def renew_expired_report(rows):
+            ctx["valid_until"] = original_expiry
+            return repolled_while_pricing(rows)
+
+        with patch.object(scan, "ranked", side_effect=renew_expired_report):
+            result = self.run_scan(*args, "--archive-decisions", history)
+        self.assertEqual(result["research_picks"], [])
+        held = json.loads(max(history.glob("*.json")).read_bytes())["evidence_candidates"][0]
+        self.assertEqual(held["decision_gate"]["reasons"], ["initial_evidence_ineligible"])
+        self.assertEqual(held["initial_decision_sha256"], held["decision_sha256"])
 
         def revised_while_pricing(rows):
             row["decision_evidence"]["checks"]["team_news"]["away"]["sha256"] = "2" * 64
@@ -290,6 +326,83 @@ class Football11Observations(unittest.TestCase):
         self.assertFalse(result["research_picks"])
         last = json.loads(max(history.glob("*.json")).read_bytes())
         self.assertEqual(last["evidence_candidates"][0]["decision_gate"]["reasons"], ["upstream_evidence_hold"])
+
+    def test_manual_and_timer_archive_the_same_denominator_without_comparator_or_account(self):
+        now = datetime.now(UTC)
+        stamp = now.isoformat()
+        kickoff = (now + timedelta(hours=2)).isoformat()
+        context = verified_context("football", now=now, game_id="en:1", home="Home", away="Away")
+        row = dict(
+            sport="football",
+            league="epl",
+            game_id="en:1",
+            fixture="pm-home-away",
+            home="Home",
+            away="Away",
+            kickoff=kickoff,
+            market_slug="m",
+            condition="c",
+            token="11",
+            opposite="12",
+            line=None,
+            family="moneyline",
+            outcome="Yes",
+            rule="a" * 64,
+            seal=SEAL,
+            price=".34",
+            midpoint=".33",
+            executable_cost=".345",
+            model=".42",
+            decision_at=stamp,
+            quoted=stamp,
+            decision_evidence=context,
+            quote_hashes=["b" * 64, "c" * 64],
+            gamma_hash="d" * 64,
+        )
+        row["decision_gate"] = scan.reviewed(row, now)
+        fixture = dict(
+            fixture_id="en:1",
+            league="epl",
+            kickoff=kickoff,
+            price_screen_entered=True,
+            price_strategy_passed=False,
+            decision_review=row["decision_gate"],
+        )
+        later = dict(fixture, fixture_id="en:2", kickoff=(now + timedelta(days=5)).isoformat())
+        feed = dict(
+            schema_version=1,
+            policy_id="verified-football-recommendations-v3",
+            status="unavailable",
+            checked_at=stamp,
+            coverage={"fixture_results": [fixture, later]},
+            recommendations=[],
+            football_model_market_observations=[row, dict(row, token="12", opposite="12")],
+        )
+        path = self.root / "feed.json"
+        path.write_text(json.dumps(feed))
+        history = self.root / "manual"
+        explicit = self.root / "timer"
+        args = ("--football-feed", path, "--football-account", self.root / "missing-account")
+        with patch.dict(scan.os.environ, {"PM861_SCAN_ARCHIVE": str(history)}):
+            for extra in ((), ("--archive-decisions", explicit)):
+                output = self.run_scan(*args, *extra)
+                self.assertFalse(output["research_picks"])
+                self.assertEqual(output["football_model_market_coverage"]["priced_directions"], 1)
+                self.assertEqual(output["football_model_market_coverage"]["invalid_observations"], 1)
+                self.assertNotIn("football_model_market_observations", output)
+        manual, timer = (json.loads(next(p.glob("*.json")).read_bytes()) for p in (history, explicit))
+        for key in (
+            "candidate_coverage",
+            "evidence_candidates",
+            "nba_gap_observations",
+            "football_model_market_observations",
+            "football_gate_fixtures",
+            "football_feed_checked_at",
+        ):
+            self.assertEqual(manual[key], timer[key])
+        self.assertEqual([r["fixture_id"] for r in manual["football_gate_fixtures"]], ["en:1", "en:2"])
+        self.assertEqual(manual["football_model_market_observations"], [row])
+        self.assertFalse(manual["evidence_candidates"])
 
     def test_default_summary_is_separate_from_ranked_sources(self):
         summary = status(self.study)

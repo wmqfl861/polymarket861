@@ -202,6 +202,9 @@ def summary(report):
 
 
 def run(args):
+    if args.odds_action == "retention-preview":
+        from .sports_odds_retention import preview
+        return preview(args.data_dir, datetime.now(UTC))
     if args.odds_action == "scan":
         report = collect(args.data_dir, args.league or SERIES, args.hours, publish=args.publish)
     elif args.odds_action == "protect":
@@ -223,6 +226,7 @@ def run(args):
 def register(commands):
     parser = commands.add_parser("sports-odds", help="Polymarket 足球和 NBA 赛前让分、单队大小及足球双进赔率")
     actions = parser.add_subparsers(dest="odds_action", required=True)
+    actions.add_parser("retention-preview", help="只读估算全量、小时、三窗及固定样本的保留容量").set_defaults(func=run)
     collect_args = actions.add_parser("scan", help="查询公开目录及两边订单簿，归档本次快照")
     collect_args.add_argument("--league", choices=SERIES, nargs="+", help="默认全部足球联赛和 NBA")
     collect_args.add_argument("--hours", type=int, default=24)

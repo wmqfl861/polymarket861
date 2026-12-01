@@ -532,6 +532,8 @@ def coverage(db, code, *, at=None, detail=True):
         "denominator_source": preferred,
         "by_cutoff": by_source[preferred],
         "cutoffs_by_denominator": by_source,
+        "cutoff_basis": "receipt_received_by_exact_cutoff",
+        "previous_scheduled_poll_minutes": {str(c): min(p for p in POLLS if p > c) for c in CUTOFFS},
         "conditional_quantiles": True,
         **dist,
         "fixture_kickoff_versions_polled": sum(bool(r["receipts"]) for r in rows),

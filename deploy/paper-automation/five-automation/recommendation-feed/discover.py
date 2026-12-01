@@ -594,6 +594,66 @@ def sampling(markets):
     return books, errors
 
 
+def model_market_observations(fixture, model, market, fee, settings, first, second, at):
+    """Compare a sealed forecast with two public books, independently of the selection strategy."""
+    tokens = [token["token_id"] for token in market["tokens"]]
+    require(market["fixture"] == fixture["fixture"] and market["game_times"] == [fixture["kickoff"]],
+            "observation_fixture_changed")
+    require(len(tokens) == 2 and len(set(tokens)) == 2, "observation_requires_two_tokens")
+    kickoff, now = store.instant(fixture["kickoff"]), store.instant(at)
+    require(max(store.instant(settings[k]) for k in ("received_at", "delay_received_at") if k in settings)
+            <= now < kickoff, "observation_outside_pregame")
+    info = model["info"]
+    gate = watch.football_pregame.check(dict(fixture, fixture_id=fixture["forecast_fixture_id"]), info, at)
+    rounds = []
+    for batch in (first, second):
+        pair = {}
+        for token in tokens:
+            book = batch[token]
+            require(book["condition_id"] == market["condition_id"] and book["token_id"] == token
+                    and book["rule_sha256"] == market["rule_sha256"] and book["market_open"] is True
+                    and book.get("observed_at") == book["received_at"], "observation_contract_changed")
+            quote, asks = watch.inspect_book(book)
+            received = store.instant(quote["received_at"])
+            require(store.instant(quote["requested_at"]) <= received and
+                    store.instant(info["cutoff"]) <= store.instant(info["published"]) <= received <= now
+                    and timedelta(0) <= received - store.instant(quote["exchange_at"]) <= TTL
+                    and now - received < TTL and quote["spread"] <= rules.MAX_SPREAD,
+                    "observation_stale_or_wide_book")
+            require(quote["min_size"] == rules.number(settings["minimum_order_size"])
+                    and quote["tick"] == rules.number(settings["tick"]), "observation_terms_changed")
+            pair[token] = quote, asks
+        require(len({(q["source_sha256"], q["requested_at"], q["received_at"]) for q, _ in pair.values()}) == 1,
+                "observation_pair_not_in_one_receipt")
+        rounds.append(pair)
+    a, b = rounds
+    prior, latest = a[tokens[0]][0], b[tokens[0]][0]
+    require(store.instant(latest["requested_at"]) - store.instant(prior["received_at"])
+            >= timedelta(seconds=max(5, market["seconds_delay"])), "observation_second_quote_too_early")
+    rows = []
+    for i, token in enumerate(tokens):
+        (q1, asks1), (q2, asks2) = a[token], b[token]
+        quantity = max(q1["min_size"], q2["min_size"], COMPARISON_SHARES)
+        fill = rules.price_fill(rules.pair_depth(asks1, asks2, q2["ask"]), quantity, fee)
+        if fill["gross"] != quantity or fill["net"] <= 0:
+            continue
+        terms = ledger_terms._terms_with_fee(None, market, token, market["recorded_at"], None, fee)
+        rows.append({
+            "sport": "football", "league": fixture["league"], "game_id": fixture["forecast_fixture_id"],
+            "fixture": fixture["fixture"], "home": fixture["home"], "away": fixture["away"],
+            "kickoff": fixture["kickoff"], "market_slug": market["slug"], "condition": market["condition_id"],
+            "token": token, "opposite": tokens[1-i], "outcome": market["tokens"][i]["outcome"],
+            "family": market["family"], "line": market["line"], "rule": market["rule_sha256"],
+            "horizon": info["horizon"], "seal": info["digest"], "model": watch.normal_p(model["with"], terms),
+            "forecast_holds": model.get("hold", []),
+            "quoted": q2["received_at"], "price": q2["ask"], "midpoint": q2["mid"],
+            "executable_cost": fill["cost"], "decision_at": at, "decision_evidence": info.get("decision_evidence"),
+            "decision_gate": gate, "quote_hashes": [q1["source_sha256"], q2["source_sha256"]],
+            "gamma_hash": market["source_sha256"], "fee_proof": settings,
+        })
+    return rows
+
+
 def fresh_account(now):
     try:
         s = read(PAPER / "account-status.json")
@@ -624,6 +684,7 @@ def fresh_account(now):
 def run(start):
     end = stamp(store.instant(start) + timedelta(days=7))
     gaps = []
+    observation_gaps = []
     stages = {}
     fixtures = {}
     closed_leagues = []
@@ -649,6 +710,7 @@ def run(start):
                 "league": league,
                 "kickoff": f["kickoff"],
                 "state": "pending",
+                "price_screen_entered": False, "price_strategy_passed": False,
             }
     held = read(PAPER / "picks.json")
     held = held["picks"] if isinstance(held, dict) else held
@@ -673,12 +735,15 @@ def run(start):
         if v["kickoff"] > start and prev.get("policy_id") in PIN_POLICIES
     }
     models = {}
+    observed_models = {}
     index = {}
     markets = {}
     pagekeys = sorted({(f["league"], f["kickoff"][:10]) for f in eligible})
     tasks = []
     tasks.extend((verify_model, (f,), f, "forecast") for f in fixtures.values())
-    tasks.extend((markets_for, (f,), f, "gamma") for f in eligible)
+    observation_end = stamp(store.instant(start) + timedelta(days=1))
+    tasks.extend((markets_for, (f,), f, "gamma") for f in fixtures.values()
+                 if stages[f["fixture"]]["state"] != "existing_pick" or f["kickoff"] <= observation_end)
     tasks.extend(
         (scoreboard, page, {"league": page[0], "fixture": None}, "scoreboard")
         for page in pagekeys
@@ -696,6 +761,10 @@ def run(start):
                     state["decision_evidence"] = result["info"].get("decision_evidence")
                     state["decision_review"] = result.get("decision_review", {"eligible": False, "reasons": ["missing_match_evidence"]})
                     result["decision_review"] = state["decision_review"]
+                    info = result["info"]
+                    if (info.get("training", 0) > 0 and re.fullmatch(r"[0-9a-f]{64}", info.get("digest") or "")
+                            and f["kickoff"] <= observation_end):
+                        observed_models[f["fixture"]] = result
                     if result.get("hold"):
                         gap(f, "decision_evidence", ", ".join(result["hold"]))
                         continue
@@ -715,6 +784,7 @@ def run(start):
             except ERRORS as exc:
                 gap(f, stage, exc)
     market_index = {}
+    observation_contracts = {}
     candidates = {}
     matched = {}
     attempted = Counter()
@@ -722,6 +792,21 @@ def run(start):
     for row in gaps:
         if row["fixture"]:
             gaps_by_fixture[row["fixture"]].append(row["stage"])
+    for slug in observed_models:
+        f = fixtures[slug]
+        for market in markets.get(slug, ()):
+            if (market["family"] != "moneyline" and
+                    not (market["family"] == "total" and D(market["line"]) == D("2.5"))):
+                continue
+            try:
+                require(0 <= market["seconds_delay"] <= 60, "observation_unsupported_execution_delay")
+                fee = shadow_market._fee(None, market, market["recorded_at"])
+            except ERRORS as exc:
+                observation_gaps.append(gaps_row(f["league"], slug, "model_market_observation", str(exc)))
+                continue
+            condition = market["condition_id"]
+            observation_contracts[condition] = {"fixture": f, "market": market, "fee": fee}
+            market_index[condition] = market
     for f in eligible:
         slug = f["fixture"]
         key = (f["league"], f["kickoff"][:10])
@@ -791,6 +876,7 @@ def run(start):
                 )
                 continue
             try:
+                state["price_screen_entered"] = True
                 row = evaluate(
                     f,
                     models[slug],
@@ -820,6 +906,9 @@ def run(start):
     to_check = {
         r["market"]["condition_id"]: r for rows in passed.values() for row, r in rows
     }
+    for condition, contract in observation_contracts.items():
+        if all(t["token_id"] in first and t["token_id"] in second for t in contract["market"]["tokens"]):
+            to_check.setdefault(condition, contract)
     settings = {}
     setting_errors = {}
     for (r,), data, err in group_work(
@@ -866,6 +955,7 @@ def run(start):
                 continue
             accepted.append(row)
         if accepted:
+            state["price_strategy_passed"] = True
             review = models[slug]["decision_review"]
             if not review["eligible"]:
                 # Same quotes and verified economics as the regular discovery pass.
@@ -878,7 +968,7 @@ def run(start):
             try:
                 watch.refresh_decision(f, store.now_utc(), "research",
                     expected_seal=models[slug]["info"]["digest"],
-                    expected_evidence=review["evidence_sha256"])
+                    expected_review=review)
             except ERRORS as exc:
                 verified.discard(slug)
                 state["state"] = "insufficient_evidence"
@@ -899,6 +989,31 @@ def run(start):
             state["token_id"] = top["token_id"]
         elif slug not in verified:
             state["state"] = "insufficient_evidence"
+    observations = []
+    observable_fixtures = {r["fixture"]["fixture"] for c, r in observation_contracts.items() if settings.get(c)}
+    refreshed = {}
+    for (f,), model, err in group_work(verify_model, [(fixtures[s],) for s in sorted(observable_fixtures)], 4):
+        slug = f["fixture"]
+        if err or model["info"]["digest"] != observed_models[slug]["info"]["digest"]:
+            observation_gaps.append(gaps_row(f["league"], slug, "model_recheck", err or "forecast_changed_while_pricing"))
+        else:
+            refreshed[slug] = model
+    observation_at = store.now_utc()
+    for condition, contract in sorted(observation_contracts.items()):
+        f = contract["fixture"]
+        slug = f["fixture"]
+        if not settings.get(condition):
+            reason = setting_errors.get(condition, "missing_native_quote_or_terms")
+            observation_gaps.append(gaps_row(f["league"], slug, condition, reason))
+        elif slug in refreshed:
+            try:
+                rows = model_market_observations(f, refreshed[slug], contract["market"], contract["fee"],
+                                                 settings[condition], first, second, observation_at)
+                observations.extend(rows)
+                if len(rows) < len(contract["market"]["tokens"]):
+                    observation_gaps.append(gaps_row(f["league"], slug, condition, "insufficient_common_depth"))
+            except ERRORS as exc:
+                observation_gaps.append(gaps_row(f["league"], slug, condition, str(exc)))
     finished = store.now_utc()
     choices = [r for r in choices if r["valid_until"] > finished]
     for r in choices:
@@ -927,6 +1042,7 @@ def run(start):
         "window_end": end,
         "valid_until": stamp(expiry),
         "recommendations": choices,
+        "football_model_market_observations": observations,
         "evidence_candidates": [r for r in evidence_candidates if r["valid_until"] > finished],
         "published_fixtures": pins,
         "coverage": {
@@ -940,6 +1056,7 @@ def run(start):
             "existing_tokens_excluded": len(known_tokens),
             "verified_models": len(models),
             "matched_bookmakers": len(matched),
+            "model_market_observation_gaps": observation_gaps,
             "sampled_contracts": len(market_index),
             "verified_direction_count": sum(attempted.values()),
             "verified_fixtures": sorted(verified),
@@ -1000,6 +1117,7 @@ def main():
                 "window_end": stamp(store.instant(start) + timedelta(days=7)),
                 "valid_until": now,
                 "recommendations": [],
+                "football_model_market_observations": [],
                 "evidence_candidates": [],
                 "published_fixtures": previous.get("published_fixtures", {})
                 if previous.get("policy_id") in PIN_POLICIES

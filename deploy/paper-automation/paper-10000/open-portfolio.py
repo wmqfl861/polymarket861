@@ -108,6 +108,7 @@ def main():
         decision_time=store.now_utc()
         target=store.instant(decision_time)+timedelta(seconds=5)
         plans={}
+        pricing_reviews = {}
         for s in todo:
             book=first[s['id']]
             if not comparison_allowed(s, decision_time, "pricing"):
@@ -115,11 +116,12 @@ def main():
             splan=plan(s,book,s['terms'])
             if splan:
                 try:
-                    _, review = watch.refresh_decision(s, decision_time, "paper", expected_seal=s["model_sha256"])
+                    context, review = watch.refresh_decision(s, decision_time, "paper", expected_seal=s["model_sha256"])
                 except watch.ERRORS as exc:
                     log(decision_time, 'pregame-hold', {'id': s['id'], 'stage': 'decision', 'reason': str(exc)})
                     continue
                 splan['decision_evidence_sha256'] = review['evidence_sha256']
+                pricing_reviews[s['id']] = dict(review, context=context)
                 s['max_stake']=str(splan['budget']);s['blended_probability']=str(splan['probability'])
                 if store.instant(book['exchange_at'])>=store.instant(decision_time)-timedelta(seconds=30):
                     plans[s['id']]=splan
@@ -142,7 +144,7 @@ def main():
             op={'id':key,'fixture_id':s['fixture_id'],'kickoff':s['kickoff'],'decision_at':decision_time,'rank':s['rank'],'shares':str(pl['shares']),'limit_price':s['limit_price'],'decision_book':a['id'],'execution_book':z['id'],'sizing':{k:str(v) for k,v in pl.items()},**s['terms']}
             try:
                 context, review = watch.refresh_decision(s, store.now_utc(), "paper", expected_seal=s["model_sha256"],
-                                                        expected_evidence=pl["decision_evidence_sha256"])
+                                                        expected_review=pricing_reviews[key])
             except watch.ERRORS as exc:
                 log(store.now_utc(), 'pregame-hold', {'id': key, 'stage': 'execution', 'reason': str(exc)})
                 continue
@@ -150,6 +152,8 @@ def main():
                       home=context["home"], away=context["away"])
             op['decision_evidence'] = context
             op['decision_evidence_sha256'] = review['evidence_sha256']
+            op['pricing_decision_evidence'] = pricing_reviews[key]
+            op['execution_decision_sha256'] = review['decision_sha256']
             candidate={**doc,'intents':doc['intents']+[op],'books':doc['books']+[a,z]}
             report=replay(candidate,as_of=store.now_utc(),data_dir=ROOT)
             got=next(d for d in report['decisions'] if d['id']==key)

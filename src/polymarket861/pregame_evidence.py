@@ -39,6 +39,50 @@ def _sha(value):
     return isinstance(value, str) and bool(_SHA256.fullmatch(value))
 
 
+def _digest(value):
+    raw = json.dumps(value, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _decision_digest(context):
+    """Keep receipt clocks in the archive, compare only the classified decision inputs."""
+    checks = context.get("checks")
+    if not isinstance(checks, dict):
+        return None
+    material = {}
+    for kind, sides in checks.items():
+        if not isinstance(sides, dict):
+            return None
+        material[kind] = {}
+        for side, row in sides.items():
+            if not isinstance(row, dict):
+                return None
+            item = {k: v for k, v in row.items() if k not in {"observed_at", "valid_until", "published_at"}}
+            # Native producers also retain the digest of the complete clocked
+            # input. The material sha256 is always compared, even for new fields.
+            if "receipt_sha256" in item:
+                if not _sha(item.pop("receipt_sha256")) or not _sha(item.get("sha256")):
+                    return None
+            material[kind][side] = item
+    identity = {k: v for k, v in context.items() if k not in {"as_of", "valid_until", "checks"}}
+    return _digest(["pregame-decision-content-v1", identity, material])
+
+
+def recheck(previous, current, at):
+    """Require the original decision to remain eligible through the second observation."""
+    if not isinstance(previous, dict) or previous.get("eligible") is not True:
+        return "missing_frozen_match_evidence"
+    try:
+        if _instant(at) >= _instant(previous["valid_until"]):
+            return "frozen_match_evidence_expired"
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return "missing_frozen_match_evidence"
+    key = "decision_sha256" if "decision_sha256" in previous else "evidence_sha256"
+    if not _sha(previous.get(key)) or previous[key] != current.get(key):
+        return "match_evidence_changed_since_freeze"
+    return None
+
+
 def _players(row, sport):
     values = row.get("players")
     if not isinstance(values, list) or len(values) != _PLAYERS[sport]:
@@ -84,7 +128,7 @@ def _check(row, dimension, *, sport, stage, seal, as_of, now, kickoff):
 
 def evaluate(context, *, sport, game_id, kickoff, home, away, seal, now, stage="research"):
     """Return evidence eligibility, reasons and expiry. Existing financial and model gates still apply."""
-    result = {"eligible": False, "reasons": [], "evidence_sha256": None, "valid_until": None}
+    result = {"eligible": False, "reasons": [], "evidence_sha256": None, "decision_sha256": None, "valid_until": None}
     reasons = result["reasons"]
     if sport not in _PLAYERS or stage not in ("research", "paper"):
         reasons.append("unsupported_sport_or_stage")
@@ -95,8 +139,8 @@ def evaluate(context, *, sport, game_id, kickoff, home, away, seal, now, stage="
         reasons.append("missing_match_evidence")
         return result
     try:
-        raw = json.dumps(context, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":")).encode()
-        result["evidence_sha256"] = hashlib.sha256(raw).hexdigest()
+        result["evidence_sha256"] = _digest(context)
+        result["decision_sha256"] = _decision_digest(context)
         identity = {"sport": sport, "game_id": game_id, "home": home, "away": away, "seal": seal}
         kickoff, now = _instant(kickoff), _instant(now)
         if (not _sha(seal) or not all(_text(v) for v in (game_id, home, away)) or home == away
@@ -132,5 +176,8 @@ def evaluate(context, *, sport, game_id, kickoff, home, away, seal, now, stage="
             if _players(sides["home"], sport) & _players(sides["away"], sport):
                 reasons.append("lineups.player_on_both_teams")
     if not reasons:
-        result.update(eligible=True, valid_until=_stamp(expires))
+        if result["decision_sha256"] is None:
+            reasons.append("invalid_decision_content")
+        else:
+            result.update(eligible=True, valid_until=_stamp(expires))
     return result
