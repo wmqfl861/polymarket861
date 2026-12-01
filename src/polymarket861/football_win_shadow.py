@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 
 from . import football, football_model, football_win_study as study
 from . import league_registry, league_study, pipeline, result_pairings, store
+from .big5_market import NEW_LEAGUES
 from .football_win_calibration import calibrate_matrix
 
 
@@ -57,13 +58,20 @@ def freeze_profile(history, report, paired):
             "protocol_commit": study.REGISTRATION, "end_at": END, "profile": study.freeze(rows, SEASON)}
 
 
+def _source_paths(primary_db, domestic_root):
+    paths = {code: domestic_root / code / "runtime.sqlite3" for code in NEW_LEAGUES}
+    primary, = set(LEAGUES).difference(paths)
+    paths[primary] = primary_db
+    return paths
+
+
 def _seals(db, league, registered, checked, *, elapsed=False):
     now = store.instant(checked)
     # Native T-60 seals can arrive in the five minutes before the deadline.
     first = store.instant(registered) + timedelta(hours=1) if elapsed else now + timedelta(hours=1)
     last = now + timedelta(minutes=60 if elapsed else 65)
     clocks = (store.iso(first), store.iso(min(last, store.instant(END))), registered, checked)
-    if league == "epl":
+    if league not in NEW_LEAGUES:
         for row in db.execute(
             "SELECT * FROM forecast_seals WHERE horizon='T-60m' AND mode='technical' "
             "AND kickoff BETWEEN ? AND ? AND sealed_at BETWEEN ? AND ?", clocks,
@@ -113,7 +121,7 @@ def _pair(league, profile, seal, registered, recorded):
             "training_sha256": base["evidence"]["input_sha256"], "baseline": original, "candidate": adjusted}
 
 
-def collect(state, epl_db, domestic_root, profile, expected_digest, *, clock=store.now_utc):
+def collect(state, primary_db, domestic_root, profile, expected_digest, *, clock=store.now_utc):
     profile_digest = store.digest(profile)
     if (expected_digest != profile_digest or profile["format"] != FORMAT or profile["end_at"] != END
             or profile["protocol_commit"] != study.REGISTRATION or profile["profile"]["season"] != SEASON):
@@ -134,9 +142,8 @@ def collect(state, epl_db, domestic_root, profile, expected_digest, *, clock=sto
             raise ValueError("state already registered with a different or damaged profile")
         checked = clock()
         seen, inserted, errors = {}, {}, {}
-        for league in LEAGUES:
+        for league, path in _source_paths(primary_db, domestic_root).items():
             seen[league] = inserted[league] = 0
-            path = epl_db if league == "epl" else domestic_root / league / "runtime.sqlite3"
             try:
                 with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=2)) as src:
                     src.row_factory = sqlite3.Row
@@ -165,7 +172,7 @@ def collect(state, epl_db, domestic_root, profile, expected_digest, *, clock=sto
 
 
 def _outcomes(db, league):
-    if league == "epl":
+    if league not in NEW_LEAGUES:
         return {(r["fixture_id"], r["kickoff"]): (r["home_goals"], r["away_goals"])
                 for r in store.eligible_fixture_rows(db, season=SEASON)
                 if r["result_source"] == result_pairings.SOURCE and r["home_goals"] is not None
@@ -179,7 +186,7 @@ def _outcomes(db, league):
     return outcomes
 
 
-def review(state, epl_db, domestic_root, *, clock=store.now_utc):
+def review(state, primary_db, domestic_root, *, clock=store.now_utc):
     checked = clock()
     finished = store.instant(checked) >= store.instant(END)
     with closing(sqlite3.connect((state / "win-calibration-shadow.sqlite3").resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -196,8 +203,7 @@ def review(state, epl_db, domestic_root, *, clock=store.now_utc):
                 raise ValueError("damaged paired observation")
             pairs[league][(fixture, kickoff)] = pair
     coverage, scored = {}, []
-    for league in LEAGUES:
-        path = epl_db if league == "epl" else domestic_root / league / "runtime.sqlite3"
+    for league, path in _source_paths(primary_db, domestic_root).items():
         with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as src:
             src.row_factory = sqlite3.Row
             sources = {(base["fixture_id"], store.iso(base["kickoff"])): digest
@@ -234,11 +240,11 @@ def main():
     for name in ("history", "report", "pairs", "output"):
         build.add_argument(name, type=Path)
     tick = commands.add_parser("collect")
-    for name in ("state", "epl_db", "domestic_root", "profile"):
+    for name in ("state", "primary_db", "domestic_root", "profile"):
         tick.add_argument(name, type=Path)
     tick.add_argument("--profile-sha256", required=True)
     status = commands.add_parser("review")
-    for name in ("state", "epl_db", "domestic_root"):
+    for name in ("state", "primary_db", "domestic_root"):
         status.add_argument(name, type=Path)
     args = parser.parse_args()
     if args.action == "freeze":
@@ -247,9 +253,9 @@ def main():
         print(json.dumps({"profile_sha256": store.digest(result), **result}))
         return 0
     if args.action == "review":
-        print(json.dumps(review(args.state, args.epl_db, args.domestic_root)))
+        print(json.dumps(review(args.state, args.primary_db, args.domestic_root)))
         return 0
-    result = collect(args.state, args.epl_db, args.domestic_root, json.loads(args.profile.read_bytes()), args.profile_sha256)
+    result = collect(args.state, args.primary_db, args.domestic_root, json.loads(args.profile.read_bytes()), args.profile_sha256)
     print(json.dumps(result))
     return int(bool(result["errors"]))
 
