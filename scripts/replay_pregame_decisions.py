@@ -408,7 +408,7 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
                 legacy_scans["rows_in_archived_candidate_subset"] += len(scan.get("evidence_candidates", []))
             for row in scan.get("football_model_market_observations", []):
                 at = store.iso(row["decision_at"])
-                feed_at = scan.get("football_feed_checked_at", checked)
+                feed_at = scan.get("football_observation_checked_at") or scan.get("football_feed_checked_at", checked)
                 if (row["sport"] != "football" or not store.iso(row["quoted"]) <= at <= store.iso(feed_at) <= checked
                         or not at < store.iso(row["kickoff"])):
                     raise ValueError("football observation has a contradictory fixture or receipt clock")

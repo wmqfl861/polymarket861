@@ -301,7 +301,8 @@ class DecisionReplay(unittest.TestCase):
         late_scan = dict(
             scan,
             checked_at=late_time,
-            football_feed_checked_at=late_time,
+            football_feed_checked_at=at,
+            football_observation_checked_at=late_time,
             football_model_market_observations=[late],
         )
         with patch.object(tool, "football_terminal", return_value=None):

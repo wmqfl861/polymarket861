@@ -681,8 +681,8 @@ def fresh_account(now):
         return None, str(exc)
 
 
-def run(start):
-    end = stamp(store.instant(start) + timedelta(days=7))
+def run(start, *, observations_only=False):
+    end = stamp(store.instant(start) + timedelta(days=1 if observations_only else 7))
     gaps = []
     observation_gaps = []
     stages = {}
@@ -712,7 +712,7 @@ def run(start):
                 "state": "pending",
                 "price_screen_entered": False, "price_strategy_passed": False,
             }
-    held = read(PAPER / "picks.json")
+    held = [] if observations_only else read(PAPER / "picks.json")
     held = held["picks"] if isinstance(held, dict) else held
     known_tokens = {str(p["token_id"]) for p in held}
     known_games = {p["fixture"] for p in held}
@@ -721,9 +721,9 @@ def run(start):
     for f in fixtures.values():
         if f["fixture"] in known_games or f["forecast_fixture_id"] in known_ids:
             stages[f["fixture"]]["state"] = "existing_pick"
-        else:
+        elif not observations_only:
             eligible.append(f)
-    if HERE.joinpath("feed.json").is_file():
+    if not observations_only and HERE.joinpath("feed.json").is_file():
         prev = read(HERE / "feed.json")
         require(prev.get("schema_version") == 1, "unrecognized_previous_feed")
     else:
@@ -836,7 +836,7 @@ def run(start):
         except ERRORS as exc:
             gap(f, "cross_market_binding", exc)
             state["state"] = "insufficient_evidence"
-    account, account_gap = fresh_account(store.now_utc())
+    account, account_gap = (None, None) if observations_only else fresh_account(store.now_utc())
     first, err1 = sampling(market_index)
     if first:
         time.sleep(max(5, max(m["seconds_delay"] for m in market_index.values())))
@@ -1022,6 +1022,14 @@ def run(start):
             "kickoff": r["kickoff"],
             "token_id": r["token_id"],
             "condition_id": r["condition_id"],
+        }
+    if observations_only:
+        return {
+            "schema_version": 1, "policy_id": FEED_POLICY, "checked_at": finished,
+            "status": "ok" if len(closed_leagues) == len(LEAGUES) else "partial",
+            "football_model_market_observations": observations,
+            "coverage": {"scheduled_leagues": sorted(closed_leagues), "scheduled_fixtures": len(fixtures),
+                         "model_market_observation_gaps": observation_gaps, "gaps": gaps},
         }
     state = "partial" if gaps else "ok"
     if not closed_leagues or (eligible and not evaluated):
