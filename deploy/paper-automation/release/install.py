@@ -263,6 +263,8 @@ def stage(prefix, repo, sha, cache):
             shutil.rmtree(release)
             raise
     count = verify_stage(release, sha, objects)
+    if prefix == PREFIX:
+        env_for_current(release, prefix / "current")
     print(f"staged {sha}; {len(objects)} tracked files; {count} installed package files")
 
 
@@ -334,7 +336,12 @@ def env_for_current(release, current):
     require(keep <= values.keys() <= keep | {"PYTHONPATH", "SHADOW_PYTHON", "SHADOW_PROFILE"},
             "unexpected shadow configuration, inspect prior to activation")
     profile = Path("reports/research/five-league-win-profile.json")
-    require(digest((release / profile).read_bytes()) == values["SHADOW_PROFILE_SHA256"], "shadow profile changed")
+    # The shadow DB registers store.digest(JSON), independently of the file's whitespace and key ordering.
+    # Activation and verification checked the entire root-owned interpreter and wheel before reaching this point.
+    pinned = cmd(release / "venv/bin/python", "-I", "-B", "-c",
+                 "import json,sys; from polymarket861 import store; print(store.digest(json.load(sys.stdin.buffer)))",
+                 capture=True, input=(release / profile).read_bytes(), cwd="/").stdout.decode().strip()
+    require(pinned == values["SHADOW_PROFILE_SHA256"], "shadow profile changed")
     fields = {"SHADOW_PYTHON": str(current / "venv/bin/python"), "SHADOW_PROFILE": str(current / profile),
               **{key: values[key] for key in sorted(keep)}}
     return "".join(f"{key}={value}\n" for key, value in fields.items()).encode()
