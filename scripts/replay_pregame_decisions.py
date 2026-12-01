@@ -429,7 +429,8 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
         if rec["stage"] == "football_observation":
             rec["availability_states"] = football_observation_review.availability_states(row.get("decision_evidence"), rec["verdict"])
         rec["row"] = {k: row.get(k) for k in (*KEYS, "condition", "token", "opposite", "event_id", "fixture",
-                                                "market_slug", "rule", "league", "family", "price", "executable_cost", "midpoint", "outcome", "market_side")}
+                                                "market_slug", "rule", "league", "family", "price", "executable_cost",
+                                                "midpoint", "outcome", "market_side", "horizon")}
         records.append(rec)
     outcomes, unavailable, closes = {}, {}, {}
     roots = [football_archive] if isinstance(football_archive, Path) else football_archive or []
@@ -475,7 +476,8 @@ def replay(scans, *, account=None, slate=(), original_bytes=None, nba_db=None, f
                 **record["verdict"], "settlement": settled}
         key = (stage, when, row["sport"], row["game_id"], row["condition"], row["token"])
         if stage == "football_observation":
-            item.update(availability_states=record["availability_states"], market_side=row["market_side"], outcome=row["outcome"])
+            item.update(availability_states=record["availability_states"], market_side=row["market_side"],
+                        outcome=row["outcome"], horizon=row["horizon"])
             received = record["archived_at"]
             first_archived[key] = min(received, first_archived.get(key, received))
         if key in observations and observations[key] != item:
@@ -648,10 +650,14 @@ def main():
                         help="football market archive with runtime.sqlite3 and archive/, repeat for native receipt sources")
     parser.add_argument("--scan-dir", type=Path, help="private directory written by the composite scanner")
     parser.add_argument("--days", type=int, default=30, help="rolling UTC archive days, default 30")
+    parser.add_argument("--as-of", type=store.instant, help="end of the archive window and outcome cutoff, with timezone")
     parser.add_argument("--summary-only", action="store_true", help="omit individual observations")
     parser.add_argument("--output", type=Path, help="atomically publish a JSON report, default stdout")
     args = parser.parse_args()
-    end = datetime.now(UTC)
+    now = datetime.now(UTC)
+    end = args.as_of or now
+    if end > now:
+        parser.error("--as-of must be at or before the current time")
     if args.days < 1:
         parser.error("--days must be positive")
     if bool(args.account) != bool(args.slate) or args.account_input and not args.account or not (args.account or args.scan or args.scan_dir):
