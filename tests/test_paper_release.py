@@ -2,12 +2,15 @@
 from contextlib import ExitStack, nullcontext, redirect_stdout
 import importlib.util
 import io
+import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
+import venv
 
 
 if sys.platform != "linux":
@@ -17,35 +20,75 @@ root = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("paper_release", root / "deploy/paper-automation/release/install.py")
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
+PROFILE = Path("reports/research/five-league-win-profile.json")
+PIN = "d15d7d6e6525b68ad113cdeafdf5fbfaf25bcfd941051bad3754aca6dadae9ea"
+
+
+def staged_profile(staged):
+    environment = staged / "venv"
+    venv.EnvBuilder(with_pip=False, symlinks=True).create(environment)
+    version = f"python{sys.version_info.major}.{sys.version_info.minor}"
+    installed = environment / "lib" / version / "site-packages/polymarket861"
+    shutil.copytree(root / "src/polymarket861", installed, ignore=shutil.ignore_patterns("__pycache__"))
+    profile = staged / PROFILE
+    profile.parent.mkdir(parents=True)
+    shutil.copyfile(root / PROFILE, profile)
+    return profile
+
+
+def shadow_settings():
+    return ("SHADOW_STATE=/kept-state\nEPL_DATABASE=/kept-db\nDOMESTIC_ROOT=/kept-root\n"
+            f"SHADOW_PROFILE_SHA256={PIN}\n")
 
 
 class PaperRelease(unittest.TestCase):
+    def test_frozen_json_pin_accepts_whitespace_and_key_order_but_rejects_new_value(self):
+        with TemporaryDirectory() as scratch:
+            top = Path(scratch)
+            profile = staged_profile(top)
+            config = top / "active.env"
+            config.write_text(shadow_settings())
+            with patch.object(release, "ENVFILE", config):
+                expected = release.env_for_current(top, top / "current")
+                original = json.loads(profile.read_bytes())
+                self.assertNotEqual(release.digest(profile.read_bytes()), PIN)
+                profile.write_text(json.dumps(dict(reversed(list(original.items()))), separators=(",", ":")))
+                self.assertEqual(release.env_for_current(top, top / "current"), expected)
+                original["profile"]["slope"] += 0.01
+                profile.write_text(json.dumps(original))
+                with self.assertRaisesRegex(RuntimeError, "shadow profile changed"):
+                    release.env_for_current(top, top / "current")
+
     def test_switch_and_restore_private_programs_then_recover_from_rejected_check(self):
         with TemporaryDirectory() as scratch, ExitStack() as stack:
             top = Path(scratch)
             data, etc, config = top / "data", top / "units", top / "shadow.env"
             for key, value in {"DATA": data, "ETC": etc, "ENVFILE": config}.items():
                 stack.enter_context(patch.object(release, key, value))
-            for name in ("check_tree", "verify_stage", "drain", "sysctl", "pause", "resume"):
+            for name in ("check_tree", "verify_stage", "drain", "pause", "resume"):
                 stack.enter_context(patch.object(release, name))
+            systemctl = stack.enter_context(patch.object(release, "sysctl"))
             stack.enter_context(patch.object(release, "service_user", new=nullcontext))
             stack.enter_context(patch.object(release, "prop", return_value="active"))
-            stack.enter_context(patch.object(release, "previous_timers", return_value={
-                t: {"active": True, "enabled": True} for t in release.TIMERS}))
+            previous_timers = {t: {"active": True, "enabled": True} for t in release.TIMERS}
+            previous_timers[release.SHADOW + ".timer"] = {"active": False, "enabled": False}
+            stack.enter_context(patch.object(release, "previous_timers", return_value=previous_timers))
+            stack.enter_context(patch.object(release, "OBSOLETE", {
+                name: release.digest(b"legacy override") for name in release.OBSOLETE}))
             ledger = stack.enter_context(patch.object(release, "ledger"))
             live = stack.enter_context(patch.object(release, "check_live"))
             stack.enter_context(redirect_stdout(io.StringIO()))
             prefix = top / "program"
             sha = "1" * 40
             staged = prefix / "releases" / sha
-            profile = staged / "reports/research/five-league-win-profile.json"
-            profile.parent.mkdir(parents=True)
-            profile.write_bytes(b"profile")
-            old_config = ("SHADOW_STATE=/kept-state\nEPL_DATABASE=/kept-db\nDOMESTIC_ROOT=/kept-root\n"
-                          f"SHADOW_PROFILE_SHA256={release.digest(profile.read_bytes())}\n")
+            staged_profile(staged)
+            old_config = shadow_settings()
             config.write_text(old_config)
             for path in release.paths():
                 path.parent.mkdir(parents=True, exist_ok=True)
+            for name in release.OBSOLETE:
+                (etc / name).write_bytes(b"legacy override")
+            (etc / (release.SHADOW + ".service")).write_bytes(b"legacy service")
             for key, code in release.UNITS.items():
                 destination = staged / code
                 destination.parent.mkdir(parents=True, exist_ok=True)
@@ -72,6 +115,10 @@ class PaperRelease(unittest.TestCase):
             self.assertEqual(original.read_bytes(), b"original program")
             self.assertEqual(original.stat().st_mode & 0o777, 0o640)
             self.assertEqual(config.read_text(), old_config)
+            systemctl.assert_any_call("disable", release.SHADOW + ".timer")
+            self.assertFalse((etc / (release.SHADOW + ".timer")).exists())
+            self.assertEqual((etc / (release.SHADOW + ".service")).read_bytes(), b"legacy service")
+            self.assertTrue(all((etc / name).read_bytes() == b"legacy override" for name in release.OBSOLETE))
             self.assertFalse((data / release.FEED / "paper_calibration.py").exists())
             live.side_effect = RuntimeError("effective unit does not match")
             with self.assertRaisesRegex(RuntimeError, "effective unit"):
