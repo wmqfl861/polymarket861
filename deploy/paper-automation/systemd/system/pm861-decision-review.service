@@ -8,7 +8,7 @@ Type=oneshot
 User=root
 Group=root
 CapabilityBoundingSet=CAP_DAC_READ_SEARCH
-ExecStart=/mnt/d/polymarket861-football11/current/bin/python -I -B /usr/local/lib/polymarket861/replay_pregame_decisions.py \
+ExecStart=/opt/polymarket861-research/current/venv/bin/python -I -B /opt/polymarket861-research/current/scripts/replay_pregame_decisions.py \
     --scan-dir /mnt/d/polymarket861/.local-deploy/decision-evidence/history --days 30 --summary-only \
     --football-archive /mnt/d/polymarket861/.local-deploy/five-league-state/five-league-market \
     --football-archive /mnt/d/polymarket861/.local-deploy/paper-10000/five-league-market \
