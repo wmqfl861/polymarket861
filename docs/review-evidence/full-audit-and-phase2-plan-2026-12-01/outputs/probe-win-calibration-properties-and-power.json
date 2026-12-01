@@ -1,0 +1,175 @@
+{
+ "part1_matrix_invariants": {
+  "matrices": 2000,
+  "largest_absolute_deviation": {
+   "sum": 8.881784197001252e-16,
+   "draw": 0.0,
+   "home_shape": 3.3306690738754696e-16,
+   "away_shape": 4.440892098500626e-16,
+   "log_ratio": 1.3600232051658168e-15
+  },
+  "out_of_range_slope_rejected": [
+   true,
+   true
+  ],
+  "probability_keys_seen": [
+   "away_over_1_5",
+   "away_win",
+   "draw",
+   "home_over_1_5",
+   "home_win",
+   "total_over_2_5"
+  ],
+  "mean_absolute_shift_at_frozen_slope": {
+   "total_over_2_5": 0.0012053405028182066,
+   "home_over_1_5": 0.0095140815098238,
+   "away_over_1_5": 0.009128403634935583
+  },
+  "max_absolute_shift_at_frozen_slope": {
+   "total_over_2_5": 0.003795737153486356,
+   "home_over_1_5": 0.01734835262607959,
+   "away_over_1_5": 0.017258742956440143
+  }
+ },
+ "part2_slope_estimate_spread": {
+  "pairs_per_fit": 2593,
+  "repeats": 400,
+  "true_slope_1_1443": {
+   "mean_estimate": 1.1390119304238333,
+   "sd_of_estimate": 0.05166763853035332,
+   "p2_5": 1.0489685987987145,
+   "p97_5": 1.2371121840619166
+  },
+  "true_slope_1_0000": {
+   "mean_estimate": 0.9971534426767158,
+   "sd_of_estimate": 0.053514781039575264,
+   "share_of_fits_at_or_above_1_1443": 0.01
+  }
+ },
+ "part3_power_if_candidate_is_exactly_right": [
+  {
+   "scenario": "历史研究的规模（核对模拟是否与报告同量级）",
+   "games": 5228,
+   "weeks": 113,
+   "repeats": 1000,
+   "mean_paired_brier_difference": -0.00024228462240573234,
+   "share_of_runs_with_point_estimate_below_zero": 0.936,
+   "share_of_runs_with_interval_entirely_below_zero": 0.302,
+   "share_of_runs_with_interval_entirely_above_zero": 0.001,
+   "share_of_win_directions_under_20pct": 0.143313026013772,
+   "share_of_runs_where_score_test_of_slope_1_rejects_upward": 0.899
+  },
+  {
+   "scenario": "本季自 12 月 1 日起的剩余部分（推算约 1,100 场、26 周）",
+   "games": 1100,
+   "weeks": 26,
+   "repeats": 1000,
+   "mean_paired_brier_difference": -0.00022618712686955732,
+   "share_of_runs_with_point_estimate_below_zero": 0.74,
+   "share_of_runs_with_interval_entirely_below_zero": 0.099,
+   "share_of_runs_with_interval_entirely_above_zero": 0.005,
+   "share_of_win_directions_under_20pct": 0.14359954545454548,
+   "share_of_runs_where_score_test_of_slope_1_rejects_upward": 0.272
+  },
+  {
+   "scenario": "一个完整赛季（约 1,750 场、40 周）",
+   "games": 1750,
+   "weeks": 40,
+   "repeats": 1000,
+   "mean_paired_brier_difference": -0.00024959863743008204,
+   "share_of_runs_with_point_estimate_below_zero": 0.804,
+   "share_of_runs_with_interval_entirely_below_zero": 0.152,
+   "share_of_runs_with_interval_entirely_above_zero": 0.001,
+   "share_of_win_directions_under_20pct": 0.14344342857142858,
+   "share_of_runs_where_score_test_of_slope_1_rejects_upward": 0.47
+  },
+  {
+   "scenario": "三个完整赛季（约 5,250 场、120 周）",
+   "games": 5250,
+   "weeks": 120,
+   "repeats": 1000,
+   "mean_paired_brier_difference": -0.0002470562578722968,
+   "share_of_runs_with_point_estimate_below_zero": 0.934,
+   "share_of_runs_with_interval_entirely_below_zero": 0.331,
+   "share_of_runs_with_interval_entirely_above_zero": 0.0,
+   "share_of_win_directions_under_20pct": 0.14343352380952382,
+   "share_of_runs_where_score_test_of_slope_1_rejects_upward": 0.899
+  }
+ ],
+ "part4_same_readout_if_candidate_is_useless_true_slope_1": [
+  {
+   "scenario": "本季自 12 月 1 日起的剩余部分（推算约 1,100 场、26 周）",
+   "games": 1100,
+   "weeks": 26,
+   "repeats": 1000,
+   "mean_paired_brier_difference": 0.0002530761680876345,
+   "share_of_runs_with_point_estimate_below_zero": 0.239,
+   "share_of_runs_with_interval_entirely_below_zero": 0.008,
+   "share_of_runs_with_interval_entirely_above_zero": 0.087,
+   "share_of_win_directions_under_20pct": 0.14333681818181818,
+   "share_of_runs_where_score_test_of_slope_1_rejects_upward": 0.022
+  },
+  {
+   "scenario": "一个完整赛季（约 1,750 场、40 周）",
+   "games": 1750,
+   "weeks": 40,
+   "repeats": 1000,
+   "mean_paired_brier_difference": 0.00025749417948081854,
+   "share_of_runs_with_point_estimate_below_zero": 0.191,
+   "share_of_runs_with_interval_entirely_below_zero": 0.003,
+   "share_of_runs_with_interval_entirely_above_zero": 0.135,
+   "share_of_win_directions_under_20pct": 0.1431977142857143,
+   "share_of_runs_where_score_test_of_slope_1_rejects_upward": 0.026
+  },
+  {
+   "scenario": "三个完整赛季（约 5,250 场、120 周）",
+   "games": 5250,
+   "weeks": 120,
+   "repeats": 1000,
+   "mean_paired_brier_difference": 0.00024571556893674887,
+   "share_of_runs_with_point_estimate_below_zero": 0.066,
+   "share_of_runs_with_interval_entirely_below_zero": 0.0,
+   "share_of_runs_with_interval_entirely_above_zero": 0.307,
+   "share_of_win_directions_under_20pct": 0.14331019047619048,
+   "share_of_runs_where_score_test_of_slope_1_rejects_upward": 0.022
+  }
+ ],
+ "part5_forward_accumulation_if_candidate_is_exactly_right": [
+  {
+   "scenario": "累计到 2027/28 赛季结束（约 2,850 场、66 周）",
+   "games": 2850,
+   "weeks": 66,
+   "repeats": 1000,
+   "mean_paired_brier_difference": -0.00024351133784531498,
+   "share_of_runs_with_point_estimate_below_zero": 0.854,
+   "share_of_runs_with_interval_entirely_below_zero": 0.208,
+   "share_of_runs_with_interval_entirely_above_zero": 0.002,
+   "share_of_win_directions_under_20pct": 0.1434784210526316,
+   "share_of_runs_where_score_test_of_slope_1_rejects_upward": 0.645
+  },
+  {
+   "scenario": "累计到 2028/29 赛季中段（约 3,900 场、90 周）",
+   "games": 3900,
+   "weeks": 90,
+   "repeats": 1000,
+   "mean_paired_brier_difference": -0.00024206294661086202,
+   "share_of_runs_with_point_estimate_below_zero": 0.916,
+   "share_of_runs_with_interval_entirely_below_zero": 0.242,
+   "share_of_runs_with_interval_entirely_above_zero": 0.0,
+   "share_of_win_directions_under_20pct": 0.14331051282051283,
+   "share_of_runs_where_score_test_of_slope_1_rejects_upward": 0.797
+  },
+  {
+   "scenario": "累计到 2028/29 赛季结束（约 4,600 场、106 周）",
+   "games": 4600,
+   "weeks": 106,
+   "repeats": 1000,
+   "mean_paired_brier_difference": -0.00025145285846249807,
+   "share_of_runs_with_point_estimate_below_zero": 0.93,
+   "share_of_runs_with_interval_entirely_below_zero": 0.312,
+   "share_of_runs_with_interval_entirely_above_zero": 0.002,
+   "share_of_win_directions_under_20pct": 0.1434908695652174,
+   "share_of_runs_where_score_test_of_slope_1_rejects_upward": 0.859
+  }
+ ]
+}

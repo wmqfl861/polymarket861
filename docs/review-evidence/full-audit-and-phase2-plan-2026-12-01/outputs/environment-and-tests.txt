@@ -1,0 +1,131 @@
+# 实测环境与全量结果（审核环境，UTC 2026-12-01）
+
+## 解释器与依赖
+python 3.11.18 | numpy 2.3.5 | scipy 1.17.0 | httpx 0.28.1
+python 3.12.3 | numpy 2.3.5 | scipy 1.17.0 | httpx 0.28.1
+python 3.13.18 | numpy 2.3.5 | scipy 1.17.0 | httpx 0.28.1
+
+## 全量测试：python -m unittest discover -s tests（OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1）
+main-py3.11: Ran 1115 tests in 312.425s | OK (skipped=3) | exit=0 seconds=317 head=4bba9ed4e8c55e3c9edc736df5dcff2a5ffdd305
+main-py3.12: Ran 1115 tests in 312.894s | OK (skipped=3) | exit=0 seconds=319 head=4bba9ed4e8c55e3c9edc736df5dcff2a5ffdd305
+main-py3.13: Ran 1115 tests in 288.691s | OK (skipped=3) | exit=0 seconds=293 head=4bba9ed4e8c55e3c9edc736df5dcff2a5ffdd305
+merged-py3.12: Ran 1131 tests in 296.456s | OK (skipped=3) | exit=0 seconds=301 head=d1050991001183f00800545cbd899b94169bd7fc
+pr11-py3.11: Ran 1121 tests in 313.625s | OK (skipped=3) | exit=0 seconds=320 head=b1b7a23f1fba0db2bcb386e2c41a27423ab4ad81
+pr11-py3.12: Ran 1121 tests in 316.224s | OK (skipped=3) | exit=0 seconds=322 head=b1b7a23f1fba0db2bcb386e2c41a27423ab4ad81
+pr11-py3.13: Ran 1121 tests in 285.947s | OK (skipped=3) | exit=0 seconds=291 head=b1b7a23f1fba0db2bcb386e2c41a27423ab4ad81
+pr12-py3.11: Ran 1125 tests in 313.270s | OK (skipped=3) | exit=0 seconds=319 head=3f12da797a6070ee1dcfbb8cb8f768227154dffb
+pr12-py3.12: Ran 1125 tests in 319.568s | OK (skipped=3) | exit=0 seconds=325 head=3f12da797a6070ee1dcfbb8cb8f768227154dffb
+pr12-py3.13: Ran 1125 tests in 286.817s | OK (skipped=3) | exit=0 seconds=293 head=3f12da797a6070ee1dcfbb8cb8f768227154dffb
+
+merged = 审核环境本地把 main(4bba9ed) 依次合并 PR #11(b1b7a23) 和 PR #12(3f12da7) 得到的试合并树，只用于验证两者合并后能否通过，没有推送到任何地方。
+
+## 持续集成的静态步骤（Python 3.12）
+main | check_league_boundaries | exit=0 |
+main | check_recipe_references | exit=0 | }
+main | check_paper_bindings | exit=0 | Checked 128 football paper deployment imports/attributes
+main | ruff check src tests scripts deploy | exit=0 | All checks passed!
+main | mypy --strict (3 modules) | exit=0 | Success: no issues found in 3 source files
+main | check_recipe_identity | exit=0 | }
+pr11 | check_league_boundaries | exit=0 |
+pr11 | check_recipe_references | exit=0 | }
+pr11 | check_paper_bindings | exit=0 | Checked 128 football paper deployment imports/attributes
+pr11 | ruff check src tests scripts deploy | exit=0 | All checks passed!
+pr11 | mypy --strict (3 modules) | exit=0 | Success: no issues found in 3 source files
+pr11 | check_recipe_identity | exit=0 | }
+pr12 | check_league_boundaries | exit=0 |
+pr12 | check_recipe_references | exit=0 | }
+pr12 | check_paper_bindings | exit=0 | Checked 128 football paper deployment imports/attributes
+pr12 | ruff check src tests scripts deploy | exit=0 | All checks passed!
+pr12 | mypy --strict (3 modules) | exit=0 | Success: no issues found in 3 source files
+pr12 | check_recipe_identity | exit=0 | }
+merged | check_league_boundaries | exit=0 |
+merged | check_recipe_references | exit=0 | }
+merged | check_paper_bindings | exit=0 | Checked 128 football paper deployment imports/attributes
+merged | ruff check src tests scripts deploy | exit=0 | All checks passed!
+merged | mypy --strict (3 modules) | exit=0 | Success: no issues found in 3 source files
+merged | check_recipe_identity | exit=0 | }
+
+## 上一轮探针 1–6、8–10 在三个检出点上重跑（Python 3.12），与上一轮证据目录的输出逐字节比较
+-- main
+SAME probe-domestic-absence-hold.json
+SAME probe-football-gate-coverage-report.json
+SAME probe-football-observation-review-statistics.json
+SAME probe-football11-score-and-lineup-timing.json
+SAME probe-formal-ledger-real-evidence-path.json
+SAME probe-formal-ledger-recheck-cases.json
+SAME probe-nba-gap-review-statistics-v2.json
+DIFF probe-research-scan-nba-output.json
+SAME probe-sports-odds-book-rule-on-real-books.json
+-- pr11
+SAME probe-domestic-absence-hold.json
+SAME probe-football-gate-coverage-report.json
+SAME probe-football-observation-review-statistics.json
+SAME probe-football11-score-and-lineup-timing.json
+DIFF probe-formal-ledger-real-evidence-path.json
+SAME probe-formal-ledger-recheck-cases.json
+SAME probe-nba-gap-review-statistics-v2.json
+DIFF probe-research-scan-nba-output.json
+SAME probe-sports-odds-book-rule-on-real-books.json
+-- pr12
+SAME probe-domestic-absence-hold.json
+SAME probe-football-gate-coverage-report.json
+SAME probe-football-observation-review-statistics.json
+SAME probe-football11-score-and-lineup-timing.json
+DIFF probe-formal-ledger-real-evidence-path.json
+SAME probe-formal-ledger-recheck-cases.json
+SAME probe-nba-gap-review-statistics-v2.json
+DIFF probe-research-scan-nba-output.json
+SAME probe-sports-odds-book-rule-on-real-books.json
+差异字段：
+main probe-formal-ledger-real-evidence-path.json []
+main probe-research-scan-nba-output.json ['valid_until']
+pr11 probe-formal-ledger-real-evidence-path.json ['execution_evidence_sha256', 'freeze_evidence_sha256']
+pr11 probe-research-scan-nba-output.json ['valid_until']
+pr12 probe-formal-ledger-real-evidence-path.json ['execution_evidence_sha256', 'freeze_evidence_sha256']
+pr12 probe-research-scan-nba-output.json ['valid_until']
+
+## 覆盖率（PR #11，Python 3.12，分支覆盖，coverage 进程内统计）
+Name                                                                               Stmts   Miss Branch BrPart  Cover
+--------------------------------------------------------------------------------------------------------------------
+TOTAL                                                                              43002   7256  17872   3037    80%
+最低的 25 个文件：
+scripts/compare_news_reproduction.py                                                  40     40     22      0     0%
+scripts/market_rule_coverage.py                                                       58     58     20      0     0%
+scripts/nba_wikimedia_archive.py                                                     197    197     82      0     0%
+scripts/probe_book_latency.py                                                         55     55     12      0     0%
+scripts/reproduce_news_absorption.py                                                  56     56     18      0     0%
+scripts/reproduce_news_endpoint_power.py                                              96     96     36      0     0%
+scripts/reproduce_news_market_study.py                                                79     79     26      0     0%
+scripts/reproduce_probability_baseline.py                                             29     29      6      0     0%
+scripts/reproduce_probability_trial.py                                                78     78     24      0     0%
+src/polymarket861/__main__.py                                                          2      2      0      0     0%
+src/polymarket861/football11/openfootball.py                                         108     94     46      0     9%
+deploy/paper-automation/paper-10000/monitor.py                                       276    223     72      2    16%
+deploy/paper-automation/paper-10000/watch-picks.py                                   494    392    134      4    18%
+deploy/paper-automation/research/export_nba.py                                       126     99     52      2    19%
+deploy/paper-automation/paper-10000/prepare-slate.py                                 103     81     14      1    20%
+scripts/news_history_archive.py                                                      231    159     96      8    29%
+deploy/paper-automation/paper-10000/open-portfolio.py                                164    108     54      3    32%
+scripts/reproduce_news_history.py                                                    206    113     92     13    45%
+deploy/paper-automation/five-automation/recommendation-feed/discover.py              601    309    200     24    47%
+src/polymarket861/football11/__init__.py                                             106     52     36      2    48%
+src/polymarket861/football11/history.py                                               89     44     38      2    50%
+src/polymarket861/news_ai_benchmark.py                                               173     79     58      8    52%
+scripts/check_recipe_identity.py                                                      43     17     24      5    55%
+src/polymarket861/trial_evidence.py                                                   92     35     44     11    56%
+scripts/check_league_boundaries.py                                                    37     15     16      2    57%
+
+## 依赖漏洞库比对：pip-audit --no-deps -r constraints/research.txt
+No known vulnerabilities found（7 个直接钉住的包；5 个传递依赖 anyio、certifi、h11、httpcore、idna 没有钉版本）
+
+## Markdown 相对链接（check_md_links.py，git 跟踪的 .md 文件，目标文件不存在即算坏链接）
+main   4bba9ed | markdown_files=133 | relative_links=1242 | broken=0
+pr11   b1b7a23 | markdown_files=134 | relative_links=1252 | broken=0
+pr12   3f12da7 | markdown_files=136 | relative_links=1255 | broken=0
+merged d105099 | markdown_files=137 | relative_links=1265 | broken=0
+
+## 规模（git 跟踪的 .py 文件数和行数；service / timer 单元数；src/polymarket861 顶层模块数）
+main   | src 160 / 74661 | tests 158 / 46717 | deploy 22 / 5374 | scripts 19 / 4551 | service 22, timer 21 | 顶层模块 130
+pr11   | src 161 / 74847 | tests 159 / 46851 | deploy 22 / 5431 | scripts 19 / 4572 | service 22, timer 21 | 顶层模块 131
+pr12   | src 163 / 75228 | tests 160 / 46949 | deploy 22 / 5374 | scripts 19 / 4551 | service 23, timer 21 | 顶层模块 133
+merged | src 164 / 75414 | tests 161 / 47083 | deploy 22 / 5431 | scripts 19 / 4572 | service 23, timer 21 | 顶层模块 134

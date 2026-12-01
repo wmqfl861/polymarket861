@@ -29,7 +29,17 @@ jobs:
       - run: mypy --strict --follow-imports=silent src/polymarket861/{blob_storage,score_bounds,experiment_statistics}.py
       - run: |
           python -m pip install -c constraints/research.txt playwright
-          python -m playwright install --with-deps chromium
+          python -m playwright install chromium
+          # GitHub's Ubuntu image already carries Chrome's runtime libraries. Only fetch
+          # distro packages when the pinned Chromium actually fails to start on the runner.
+          if ! python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as browsers:
+              browsers.chromium.launch(executable_path=browsers.chromium.executable_path).close()
+          PY
+          then
+            python -m playwright install-deps chromium
+          fi
           python - <<'PY' >> "$GITHUB_ENV"
           from playwright.sync_api import sync_playwright
           with sync_playwright() as browsers:

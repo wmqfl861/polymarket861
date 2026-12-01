@@ -1,0 +1,311 @@
+{
+  "account_input_sha256": "e7ebc6e9841c8b273e61aeb3096c37d510f5798c8debc4c2e7f04e12af8a5073",
+  "positions": [
+    {
+      "id": "epl-lee-cov-2026-11-28-cov-yes",
+      "shares": "533.00",
+      "limit_price": "0.14",
+      "books": [
+        {
+          "received_at": "2026-11-27T05:02:34.015467Z",
+          "source_sha256": "649a26cbe618702d24956c9e1c09676372ebccb53c4bd59567963965a64890a7",
+          "asks": [
+            [
+              "0.14",
+              "16744.46"
+            ]
+          ]
+        },
+        {
+          "received_at": "2026-11-27T05:02:41.761180Z",
+          "source_sha256": "e7631bebcfa0664fad7f6c1fe5a452579bc0503812ac834f1609d75aff7fa610",
+          "asks": [
+            [
+              "0.14",
+              "16744.46"
+            ]
+          ]
+        }
+      ],
+      "fee": {
+        "enabled": true,
+        "model": "symmetric",
+        "rate": "0.05",
+        "exponent": 1,
+        "asset": "shares",
+        "quantum": "0.01",
+        "round_in": "cash",
+        "rounding": "up"
+      },
+      "payout": "0.0",
+      "expected": {
+        "cost_including_cash_fees": "74.620000",
+        "redemption_cash": "0.000000",
+        "settled_paper_pnl": "-74.620000",
+        "net_shares": "510.071428"
+      }
+    },
+    {
+      "id": "sea-fro-par-2026-11-28-par-yes",
+      "shares": "620.61",
+      "limit_price": "0.16",
+      "books": [
+        {
+          "received_at": "2026-11-27T05:02:50.309291Z",
+          "source_sha256": "5314eafcccb734915a3168d7a9e20b34f6a68f75ed2c01b66691bf01ae35613f",
+          "asks": [
+            [
+              "0.16",
+              "2968.17"
+            ]
+          ]
+        },
+        {
+          "received_at": "2026-11-27T05:02:58.060168Z",
+          "source_sha256": "757add06aede1e95b686c29b7761beb3e3e4620c38ebd25c88ffd24a3cbe4041",
+          "asks": [
+            [
+              "0.16",
+              "2968.17"
+            ]
+          ]
+        }
+      ],
+      "fee": {
+        "enabled": true,
+        "model": "symmetric",
+        "rate": "0.05",
+        "exponent": 1,
+        "asset": "shares",
+        "quantum": "0.01",
+        "round_in": "cash",
+        "rounding": "up"
+      },
+      "payout": "0.0",
+      "expected": {
+        "cost_including_cash_fees": "99.297600",
+        "redemption_cash": "0.000000",
+        "settled_paper_pnl": "-99.297600",
+        "net_shares": "594.485000"
+      }
+    },
+    {
+      "id": "fl1-sbr-pfc-2026-11-27-pfc-no",
+      "shares": "202.92",
+      "limit_price": "0.58",
+      "books": [
+        {
+          "received_at": "2026-11-27T05:02:58.859043Z",
+          "source_sha256": "bd607a8d5abf763f26b08844068db063377215b6400ce26e65bef7f66cce37b4",
+          "asks": [
+            [
+              "0.56",
+              "1343.61"
+            ],
+            [
+              "0.57",
+              "8552.09"
+            ],
+            [
+              "0.58",
+              "12544.26"
+            ]
+          ]
+        },
+        {
+          "received_at": "2026-11-27T05:03:06.907645Z",
+          "source_sha256": "63af064b6f4309f5e810dfbfae75e924f57a1ec649ac8951575790d6743aefb1",
+          "asks": [
+            [
+              "0.56",
+              "1343.61"
+            ],
+            [
+              "0.57",
+              "8552.09"
+            ],
+            [
+              "0.58",
+              "12544.26"
+            ]
+          ]
+        }
+      ],
+      "fee": {
+        "enabled": true,
+        "model": "symmetric",
+        "rate": "0.05",
+        "exponent": 1,
+        "asset": "shares",
+        "quantum": "0.01",
+        "round_in": "cash",
+        "rounding": "up"
+      },
+      "payout": "1.0",
+      "expected": {
+        "cost_including_cash_fees": "113.635200",
+        "redemption_cash": "198.455714",
+        "settled_paper_pnl": "84.820514",
+        "net_shares": "198.455714"
+      }
+    },
+    {
+      "id": "epl-ful-bou-2026-11-29-total-2pt5-under",
+      "shares": "171.49",
+      "limit_price": "0.47",
+      "books": [
+        {
+          "received_at": "2026-11-27T05:03:15.667749Z",
+          "source_sha256": "ce5d0b9d34ed96707133f5177167ce01c73df09c72c7197d0c473677ebbf7228",
+          "asks": [
+            [
+              "0.46",
+              "1112.26"
+            ],
+            [
+              "0.47",
+              "3274.6"
+            ]
+          ]
+        },
+        {
+          "received_at": "2026-11-27T05:03:23.355983Z",
+          "source_sha256": "2a23d45fb057f1b4fb938130b2ee77223facc72d1592f0166d502826005d0079",
+          "asks": [
+            [
+              "0.46",
+              "1112.26"
+            ],
+            [
+              "0.47",
+              "3274.6"
+            ]
+          ]
+        }
+      ],
+      "fee": {
+        "enabled": true,
+        "model": "symmetric",
+        "rate": "0.05",
+        "exponent": 1,
+        "asset": "shares",
+        "quantum": "0.01",
+        "round_in": "cash",
+        "rounding": "up"
+      },
+      "payout": "0.0",
+      "expected": {
+        "cost_including_cash_fees": "78.885400",
+        "redemption_cash": "0.000000",
+        "settled_paper_pnl": "-78.885400",
+        "net_shares": "166.859565"
+      }
+    },
+    {
+      "id": "sea-rom-mon-2026-11-29-rom-no",
+      "shares": "696.67",
+      "limit_price": "0.21",
+      "books": [
+        {
+          "received_at": "2026-11-27T05:03:40.253048Z",
+          "source_sha256": "06e2f3158992a6d8b607bc62d8822a0965250ab97770dfe106ef56e74a0cadc4",
+          "asks": [
+            [
+              "0.19",
+              "20212.46"
+            ],
+            [
+              "0.2",
+              "7229.79"
+            ],
+            [
+              "0.21",
+              "6918.52"
+            ]
+          ]
+        },
+        {
+          "received_at": "2026-11-27T05:03:47.954533Z",
+          "source_sha256": "4426024cc4eab1acdc84e95fd9e3768b0aef695b23557411e05fc195893a847b",
+          "asks": [
+            [
+              "0.19",
+              "20212.46"
+            ],
+            [
+              "0.2",
+              "7229.79"
+            ],
+            [
+              "0.21",
+              "6918.52"
+            ]
+          ]
+        }
+      ],
+      "fee": {
+        "enabled": true,
+        "model": "symmetric",
+        "rate": "0.05",
+        "exponent": 1,
+        "asset": "shares",
+        "quantum": "0.01",
+        "round_in": "cash",
+        "rounding": "up"
+      },
+      "payout": "0.0",
+      "expected": {
+        "cost_including_cash_fees": "132.367300",
+        "redemption_cash": "0.000000",
+        "settled_paper_pnl": "-132.367300",
+        "net_shares": "668.406842"
+      }
+    },
+    {
+      "id": "sea-int-gen-2026-11-28-int-no",
+      "shares": "414.95",
+      "limit_price": "0.25",
+      "books": [
+        {
+          "received_at": "2026-11-27T05:04:21.828736Z",
+          "source_sha256": "fbba49fb5f9ff52da510224e80092c2783fcb1d2b325231f7e4a3acc5a48ac07",
+          "asks": [
+            [
+              "0.25",
+              "2282.07"
+            ]
+          ]
+        },
+        {
+          "received_at": "2026-11-27T05:04:29.403159Z",
+          "source_sha256": "dc80159a068ad24a1af4a7fdf3551a314c4e3da300607c28e577534a0cb79888",
+          "asks": [
+            [
+              "0.25",
+              "2282.07"
+            ]
+          ]
+        }
+      ],
+      "fee": {
+        "enabled": true,
+        "model": "symmetric",
+        "rate": "0.05",
+        "exponent": 1,
+        "asset": "shares",
+        "quantum": "0.01",
+        "round_in": "cash",
+        "rounding": "up"
+      },
+      "payout": "0.0",
+      "expected": {
+        "cost_including_cash_fees": "103.737500",
+        "redemption_cash": "0.000000",
+        "settled_paper_pnl": "-103.737500",
+        "net_shares": "399.350000"
+      }
+    }
+  ],
+  "expected_cash": "9595.912714",
+  "expected_settled_pnl": "-404.087286"
+}

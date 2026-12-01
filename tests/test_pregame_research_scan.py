@@ -37,6 +37,20 @@ class PregameResearch(unittest.TestCase):
     now = datetime(2026, 11, 29, 4, tzinfo=UTC)
     end = (now + timedelta(hours=2)).isoformat()
 
+    def test_packaged_scan_records_only_its_own_release_revision(self):
+        revision = "a" * 40
+        with TemporaryDirectory() as tmp, patch.object(scan.subprocess, "run", side_effect=FileNotFoundError):
+            root = Path(tmp) / revision
+            script = root / "deploy/paper-automation/research/scan.py"
+            script.parent.mkdir(parents=True)
+            marker = root / "RELEASE_COMMIT"
+            self.assertIsNone(scan.script_commit(script))
+            for value in ("not-a-commit", "b" * 40):
+                marker.write_text(value)
+                self.assertIsNone(scan.script_commit(script))
+            marker.write_text(revision + "\n")
+            self.assertEqual(scan.script_commit(script), revision)
+
     def test_native_delay_requires_the_same_open_contract(self):
         tokens = [{"token_id": "1", "outcome": "Over"}, {"token_id": "2", "outcome": "Under"}]
         market = dict(tokens=tokens, condition_id="c", seconds_delay=0, game_times=[self.end])

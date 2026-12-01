@@ -11,11 +11,13 @@ Group=ubuntu
 BindReadOnlyPaths=/etc/polymarket861/epl-resolver:/run/systemd/resolve
 Environment=OPENBLAS_NUM_THREADS=1
 Environment=OMP_NUM_THREADS=1
-ExecStart=/mnt/d/polymarket861/deploy/paper-automation/research/pm861-research-scan \
+Environment=PM861_FOOTBALL_ROOT=/mnt/d/polymarket861
+ExecStart=/usr/local/lib/polymarket861/current/venv/bin/python -B /usr/local/lib/polymarket861/current/deploy/paper-automation/research/scan.py \
     --football-feed /mnt/d/polymarket861/.local-deploy/five-automation/recommendation-feed/feed.json \
     --football-account /mnt/d/polymarket861/.local-deploy/paper-10000/account-status.json \
     --nba-feed /var/lib/polymarket861-research/nba/feed.json \
-    --archive-decisions /mnt/d/polymarket861/.local-deploy/decision-evidence/history
+    --archive-decisions /mnt/d/polymarket861/.local-deploy/decision-evidence/history \
+    --collect-missing-football-observations
 TimeoutStartSec=7min
 StandardOutput=null
 StandardError=journal

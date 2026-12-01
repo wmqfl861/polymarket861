@@ -14,6 +14,7 @@ from tempfile import NamedTemporaryFile
 from . import sports_odds_retention as retention, sports_odds_storage as storage
 from .store import instant, iso
 
+EARLY_WARNING_BYTES = 20_000_000_000
 PROJECTION_WARNING = "projected_full_retention_exceeds_headroom"
 
 
@@ -26,6 +27,8 @@ def report(root, snapshot, now, *, disk_usage=shutil.disk_usage):
         capacity = retention.budget(usage.total, usage.free)
         if usage.free < capacity["alert_reserve_bytes"]:
             reasons.append("disk_below_reserve")
+        elif usage.free < EARLY_WARNING_BYTES:
+            reasons.append("disk_below_20gb")
         physical = retention.size_on_disk(root)
         with closing(storage.database(root)) as db:
             first, last = db.execute(
@@ -73,19 +76,19 @@ def report(root, snapshot, now, *, disk_usage=shutil.disk_usage):
     }
 
 
-def deliver(path, current):
+def deliver(path, current, *, check_collectors=False):
     """Persist transitions and the first independent physical archive measurement for each UTC day."""
     directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
     try:
         fcntl.flock(directory, fcntl.LOCK_EX)
-        result = _deliver_locked(path, current)
+        result = _deliver_locked(path, current, check_collectors=check_collectors)
         os.fsync(directory)
         return result
     finally:
         os.close(directory)
 
 
-def _deliver_locked(path, current):
+def _deliver_locked(path, current, *, check_collectors=False):
     try:
         previous = json.loads(path.read_bytes())
         if (
@@ -99,6 +102,10 @@ def _deliver_locked(path, current):
         previous = {}
     except (ValueError, KeyError, TypeError):
         previous = {}
+    if check_collectors:
+        from . import collector_health
+
+        collector_health.update(current, previous)
     day = current["checked_at"][:10]
     days = {s["day"]: s for s in previous.get("daily_measurements", [])}
     if current["capacity"].get("archive_file_bytes") is not None:
@@ -179,9 +186,12 @@ def main():
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--snapshot", type=Path, required=True)
     parser.add_argument("--mailbox", type=Path, required=True)
+    parser.add_argument("--check-collectors", action="store_true")
     args = parser.parse_args()
     result = deliver(
-        args.mailbox, report(args.data_dir, args.snapshot, datetime.now(UTC))
+        args.mailbox,
+        report(args.data_dir, args.snapshot, datetime.now(UTC)),
+        check_collectors=args.check_collectors,
     )
     print(
         f"recipient={result['recipient']} state={result['state']} reasons={','.join(result['reasons'])}"

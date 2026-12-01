@@ -38,7 +38,7 @@ from polymarket861 import (
 )
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parent.parent
+REPO = Path(os.environ.get("PM861_FOOTBALL_ROOT", HERE.parent.parent))
 ENGLISH = REPO / ".pm861"
 DOMESTIC = REPO / ".local-deploy/five-automation/state"
 MARKET_STATE = REPO / ".local-deploy/five-league-state"
