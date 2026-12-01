@@ -1,0 +1,780 @@
+{
+  "protocol": "five-league-conditional-win-slope-v1",
+  "registration_commit": "c99fc4621a12309eac3b792602805cde1a84049b",
+  "status": "historical_research_only",
+  "timing": "T-60; archive kickoff; assumed score availability at kickoff + 24h",
+  "cluster": "UTC Tuesday through Monday shared across leagues; one primary comparison",
+  "market_roi": null,
+  "inputs": {
+    "bun": {
+      "2018-19": "1d54f5ab4e9aa24e9b1f92b9cfaaec03f54cc54a",
+      "2019-20": "d47c58202cbcd4eff7e8898a5b426c80be567b02",
+      "2020-21": "39b187140dd0fe025e029d82dc40b5e59266678d",
+      "2021-22": "716c7bddd678bcac2cfc0988108a4196b1edda8e",
+      "2022-23": "7fc779362c4d775bc7cea2fa3b79ce1941bbc796",
+      "2023-24": "2c41078e751d914f24bfe7e55c5567cea70a4aee",
+      "2024-25": "9921b1d8485429913ff6d161500beb519d8b0e51",
+      "2025-26": "320994ff4b376c0aa7abe7929f9b9740cfc0eff5"
+    },
+    "epl": {
+      "2018-19": "334909dfb533959f15a6d2bf08a096adcfa7d21f",
+      "2019-20": "f1af09cf49fb2ac69d17acfe76c030c67ae9c1dc",
+      "2020-21": "081509058af75c0c012d64e980dc4fa53720d933",
+      "2021-22": "5eadd9d91c71d45634f3969192ad908653681b23",
+      "2022-23": "0b6230e60d8cd7402810a5f515f6762d8b385b74",
+      "2023-24": "f62b11dfaf06cffd1236c2777caebb880a0cfea1",
+      "2024-25": "504f2e732fbc3c9caeb98e4382b13b094453b840",
+      "2025-26": "41e223ee5954e6b634beb4bc70d7188b3183c665"
+    },
+    "fl1": {
+      "2018-19": "35d23884ffc7468eafd832e54e7c2958decf0633",
+      "2019-20": "bdf6dde0982880d1c51bb28e4340f325f84e8e09",
+      "2020-21": "f7fecceedcfc367bc252caf2de2bab0fd7fc95f4",
+      "2021-22": "eff96e594a2651be60e09555a5f70aacf2be4716",
+      "2022-23": "5fae7b79a038f09f1ae982143cdd02dc111eb9f5",
+      "2023-24": "a5c5c479bd14c4581931219a41687d9938e4dc1e",
+      "2024-25": "8bc6ec90c62fa423386ec60473cfa6236419a636",
+      "2025-26": "b6eec1251b125725d32efe85c8a969b68765d26a"
+    },
+    "lal": {
+      "2018-19": "16fc0602a202a7757e1cb3dbfa47008d0aaa27af",
+      "2019-20": "64307d5017689bbe5e099e2f1162a05a56bc47c5",
+      "2020-21": "a75987a794ded50077d54d934a0bd951938becea",
+      "2021-22": "0fc4da4c0d441eb9e1068b0dcd13495c54150882",
+      "2022-23": "f777848f48f8ec0528cc0ec67c6c05bba0bca961",
+      "2023-24": "a9d391f61af872bb9f456951d2f71f10d9e10704",
+      "2024-25": "ba4e9bc10b172d6413a92aeba0c04eb70961cd05",
+      "2025-26": "ca95ceb8861f8f1ae876eb066e71148ff773425b"
+    },
+    "sea": {
+      "2018-19": "b064ae0c6aa7bc5cc6b1732934a5549bb858e565",
+      "2019-20": "5858e492e536affca47beb6182dea468b5ac7aff",
+      "2020-21": "f2bdbfb26bca5a438763be3d4b3c2c21ff770822",
+      "2021-22": "c214cde31d8186600e41c190f4cd29526d64bc14",
+      "2022-23": "b9bec73a92557da814c959b7c4f12bb501c20c7a",
+      "2023-24": "674079696d1298ce45abab6a1f8953d0675b995f",
+      "2024-25": "5c1cb89a7b676eee1db06d79b65773220b599e96",
+      "2025-26": "00c57db6aa94737d6f965a67d1b89de58fcf3746"
+    }
+  },
+  "baseline_recipe": {
+    "sha256": "267635a0c6dfc8c12f1ef39a068a12a61a5d12e28744fb5a4418a021d05bb74a",
+    "manifest": {
+      "format": "five-league-historical-replay-v1",
+      "package_files_sha256": {
+        "league_study.py": "ed740a8261a9be94c4c99174d8fc4c26761fc06d28258144719aa055fb9e10cc",
+        "league_registry.py": "baf69122654f12e1d6e5e8c3025142adc7f70dfb9c9fad9345fc37720071991d",
+        "football.py": "18471d515bb3953708b7fc323295ab105951bd4eaddc850e7a5592bd85f13e1b",
+        "football_model.py": "093e90294315132d2c60826734bb7a12fc329264ca8d4863bb3ad69bd5b2b829",
+        "historical_inputs.py": "0b8b3482109bf54880ce77be95e9c48439ba8df969c44dd4a788ebb023a1b30d",
+        "score_bounds.py": "ba4b9fc61058292e26b4db10d732f17978973fa0e307acc3ffdddb3d0a754eac",
+        "experiment_statistics.py": "b8eff64b3810976a0d03adf8c7acc9e5caec5949d6e931ba110598336ed748c6",
+        "assets/league-memberships-v1.json.gz": "3d20a7db74ade47bea643af5a8f24d19a22c7920d03bdbb3cd36ad4b4d300e37"
+      },
+      "registry_version": "openfootball-five-v1",
+      "effective_club_keys_sha256": {
+        "bun": "0455eba6ec3465ddb417863428adbd7031f9a842ce5a553019a925e06aa54217",
+        "epl": "8bec7149ff772877c2c1a889162ee734c7e9c24de44831d9c7f284a7d1532779",
+        "fl1": "982aa19b131655ba82ac5740a8094aeefe6ab1515228e09f3a78ab359d5aadee",
+        "lal": "fc4a34f15556ed3c1c5ab9b36e9a0422f0aa11d695ff5dca3262b745886925c6",
+        "sea": "de015fccbc7324813c760ba2d11605eb24549d0944d5b7576dcb0082a0e52efd"
+      },
+      "openfootball_commit": "e6744429ee395bc86f247348c6184bb08d4eb361",
+      "verified_source_blobs_sha256": "d8c9a948aacb0b2f9e574791639e3551ef848ba3c5424b48cb8ef20ac5c84f5b",
+      "numeric_runtime": {
+        "numpy": "2.3.5",
+        "scipy": "1.17.0"
+      }
+    }
+  },
+  "study_files_sha256": {
+    "football_win_study.py": "d5b45c31ea4912b4cf8581b390cf4ffbea92cf7dc93656f813b6ea2e677748fb",
+    "football_win_calibration.py": "b5981b3c4a1b57eae78390dd9b3aa7723d42a53ffd09340c676ba8365106e386"
+  },
+  "coverage": {
+    "bun": {
+      "2021-22": {
+        "eligible_scores": 305,
+        "paired_baselines": 305,
+        "omissions": {}
+      },
+      "2022-23": {
+        "eligible_scores": 306,
+        "paired_baselines": 306,
+        "omissions": {}
+      },
+      "2023-24": {
+        "eligible_scores": 306,
+        "paired_baselines": 306,
+        "omissions": {}
+      },
+      "2024-25": {
+        "eligible_scores": 305,
+        "paired_baselines": 305,
+        "omissions": {}
+      },
+      "2025-26": {
+        "eligible_scores": 306,
+        "paired_baselines": 306,
+        "omissions": {}
+      }
+    },
+    "epl": {
+      "2021-22": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      },
+      "2022-23": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      },
+      "2023-24": {
+        "eligible_scores": 380,
+        "paired_baselines": 379,
+        "omissions": {
+          "registered_replayed": 1
+        }
+      },
+      "2024-25": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      },
+      "2025-26": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      }
+    },
+    "fl1": {
+      "2021-22": {
+        "eligible_scores": 380,
+        "paired_baselines": 378,
+        "omissions": {
+          "registered_replayed": 2
+        }
+      },
+      "2022-23": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      },
+      "2023-24": {
+        "eligible_scores": 306,
+        "paired_baselines": 305,
+        "omissions": {
+          "registered_replayed": 1
+        }
+      },
+      "2024-25": {
+        "eligible_scores": 305,
+        "paired_baselines": 305,
+        "omissions": {}
+      },
+      "2025-26": {
+        "eligible_scores": 305,
+        "paired_baselines": 305,
+        "omissions": {}
+      }
+    },
+    "lal": {
+      "2021-22": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      },
+      "2022-23": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      },
+      "2023-24": {
+        "eligible_scores": 380,
+        "paired_baselines": 379,
+        "omissions": {
+          "registered_resumed": 1
+        }
+      },
+      "2024-25": {
+        "eligible_scores": 370,
+        "paired_baselines": 370,
+        "omissions": {}
+      },
+      "2025-26": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      }
+    },
+    "sea": {
+      "2021-22": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      },
+      "2022-23": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      },
+      "2023-24": {
+        "eligible_scores": 380,
+        "paired_baselines": 379,
+        "omissions": {
+          "registered_resumed": 1
+        }
+      },
+      "2024-25": {
+        "eligible_scores": 370,
+        "paired_baselines": 369,
+        "omissions": {
+          "registered_resumed": 1
+        }
+      },
+      "2025-26": {
+        "eligible_scores": 380,
+        "paired_baselines": 380,
+        "omissions": {}
+      }
+    }
+  },
+  "folds": {
+    "2023-24": {
+      "season": "2023-24",
+      "freeze_at": "2023-08-01T00:00:00.000000Z",
+      "training_n": 2721,
+      "training_sha256": "9809f34cca8f2053f05634e10c33a3f4fb6c66d425fb94d1669a3de6ba23939e",
+      "latest_training_label": "2023-06-05T19:00:00.000000Z",
+      "slope": 1.0528752353260418
+    },
+    "2024-25": {
+      "season": "2024-25",
+      "freeze_at": "2024-08-01T00:00:00.000000Z",
+      "training_n": 2659,
+      "training_sha256": "df643283d0de458311371d8e2d910b08e9144241344913d0b3abd2e3c4e6e929",
+      "latest_training_label": "2024-06-03T16:00:00.000000Z",
+      "slope": 1.1557225120211332
+    },
+    "2025-26": {
+      "season": "2025-26",
+      "freeze_at": "2025-08-01T00:00:00.000000Z",
+      "training_n": 2574,
+      "training_sha256": "0d87b87a9077bd2bbc92af86b5c1967a9669a332e72a9c9ee866cad9a053fb67",
+      "latest_training_label": "2025-05-26T15:00:00.000000Z",
+      "slope": 1.2197040361063691
+    }
+  },
+  "baselines": 8877,
+  "paired_sha256": "3be0f00e0f413cf7f818ac9508ea298a95f867ab4fef491b638ffc7785558620",
+  "pooled": {
+    "games": 5228,
+    "fallback_games": 18,
+    "baseline": {
+      "result": 0.2939557307624247,
+      "total": 0.2415899961503944,
+      "home": 0.22648861088111955,
+      "away": 0.21555862751789007,
+      "result_log_loss": 0.9863529288824288,
+      "composite": 75.56017586720428
+    },
+    "candidate": {
+      "result": 0.29365383076298796,
+      "total": 0.2415629146072968,
+      "home": 0.22642183465855953,
+      "away": 0.21571059006427631,
+      "result_log_loss": 0.985197665002188,
+      "composite": 75.56627074767198
+    },
+    "difference": {
+      "result": -0.00030189999943674994,
+      "total": -2.708154309757904e-05,
+      "home": -6.677622256001658e-05,
+      "away": 0.0001519625463862473,
+      "result_log_loss": -0.0011552638802407866,
+      "composite": 0.0060948804676996815
+    },
+    "weeks": 113,
+    "paired_result_brier_95": {
+      "difference": -0.0003018999994367586,
+      "standard_error": 0.0001635099559367736,
+      "lower": -0.0006258740175815484,
+      "upper": 2.2074018708031237e-05
+    },
+    "fixed_baseline_bands": {
+      "under_20": {
+        "directions": 1520,
+        "wins": 165,
+        "mean_baseline": 0.14489930275549662,
+        "mean_candidate": 0.12346715420391863,
+        "observed": 0.10855263157894737,
+        "baseline_bias": 0.036346671176549245,
+        "candidate_bias": 0.014914522624971255
+      },
+      "20_to_under_30": {
+        "directions": 2217,
+        "wins": 534,
+        "mean_baseline": 0.25112710496920015,
+        "mean_candidate": 0.2361425983461139,
+        "observed": 0.2408660351826793,
+        "baseline_bias": 0.01026106978652086,
+        "candidate_bias": -0.004723436836565398
+      }
+    }
+  },
+  "by_season": {
+    "2023-24": {
+      "games": 1748,
+      "fallback_games": 6,
+      "baseline": {
+        "result": 0.2913313090844016,
+        "total": 0.23750842505329403,
+        "home": 0.2260716341431187,
+        "away": 0.20938465039086532,
+        "result_log_loss": 0.9777647006388053,
+        "composite": 75.89259953320801
+      },
+      "candidate": {
+        "result": 0.2909790703057542,
+        "total": 0.23748511022158617,
+        "home": 0.22597329218608372,
+        "away": 0.20921534975509837,
+        "result_log_loss": 0.9762988114088794,
+        "composite": 75.90867943828694
+      },
+      "difference": {
+        "result": -0.0003522387786473735,
+        "total": -2.3314831707865746e-05,
+        "home": -9.834195703498083e-05,
+        "away": -0.0001693006357669502,
+        "result_log_loss": -0.0014658892299258541,
+        "composite": 0.016079905078925094
+      },
+      "weeks": 39,
+      "paired_result_brier_95": {
+        "difference": -0.0003522387786473954,
+        "standard_error": 9.202613124219104e-05,
+        "lower": -0.000538535941661484,
+        "upper": -0.00016594161563330694
+      },
+      "fixed_baseline_bands": {
+        "under_20": {
+          "directions": 518,
+          "wins": 53,
+          "mean_baseline": 0.14360056607689828,
+          "mean_candidate": 0.13500083687244951,
+          "observed": 0.10231660231660232,
+          "baseline_bias": 0.04128396376029596,
+          "candidate_bias": 0.032684234555847194
+        },
+        "20_to_under_30": {
+          "directions": 746,
+          "wins": 160,
+          "mean_baseline": 0.2503970721535539,
+          "mean_candidate": 0.2447509142553188,
+          "observed": 0.21447721179624665,
+          "baseline_bias": 0.03591986035730724,
+          "candidate_bias": 0.030273702459072155
+        }
+      }
+    },
+    "2024-25": {
+      "games": 1729,
+      "fallback_games": 6,
+      "baseline": {
+        "result": 0.2938221957312602,
+        "total": 0.240934528754398,
+        "home": 0.2209559846979599,
+        "away": 0.22169630253473047,
+        "result_log_loss": 0.9857111209477979,
+        "composite": 75.56477470704128
+      },
+      "candidate": {
+        "result": 0.2935989043458005,
+        "total": 0.24091606088895184,
+        "home": 0.2207928991836373,
+        "away": 0.2220678127416613,
+        "result_log_loss": 0.9846767785986648,
+        "composite": 75.56560807099872
+      },
+      "difference": {
+        "result": -0.00022329138545973404,
+        "total": -1.846786544615342e-05,
+        "home": -0.00016308551432261953,
+        "away": 0.00037151020693082515,
+        "result_log_loss": -0.0010343423491331327,
+        "composite": 0.0008333639574402696
+      },
+      "weeks": 37,
+      "paired_result_brier_95": {
+        "difference": -0.00022329138545972493,
+        "standard_error": 0.00030181437214312157,
+        "lower": -0.0008353993030128709,
+        "upper": 0.000388816532093421
+      },
+      "fixed_baseline_bands": {
+        "under_20": {
+          "directions": 547,
+          "wins": 56,
+          "mean_baseline": 0.14455340072954936,
+          "mean_candidate": 0.12062906230644907,
+          "observed": 0.10237659963436929,
+          "baseline_bias": 0.04217680109518007,
+          "candidate_bias": 0.018252462672079778
+        },
+        "20_to_under_30": {
+          "directions": 721,
+          "wins": 186,
+          "mean_baseline": 0.2514224303611842,
+          "mean_candidate": 0.2353136979236576,
+          "observed": 0.2579750346740638,
+          "baseline_bias": -0.006552604312879573,
+          "candidate_bias": -0.022661336750406186
+        }
+      }
+    },
+    "2025-26": {
+      "games": 1751,
+      "fallback_games": 6,
+      "baseline": {
+        "result": 0.2967075132650333,
+        "total": 0.24631180620488285,
+        "home": 0.23236798610025627,
+        "away": 0.2156614669890049,
+        "result_log_loss": 0.9955601869571464,
+        "composite": 75.22378068602056
+      },
+      "candidate": {
+        "result": 0.296378244843263,
+        "total": 0.24627245895066674,
+        "home": 0.23242782076822727,
+        "away": 0.2159173530861178,
+        "result_log_loss": 0.9945956139872223,
+        "composite": 75.22510305879314
+      },
+      "difference": {
+        "result": -0.00032926842177033455,
+        "total": -3.934725421611551e-05,
+        "home": 5.983466797099268e-05,
+        "away": 0.00025588609711291177,
+        "result_log_loss": -0.0009645729699241379,
+        "composite": 0.001322372772577296
+      },
+      "weeks": 37,
+      "paired_result_brier_95": {
+        "difference": -0.0003292684217703381,
+        "standard_error": 0.000381058200236145,
+        "lower": -0.0011020902716936708,
+        "upper": 0.00044355342815299473
+      },
+      "fixed_baseline_bands": {
+        "under_20": {
+          "directions": 455,
+          "wins": 56,
+          "mean_baseline": 0.14679370716803988,
+          "mean_candidate": 0.11374844793054902,
+          "observed": 0.12307692307692308,
+          "baseline_bias": 0.0237167840911168,
+          "candidate_bias": -0.009328475146374068
+        },
+        "20_to_under_30": {
+          "directions": 750,
+          "wins": 188,
+          "mean_baseline": 0.2515693381330019,
+          "mean_candidate": 0.2283770430612124,
+          "observed": 0.25066666666666665,
+          "baseline_bias": 0.0009026714663352697,
+          "candidate_bias": -0.02228962360545425
+        }
+      }
+    }
+  },
+  "by_league": {
+    "bun": {
+      "games": 917,
+      "fallback_games": 5,
+      "baseline": {
+        "result": 0.29540187978421845,
+        "total": 0.22944714821183332,
+        "home": 0.23137468671119535,
+        "away": 0.22139694431204646,
+        "result_log_loss": 0.9915106895797877,
+        "composite": 75.55948352451765
+      },
+      "candidate": {
+        "result": 0.295258465344919,
+        "total": 0.22943127116170353,
+        "home": 0.23160419755446562,
+        "away": 0.22117028093605376,
+        "result_log_loss": 0.991175434733277,
+        "composite": 75.56339462507145
+      },
+      "difference": {
+        "result": -0.00014341443929943853,
+        "total": -1.5877050129786685e-05,
+        "home": 0.00022951084327027527,
+        "away": -0.00022666337599269726,
+        "result_log_loss": -0.00033525484651075743,
+        "composite": 0.0039111005538075005
+      },
+      "weeks": 100,
+      "paired_result_brier_95": {
+        "difference": -0.00014341443929945512,
+        "standard_error": 0.0004632599947061807,
+        "lower": -0.001062622773787293,
+        "upper": 0.0007757938951883826
+      },
+      "fixed_baseline_bands": {
+        "under_20": {
+          "directions": 282,
+          "wins": 28,
+          "mean_baseline": 0.13647902718935498,
+          "mean_candidate": 0.11551765187931214,
+          "observed": 0.09929078014184398,
+          "baseline_bias": 0.037188247047511,
+          "candidate_bias": 0.01622687173746816
+        },
+        "20_to_under_30": {
+          "directions": 384,
+          "wins": 106,
+          "mean_baseline": 0.25139813827598173,
+          "mean_candidate": 0.23655043122594357,
+          "observed": 0.2760416666666667,
+          "baseline_bias": -0.024643528390684954,
+          "candidate_bias": -0.03949123544072311
+        }
+      }
+    },
+    "epl": {
+      "games": 1139,
+      "fallback_games": 3,
+      "baseline": {
+        "result": 0.29240720109314877,
+        "total": 0.24378323942556665,
+        "home": 0.23100890100999674,
+        "away": 0.22486638131055625,
+        "result_log_loss": 0.9820014975688909,
+        "composite": 75.19835692901829
+      },
+      "candidate": {
+        "result": 0.2923953767767337,
+        "total": 0.24376175067704806,
+        "home": 0.23093988807848456,
+        "away": 0.2251258343050584,
+        "result_log_loss": 0.9812154108276548,
+        "composite": 75.19442875406689
+      },
+      "difference": {
+        "result": -1.1824316415054437e-05,
+        "total": -2.148874851859439e-05,
+        "home": -6.901293151218013e-05,
+        "away": 0.00025945299450214065,
+        "result_log_loss": -0.0007860867412360362,
+        "composite": -0.003928174951397523
+      },
+      "weeks": 106,
+      "paired_result_brier_95": {
+        "difference": -1.1824316415034918e-05,
+        "standard_error": 0.00037295728716765493,
+        "lower": -0.0007513297218842268,
+        "upper": 0.0007276810890541569
+      },
+      "fixed_baseline_bands": {
+        "under_20": {
+          "directions": 324,
+          "wins": 34,
+          "mean_baseline": 0.1445958251843975,
+          "mean_candidate": 0.12389773053353677,
+          "observed": 0.10493827160493827,
+          "baseline_bias": 0.03965755357945924,
+          "candidate_bias": 0.018959458928598502
+        },
+        "20_to_under_30": {
+          "directions": 431,
+          "wins": 101,
+          "mean_baseline": 0.25238001810197697,
+          "mean_candidate": 0.23602794375782174,
+          "observed": 0.23433874709976799,
+          "baseline_bias": 0.01804127100220898,
+          "candidate_bias": 0.0016891966580537543
+        }
+      }
+    },
+    "fl1": {
+      "games": 915,
+      "fallback_games": 2,
+      "baseline": {
+        "result": 0.299195949001642,
+        "total": 0.24588481157034794,
+        "home": 0.2362014242392143,
+        "away": 0.22102281241050628,
+        "result_log_loss": 1.0009601245622959,
+        "composite": 74.94237506945724
+      },
+      "candidate": {
+        "result": 0.2990825746542526,
+        "total": 0.24590318010390494,
+        "home": 0.23684800249878113,
+        "away": 0.22142983907433778,
+        "result_log_loss": 1.0004230199477029,
+        "composite": 74.91841009171809
+      },
+      "difference": {
+        "result": -0.00011337434738939445,
+        "total": 1.836853355699497e-05,
+        "home": 0.0006465782595668212,
+        "away": 0.00040702666383149455,
+        "result_log_loss": -0.0005371046145929981,
+        "composite": -0.023964977739154847
+      },
+      "weeks": 102,
+      "paired_result_brier_95": {
+        "difference": -0.00011337434738938957,
+        "standard_error": 0.0004255519195230677,
+        "lower": -0.0009575548835145679,
+        "upper": 0.0007308061887357888
+      },
+      "fixed_baseline_bands": {
+        "under_20": {
+          "directions": 237,
+          "wins": 27,
+          "mean_baseline": 0.1521059666725121,
+          "mean_candidate": 0.1295763774555811,
+          "observed": 0.11392405063291139,
+          "baseline_bias": 0.03818191603960072,
+          "candidate_bias": 0.015652326822669704
+        },
+        "20_to_under_30": {
+          "directions": 419,
+          "wins": 113,
+          "mean_baseline": 0.2517158133782186,
+          "mean_candidate": 0.23653292775699075,
+          "observed": 0.26968973747016706,
+          "baseline_bias": -0.01797392409194848,
+          "candidate_bias": -0.033156809713176305
+        }
+      }
+    },
+    "lal": {
+      "games": 1129,
+      "fallback_games": 4,
+      "baseline": {
+        "result": 0.2893882200057015,
+        "total": 0.23985493101608185,
+        "home": 0.2173324505331503,
+        "away": 0.20702366599038244,
+        "result_log_loss": 0.9745262631372043,
+        "composite": 76.1600183113671
+      },
+      "candidate": {
+        "result": 0.2888694963401702,
+        "total": 0.23976229556171655,
+        "home": 0.21682444452293134,
+        "away": 0.20740693572486057,
+        "result_log_loss": 0.97329329838114,
+        "composite": 76.17842069625803
+      },
+      "difference": {
+        "result": -0.000518723665531351,
+        "total": -9.263545436530296e-05,
+        "home": -0.0005080060102189699,
+        "away": 0.0003832697344781366,
+        "result_log_loss": -0.0012329647560642698,
+        "composite": 0.018402384890933376
+      },
+      "weeks": 107,
+      "paired_result_brier_95": {
+        "difference": -0.0005187236655313403,
+        "standard_error": 0.00036729345998093424,
+        "lower": -0.0012469186735539171,
+        "upper": 0.00020947134249123635
+      },
+      "fixed_baseline_bands": {
+        "under_20": {
+          "directions": 319,
+          "wins": 37,
+          "mean_baseline": 0.1432613222863678,
+          "mean_candidate": 0.12205942240160889,
+          "observed": 0.11598746081504702,
+          "baseline_bias": 0.02727386147132077,
+          "candidate_bias": 0.006071961586561869
+        },
+        "20_to_under_30": {
+          "directions": 501,
+          "wins": 110,
+          "mean_baseline": 0.2529788221092877,
+          "mean_candidate": 0.23869798686589389,
+          "observed": 0.21956087824351297,
+          "baseline_bias": 0.03341794386577471,
+          "candidate_bias": 0.01913710862238091
+        }
+      }
+    },
+    "sea": {
+      "games": 1128,
+      "fallback_games": 4,
+      "baseline": {
+        "result": 0.29466457526222695,
+        "total": 0.2474995882573277,
+        "home": 0.21923767011625236,
+        "away": 0.20552403028182978,
+        "result_log_loss": 0.9865420559089547,
+        "composite": 75.82685340205907
+      },
+      "candidate": {
+        "result": 0.29400502055161093,
+        "total": 0.2474864950410079,
+        "home": 0.21879525688239018,
+        "away": 0.20543684288814465,
+        "result_log_loss": 0.9839237313154872,
+        "composite": 75.85690961592117
+      },
+      "difference": {
+        "result": -0.0006595547106160171,
+        "total": -1.3093216319814971e-05,
+        "home": -0.00044241323386218223,
+        "away": -8.718739368512862e-05,
+        "result_log_loss": -0.002618324593467558,
+        "composite": 0.030056213862096115
+      },
+      "weeks": 110,
+      "paired_result_brier_95": {
+        "difference": -0.000659554710616023,
+        "standard_error": 0.0003206976312289294,
+        "lower": -0.0012951669897472604,
+        "upper": -2.3942431484785505e-05
+      },
+      "fixed_baseline_bands": {
+        "under_20": {
+          "directions": 358,
+          "wins": 39,
+          "mean_baseline": 0.1484953386884788,
+          "mean_candidate": 0.1265493705699394,
+          "observed": 0.10893854748603352,
+          "baseline_bias": 0.03955679120244529,
+          "candidate_bias": 0.01761082308390588
+        },
+        "20_to_under_30": {
+          "directions": 482,
+          "wins": 104,
+          "mean_baseline": 0.2473543633497107,
+          "mean_candidate": 0.2329247780766775,
+          "observed": 0.2157676348547718,
+          "baseline_bias": 0.031586728494938904,
+          "candidate_bias": 0.017157143221905702
+        }
+      }
+    }
+  },
+  "historical_decision": {
+    "checks": {
+      "overall_result_brier_improved": true,
+      "overall_result_log_loss_not_worse": true,
+      "overall_composite_not_worse": true,
+      "fixed_low_win_absolute_bias_improved": true,
+      "last_season_result_brier_not_worse": true
+    },
+    "decision": "eligible_for_prospective_shadow"
+  }
+}
