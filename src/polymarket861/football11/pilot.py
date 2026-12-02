@@ -77,14 +77,15 @@ def official_games(db, code, at):
                     stage=doc["stage"],
                     round=calendar.round_key(game, code),
                     calendar_sha256=doc["sha"],
+                    calendar_received_at=doc["received_at"],
                 ),
             )
 
 
-def _games(db, code, now):
+def _games(db, code, now, *, bsd_rows=None):
     at = iso(now)
     market, scan_id, state = _archive(db, code, now)
-    bsd = {r["event"]: r for r in storage.latest_fixtures(db, code, at)}
+    bsd = {r["event"]: r for r in (storage.latest_fixtures(db, code, at) if bsd_rows is None else bsd_rows)}
     result, assigned, linked = [], set(), set()
 
     def add(source, key, game, listing, failure=None):
@@ -113,6 +114,7 @@ def _games(db, code, now):
         }
         if source == "official":
             meta["calendar_sha256"] = game["calendar_sha256"]
+            meta["calendar_received_at"] = game["calendar_received_at"]
         result.append((meta, listing))
 
     for key, game in official_games(db, code, at):

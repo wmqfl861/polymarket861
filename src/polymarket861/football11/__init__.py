@@ -8,8 +8,8 @@ from pathlib import Path
 
 
 from .. import market_provider as public
-from ..store import iso
-from . import calendar, markets, pilot, pilot_coverage, sports, storage
+from ..store import instant, iso
+from . import calendar, fixture_forecasts, markets, pilot, pilot_coverage, sports, storage
 from .http import Reader, client as http_client
 from .registry import FAMILIES, LEAGUES, League
 
@@ -22,9 +22,13 @@ def status(path, *, detail=False, leagues=None):
         "schema": "football11-observations-v1",
         "checked_at": iso(datetime.now(UTC)),
         "mode": "research_only",
+        "fixture_forecasts": [],
+        "fixture_forecast_coverage": {"leagues": {}},
         "leagues": [],
     }
     with storage.database(path) as db:
+        if db is not None:
+            db.execute("BEGIN")
         for code in dict.fromkeys(leagues or LEAGUES):
             league = LEAGUES[code]
             row = {
@@ -41,15 +45,20 @@ def status(path, *, detail=False, leagues=None):
                 },
                 "lineups": {"observations": 0, "both_confirmed_fixtures": 0},
                 "eligibility": "research_only",
+                "scheduled_fixtures_24h": 0,
             }
+            overlaps = []
             if db is not None:
+                forecasts, overlaps = fixture_forecasts.fixtures(db, code, report["checked_at"])
+                row["scheduled_fixtures_24h"] = len(forecasts)
+                report["fixture_forecasts"].extend(forecasts)
                 row["official_denominator"] = calendar.coverage(
                     db, code, report["checked_at"]
                 )
                 latest = db.execute(
-                    "SELECT finished,report FROM collections WHERE league=? "
+                    "SELECT finished,report FROM collections WHERE league=? AND finished<=? "
                     "ORDER BY finished DESC,id DESC LIMIT 1",
-                    (code,),
+                    (code, report["checked_at"]),
                 ).fetchone()
                 if latest:
                     row["schedule"] = {
@@ -57,9 +66,9 @@ def status(path, *, detail=False, leagues=None):
                         "checked_at": latest["finished"],
                     }
                 scan = db.execute(
-                    "SELECT finished,report FROM scans WHERE league=? "
+                    "SELECT finished,report FROM scans WHERE league=? AND finished<=? "
                     "ORDER BY finished DESC,id DESC LIMIT 1",
-                    (code,),
+                    (code, report["checked_at"]),
                 ).fetchone()
                 if scan:
                     data = json.loads(scan["report"])
@@ -69,6 +78,24 @@ def status(path, *, detail=False, leagues=None):
                     row["market_scan"] = {**data, "checked_at": scan["finished"]}
                 row["lineups"] = sports.lineup_coverage(db, code, at=report["checked_at"], detail=detail)
                 row["market_pilot"] = pilot_coverage.summary(db, code, report["checked_at"], detail=detail)
+            known = row["scheduled_fixtures_24h"]
+            coverage = {"known_fixtures": known, "unmatched_venue_overlaps": overlaps,
+                        "with_probability": sum(bool(r["probabilities"]) for r in report["fixture_forecasts"] if r["league"] == code),
+                        "schedule_sources": {
+                            "bsd": {"state": row["schedule"]["state"], "checked_at": row["schedule"].get("checked_at")},
+                            "gamma": {"state": row["market_scan"]["state"], "checked_at": row["market_scan"].get("checked_at")},
+                            "official": {"registered": bool(row.get("official_denominator"))}}}
+            sources = coverage["schedule_sources"]
+            for source in ("bsd", "gamma"):
+                when = sources[source]["checked_at"]
+                # BSD runs hourly; the existing venue catalogue expires after one hour.
+                fresh = bool(when and timedelta(0) <= instant(report["checked_at"]) - instant(when) <= timedelta(hours=1))
+                sources[source]["fresh"] = fresh
+                if not fresh and sources[source]["state"] == "ok":
+                    sources[source]["state"] = "stale"
+            coverage["status"] = ("observed" if sources["bsd"]["state"] == "ok" and sources["gamma"]["state"] == "ok" else
+                                  "partial" if known or any(sources[s]["state"] == "ok" for s in ("bsd", "gamma")) else "unavailable")
+            report["fixture_forecast_coverage"]["leagues"][code] = coverage
             report["leagues"].append(row)
         if db is not None:
             control = db.execute(

@@ -14,6 +14,7 @@ import tempfile
 if sys.flags.isolated:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import nba_evidence
+import nba_fixture_forecasts
 
 def due_window(windows, now):
     """An early seal supersedes the old window. A missed deadline also supersedes it."""
@@ -90,7 +91,7 @@ def sealed_markets(db, row, until):
     return items
 
 
-def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC)):
+def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC), include_markets=True):
     db.row_factory = sqlite3.Row
     groups = defaultdict(list)
     news, team_leads, probes = {}, {}, {}
@@ -108,10 +109,12 @@ def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC)
           AND julianday(w.kickoff)<=julianday(?) ORDER BY w.game_id, w.deadline
     """, (now.isoformat(), (now + timedelta(days=1)).isoformat())):
         groups[row["game_id"]].append(row)
-    markets = []
-    for windows in groups.values():
-        row, until = due_window(windows, now)
-        if row and row["state"] == "sealed" and datetime.fromisoformat(row["sealed_at"]) <= now:
+    markets, market_gaps = [], []
+    for windows in groups.values() if include_markets else ():
+        try:
+            row, until = due_window(windows, now)
+            if not row or row["state"] != "sealed" or datetime.fromisoformat(row["sealed_at"]) > now:
+                continue
             matched = sealed_markets(db, row, until)
             if matched and archive is not None:
                 cutoff = json.loads(row["payload"])["input_cutoff"]
@@ -121,9 +124,14 @@ def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC)
                 for candidate in matched:
                     candidate["decision_evidence"] = evidence
             markets.extend(matched)
-    result = {"schema": "sealed-nba-research-v1", "checked_at": now.isoformat(), "markets": markets}
+        except (ValueError, KeyError, TypeError, ArithmeticError):
+            market_gaps.append({"game_id": windows[0]["game_id"], "reason": "invalid_market_or_seal"})
+    fixture_rows = nba_fixture_forecasts.snapshot(db, groups, due_window, now)
+    coverage = nba_fixture_forecasts.coverage(db, now, fixture_rows)
+    result = {"schema": "sealed-nba-research-v1", "checked_at": now.isoformat(), "markets": markets,
+              "fixture_forecasts": fixture_rows, "market_export_gaps": market_gaps, "fixture_forecast_coverage": {"leagues": {"nba": coverage}}}
     if archive is not None:
-        result["evidence_sources"] = {"gdelt": news, "injury_sampling": probes, "scheduled_fixtures": len(groups)}
+        result["evidence_sources"] = {"gdelt": news, "injury_sampling": probes, "scheduled_fixtures": len(fixture_rows)}
     return result
 
 
@@ -144,6 +152,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=Path.home()/".local/share/polymarket861-nba/state/nba.sqlite3")
     parser.add_argument("--evidence-db", type=Path, help="private evidence archive, defaults to a sibling of nba.sqlite3")
+    parser.add_argument("--coverage-only", action="store_true", help="read existing schedules/seals only; no external sources or evidence writes")
     parser.add_argument("--output", type=Path, help="atomically publish the export to this path")
     parser.add_argument("--review", type=Path, help="register a match-specific decision review instead of exporting")
     parser.add_argument("--original", type=Path, help="positive check's reviewed source record")
@@ -154,6 +163,13 @@ def main():
     if evidence_path.resolve() == args.database.resolve():
         parser.error("the evidence archive must be separate from the NBA database")
     os.umask(0o077)
+    if args.coverage_only:
+        if args.review or args.output or args.original or args.permission:
+            parser.error("--coverage-only prints a read-only snapshot")
+        with closing(sqlite3.connect(uri, uri=True, timeout=8)) as db:
+            db.execute("PRAGMA query_only=ON")
+            print(json.dumps(snapshot(db, datetime.now(UTC), include_markets=False), ensure_ascii=False, allow_nan=False))
+        return
     with closing(sqlite3.connect(uri, uri=True, timeout=8)) as db, closing(sqlite3.connect(evidence_path, timeout=8)) as archive:
         archive.executescript(nba_evidence.SCHEMA)
         if args.review:

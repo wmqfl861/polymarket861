@@ -1,0 +1,155 @@
+"""Describe the archived schedule and regulation 1X2 priors independently of tradability."""
+from datetime import timedelta
+import math
+import re
+import unicodedata
+
+from .. import football_model
+from ..store import digest, instant, iso
+from . import history, pilot, storage
+from .forecast_team_fits import FITS
+from .forecast_priors import HISTORICAL_GOALS, INPUTS_KNOWN_AT, VERIFICATION_SHA256
+
+
+def _baseline(code, checked, games):
+    """Combine the pinned M0 counts with verified local scores observed after the archive."""
+    cutoff = instant(checked)
+    prior = HISTORICAL_GOALS.get(code) if cutoff >= instant(INPUTS_KNOWN_AT) else None
+    current = []
+    for game in games:
+        score = game.get("score90_verified")
+        if (game.get("status") != "finished" or game.get("replaced_by") or not score
+                or not game.get("score90_witness") or instant(game["kickoff"]) >= cutoff
+                or prior and instant(game["kickoff"]).date().isoformat() <= prior[4]):
+            continue
+        if len(score) == 2 and all(type(n) is int and n >= 0 for n in score):
+            current.append((game["event"], game["kickoff"], *score))
+    if prior:
+        n, h, a = prior[:3]
+        scope = "league_regulation_home_away_goal_rates"
+    elif current and (len(current) >= 30 or cutoff < instant(INPUTS_KNOWN_AT)):
+        n, h, a = 0, 0, 0
+        scope = "league_local_regulation_goal_rates"
+    elif cutoff >= instant(INPUTS_KNOWN_AT):
+        # K1 has no pinned local history. Match-weighted pooling is descriptive,
+        # never a domestic fit. Do not quietly mix a handful of K1 scores into it.
+        n, h, a = map(sum, zip(*(row[:3] for row in HISTORICAL_GOALS.values())))
+        current = []
+        scope = "pooled_ten_other_leagues_regulation_goal_rates"
+    else:
+        return None
+    n += len(current)
+    h += sum(x[2] for x in current)
+    a += sum(x[3] for x in current)
+    if n < 30:
+        return None
+    probabilities = football_model.probabilities(football_model._goals_matrix(max(h/n, .001), max(a/n, .001), 0.0)[0])[0]
+    evidence = {"scope": scope, "league": code, "sample": n, "home_goals": h, "away_goals": a,
+                "pinned_inputs_verified": VERIFICATION_SHA256 if prior or "pooled" in scope else None,
+                "local_results": sorted(current)}
+    return {"forecast_status": "research_baseline", "probability_source": scope, "model": "M0",
+            "probabilities": {"home": probabilities["home_win"], "draw": probabilities["draw"], "away": probabilities["away_win"]},
+            "sample_matches": n, "local_final_matches": len(current), "evidence_sha256": digest(evidence),
+            "input_cutoff": checked, "pinned_inputs_known_at": INPUTS_KNOWN_AT if prior or "pooled" in scope else None}
+
+
+def _source_clock(db, meta, listing, checked):
+    source = meta["source"]
+    if source == "official":
+        return meta["calendar_received_at"], meta["calendar_received_at"], meta["calendar_sha256"], "official_calendar_receipt"
+    if source == "bsd_observed":
+        row = db.execute(
+            "SELECT r.received_at,r.sha FROM fixtures f JOIN receipts r ON r.id=f.receipt "
+            "WHERE f.league=? AND f.event=? AND r.received_at<=? ORDER BY r.received_at DESC,r.id DESC LIMIT 1",
+            (meta["league"], meta["bsd_event_id"], checked)).fetchone()
+        return (row[0], row[0], row[1], "bsd_fixture_receipt") if row else (None, None, None, "missing_source_receipt")
+    receipts = {x["catalog_receipt"] for x in (listing or {}).get("bindings", {}).values() if x.get("catalog_receipt")}
+    if listing and listing.get("schedule_receipt"):
+        receipts.add(listing["schedule_receipt"])
+    for receipt in sorted(receipts):
+        row = db.execute("SELECT received_at,sha FROM receipts WHERE id=? AND source='gamma' AND state='ok' AND received_at<=?",
+                         (receipt, checked)).fetchone()
+        if row and row[1]:
+            return row[0], row[0], row[1], "gamma_fixture_receipt"
+    # A scan may span several pages. Its completed report proves local availability
+    # of this fixture, but is not the HTTP receipt time of a particular page.
+    row = db.execute("SELECT finished FROM scans WHERE id=? AND finished<=?", (meta["scan_id"], checked)).fetchone()
+    return (None, row[0], None, "completed_venue_catalogue") if row else (None, None, None, "missing_source_receipt")
+
+
+def _club_key(value):
+    words = re.findall(r"[a-z0-9]+", unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode().lower())
+    designators = {"fc", "sc", "ec", "cr", "se", "ca", "cf", "af", "ac", "fbpa", "fbc", "fr", "aa"}
+    while len(words) > 1 and words[0] in designators:
+        words.pop(0)
+    while len(words) > 1 and words[-1] in designators:
+        words.pop()
+    return "".join(words)
+
+
+def _team_forecast(code, meta, listing, checked):
+    if code not in FITS or instant(checked) < instant(INPUTS_KNOWN_AT):
+        return None
+    intercept, advantage, rho, teams = FITS[code]
+    matched = []
+    for side in ("home", "away"):
+        names = {meta[side]}
+        if listing:
+            names.update([listing[side], listing.get("aliases", {}).get(side)])
+        names.update(history.ALIASES.get(code, {}).get(n) for n in list(names))
+        keys = {_club_key(n) for n in names if n}
+        candidates = [team for team in teams if _club_key(team) in keys]
+        if len(candidates) != 1:
+            return None
+        matched.append(candidates[0])
+    home, away = matched
+    if home == away:
+        return None
+    ha, hd = teams[home]
+    aa, ad = teams[away]
+    rates = math.exp(intercept + advantage + ha - ad), math.exp(intercept + aa - hd), rho
+    probs = football_model.probabilities(football_model._goals_matrix(*rates)[0])[0]
+    return {"model": "M1", "probability_source": "pinned_league_team_Dixon_Coles",
+            "forecast_status": "research_baseline", "sample_matches": HISTORICAL_GOALS[code][0],
+            "local_final_matches": 0, "input_cutoff": INPUTS_KNOWN_AT, "pinned_inputs_known_at": INPUTS_KNOWN_AT,
+            "training_last_match_date": HISTORICAL_GOALS[code][4],
+            "probabilities": {"home": probs["home_win"], "draw": probs["draw"], "away": probs["away_win"]},
+            "evidence_sha256": digest([VERIFICATION_SHA256, code, matched, intercept, advantage, rho, ha, hd, aa, ad])}
+
+
+def _overlaps_schedule(meta, listing, known):
+    # One club cannot play two same-league fixtures at the same time. This is an
+    # unresolved duplicate for coverage only; it establishes no odds binding.
+    if meta["source"] != "venue_observed":
+        return []
+    return [r["key"] for r in known if r["kickoff"] == meta["kickoff"] and any(
+        _club_key(r[side]) in {_club_key(listing[side]), _club_key(listing.get("aliases", {}).get(side))}
+        for side in ("home", "away") if _club_key(r[side]))]
+
+
+def fixtures(db, code, checked):
+    now = instant(checked)
+    bsd = storage.latest_fixtures(db, code, checked)
+    games = [(m, listing) for m, listing in pilot._games(db, code, now, bsd_rows=bsd)
+             if now < instant(m["kickoff"]) <= now + timedelta(days=1) and m["binding_state"] != "bsd_schedule_withdrawn"]
+    known = [m for m, _ in games if m["source"] != "venue_observed"]
+    base = _baseline(code, checked, bsd) if games else None
+    result, overlaps = [], []
+    for meta, listing in games:
+        clock, known_at, sha, source = _source_clock(db, meta, listing, checked)
+        row = {"sport": "football", "league": code, "game_id": meta["key"], "fixture": meta.get("gamma_slug"),
+               "kickoff": meta["kickoff"], "home": str(meta["home"]), "away": str(meta["away"]),
+               "schedule_source": source, "schedule_received_at": clock, "schedule_receipt_sha256": sha,
+               "schedule_known_at": known_at, "as_of": checked, "research_only": True, "binding_state": meta["binding_state"]}
+        collisions = _overlaps_schedule(meta, listing, known)
+        if collisions:
+            overlaps.append({**row, "possible_schedule_ids": collisions, "reason": "unbound_venue_same_club_and_kickoff"})
+            continue
+        forecast = _team_forecast(code, meta, listing, checked) or base
+        if forecast is None or source == "missing_source_receipt":
+            row.update(model=None, probabilities=None, forecast_status="unavailable", probability_source=None,
+                       unavailable_reason="no_as_of_regulation_training_sample" if forecast is None else "missing_schedule_receipt")
+        else:
+            row.update(forecast)
+        result.append(row)
+    return sorted(result, key=lambda r: (r["kickoff"], r["game_id"])), overlaps

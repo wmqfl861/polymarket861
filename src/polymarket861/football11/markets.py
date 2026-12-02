@@ -267,6 +267,7 @@ def scan(reader, profile, now, end, *, probe_books=True):
                 base,
                 {
                     "identity": key,
+                    "schedule_receipt": sample.id,
                     "slots": defaultdict(dict),
                     "events": {},
                     "home": teams["home"]["name"],
@@ -345,6 +346,7 @@ def scan(reader, profile, now, end, *, probe_books=True):
         fixtures.append(
             {
                 "fixture": base,
+                "schedule_receipt": entry["schedule_receipt"],
                 "kickoff": entry["identity"][1],
                 "game_id": entry["identity"][0],
                 "home": entry["home"],
