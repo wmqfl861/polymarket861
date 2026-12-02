@@ -1,0 +1,11 @@
+--- a/src/polymarket861/dbscope.py
++++ b/src/polymarket861/dbscope.py
+@@ -147,7 +147,7 @@
+             with _gzip_hash_lock:
+                 _gzip_hashes[sha] = encoded_sha
+                 _gzip_hashes.move_to_end(sha)
+-                if len(_gzip_hashes) > 4096:
++                if len(_gzip_hashes) > 8192:
+                     _gzip_hashes.popitem(last=False)
+     elif encoded_sha != sha:
+         _track_unavailable(root, path, identity)

@@ -1,0 +1,291 @@
+{
+  "format": "pm861-model-recommendation-followup-v1",
+  "recorded_at": "2026-12-02T20:21:26.826110Z",
+  "deployment": {
+    "source_commit": "646f7da6f8ba04bf0b0ec28a69c7d22ad63df1cc",
+    "production_release": "646f7da6f8ba04bf0b0ec28a69c7d22ad63df1cc",
+    "previous_checkout": "667472abe0c09ddede74bde8ca61958cea2eb375",
+    "verified_package_files": 170,
+    "verified_local_code_files": 13,
+    "ci": {
+      "run": 46954179850,
+      "python_tests": {
+        "3.11": 1166,
+        "3.12": 1166,
+        "3.13": 1166
+      },
+      "result": "success"
+    },
+    "paper_replays": [
+      {
+        "as_of": "2026-12-02T19:32:07.216386Z",
+        "positions": 6,
+        "redemptions": 6,
+        "position_differences": 0,
+        "account_differences": 0
+      },
+      {
+        "as_of": "2026-12-02T19:32:07.216386Z",
+        "positions": 6,
+        "redemptions": 6,
+        "position_differences": 0,
+        "account_differences": 0
+      }
+    ],
+    "archive_inputs_verified": 215,
+    "replay_receipt_sha256": "6661c87cb7f96335e1e261836245a03b9bd3cd0c7c3964c093fbc767ffc6871c"
+  },
+  "recommendation_scan": {
+    "feed_started_at": "2026-12-02T20:13:08.624278Z",
+    "feed_checked_at": "2026-12-02T20:14:51.020297Z",
+    "feed_sha256": "cc40979d3cb40099cbd94e82d30dde2a082e26da2216f5dd7d32e62b94e9bcea",
+    "archive_checked_at": "2026-12-02T20:16:47.141225+00:00",
+    "archive_sha256": "6dfd2602e6e0c948ab1ad9854cda860e473bfb5eb623424befe77c6168e1a929",
+    "archive_public_output_matches": false,
+    "archive_commit": "646f7da6f8ba04bf0b0ec28a69c7d22ad63df1cc",
+    "archive_stdout_sha256": "6ce36239a88a97f10c4900c84cd938c6ec040a270ea072a525a5987e33c4c967",
+    "archive_stderr_bytes": 1885,
+    "scheduled_fixtures": 54,
+    "scheduled_by_league": {
+      "bun": 9,
+      "lal": 11,
+      "sea": 10,
+      "fl1": 9,
+      "epl": 15
+    },
+    "verified_models": 0,
+    "verified_directions": 0,
+    "research_picks": 0,
+    "gap_reasons": {
+      "decision_evidence|pooled_calibration_requires_T-60m_baseline": 38,
+      "decision_evidence|official_starting_elevens_unconfirmed": 1,
+      "forecast|no_current_match_or_event_news_seal": 10,
+      "decision_evidence|no_regular_forecast_seal": 5,
+      "gamma|public HTTP total deadline elapsed": 1,
+      "scoreboard|no_reviewed_free_ESPN_DraftKings_grant": 54
+    },
+    "scoreboard_policy_reason": "no_reviewed_free_ESPN_DraftKings_grant",
+    "scoreboard_reason_is_per_fixture": true,
+    "nba_market_skips_are_reported_on_stderr": true,
+    "nba_market_skip_policy": "incomplete market evidence leaves direction unverified and does not create a pick",
+    "extra_leagues_research_only": 11
+  },
+  "epl": {
+    "forecast_dispatch_rows": [
+      {
+        "kickoff": "2026-12-02T19:30:00.000000Z",
+        "horizon": "T-24h",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T19:30:00.000000Z",
+        "horizon": "T-24h",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T19:30:00.000000Z",
+        "horizon": "T-24h",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T19:30:00.000000Z",
+        "horizon": "T-24h",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T19:30:00.000000Z",
+        "horizon": "T-60m",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T19:30:00.000000Z",
+        "horizon": "T-60m",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T19:30:00.000000Z",
+        "horizon": "T-60m",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T19:30:00.000000Z",
+        "horizon": "T-60m",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T20:15:00.000000Z",
+        "horizon": "T-24h",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal: latest Gamma original no longer identifies one confirmed pregame event"
+      },
+      {
+        "kickoff": "2026-12-02T20:15:00.000000Z",
+        "horizon": "T-24h",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal: latest Gamma original no longer identifies one confirmed pregame event"
+      },
+      {
+        "kickoff": "2026-12-02T20:15:00.000000Z",
+        "horizon": "T-24h",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal: latest Gamma original no longer identifies one confirmed pregame event"
+      },
+      {
+        "kickoff": "2026-12-02T20:15:00.000000Z",
+        "horizon": "T-24h",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal: latest Gamma original no longer identifies one confirmed pregame event"
+      },
+      {
+        "kickoff": "2026-12-02T20:15:00.000000Z",
+        "horizon": "T-60m",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T20:15:00.000000Z",
+        "horizon": "T-60m",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T20:15:00.000000Z",
+        "horizon": "T-60m",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-02T20:15:00.000000Z",
+        "horizon": "T-60m",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      },
+      {
+        "kickoff": "2026-12-03T20:00:00.000000Z",
+        "horizon": "T-24h",
+        "state": "missed",
+        "attempts": 0,
+        "error": "elapsed without a timely seal"
+      }
+    ],
+    "production_process_revision": "previous",
+    "configured_revision": "334d83da0bd37e105fa18265d46d2fb5ec65ea3c",
+    "t60_timing_issue": "two groups of four had zero formal seals and missed rows, attempts zero",
+    "t24_timing_issue": "the 2026-12-03 20:00 fixture had no dispatch row and no seal at the T-24 window",
+    "research_queue": {
+      "done": 601
+    },
+    "maintenance_commit": "7ce3c84992cfe42ff24bcb71dd62da1ae3633a95",
+    "latest_codex_at": "2026-12-02T13:32:20.344874Z",
+    "latest_codex_digest": "acc8736df16985898c9c4194242c7ef7a8c8299bb6fe19fb4df6c46c4c467ac3",
+    "window_receipt": {
+      "file": "epl-windows-research.json",
+      "sha256": "d6f0bc2931345330d20ea5ac19468c9dfda422073d7e644d37fcf38fb3e5b844"
+    },
+    "market_health_receipt": {
+      "file": "epl-market-health.json",
+      "sha256": "49e25c8e4d6140f3043955aace935e9d4122609b26013ce1b3190843412ccd73"
+    },
+    "watchdog_timeout": "heartbeat_stale=false was logged before the 30-second watchdog command timeout. Cause unassigned."
+  },
+  "four_league_watch": {
+    "receipt": {
+      "file": "watch-posthandover.json",
+      "sha256": "8ff3f84181e62681ecfbfcc0aceb9be87e0108bfbe34c70871a6ae9b48635b43"
+    },
+    "package": {
+      "revision": "ac8b87995eae4a026e28ef0decd47a767843b071",
+      "base_revision": "3f330bf8d4f7ab656d242839fec5474f5c7a3164",
+      "built_at": "2026-12-02T19:25:54.010712+00:00",
+      "package_files": 122,
+      "wheel_sha256": "ac10f081d7599e84c0981ca96d0840db9e5b26e1d060ce2f34b97a929edc9454",
+      "prior_module_sha256": "74652ce44305c0fd0a8c0af5de7a738d5fa57a273e381669657da67bad262deb",
+      "module_sha256": "2be17b62c974d28b0213dc0171735c59d7bd824e024b028c34f755bc6292302b",
+      "package_file_delta": [
+        "big5_market.py"
+      ],
+      "dependency_versions_equal": true,
+      "installation": "system volume"
+    },
+    "periodic_observations": "660/660 fresh and two-sided in 55 completed reports",
+    "contention_followup": {
+      "file": "four-lock-candidate-20261202.json",
+      "sha256": "1bae074197de70b4235bf6f83ad1b430824ef62de07720245450c246d07cc564",
+      "source_tests": "78/78",
+      "frozen_overlay": "77/78 plus one existing scheduler race, isolated rerun 1/1",
+      "status": "candidate_not_deployed"
+    }
+  },
+  "b1_candidate": {
+    "baseline": "B1@2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f",
+    "candidate": "B1@f363da07652662543c33dee812562149f53d0b6940060fde02fa621e3b209a41",
+    "comparison_sha256": "c6aed01b97ff118e74926dafae8747e05bf8457eeb06a51569b43c096dc1621d",
+    "matches": 1900,
+    "changed_predictions": 0,
+    "changed_training_views": 0,
+    "baseline_score": 75.44781323408236,
+    "candidate_score": 75.44781323408236,
+    "formal_eligibility": false,
+    "candidate_activation": "not approved",
+    "full_300_second_timing": "UNVERIFIED",
+    "incomplete_timing": "8192 cold path exceeded 300 seconds before isolated run was stopped"
+  },
+  "nba": {
+    "feed_schema": "sealed-nba-research-v1",
+    "checked_at": "2026-12-02T20:21:22.423450+00:00",
+    "scheduled_fixtures": 26,
+    "injury_samples": {
+      "bigballs": {
+        "state": "sample_received",
+        "ingested_at": "2026-12-01T23:40:12.160006Z",
+        "player_status_rows": 441
+      },
+      "dunkapi": {
+        "state": "sample_received",
+        "ingested_at": "2026-12-01T22:55:10.657181Z",
+        "player_status_rows": 111
+      }
+    },
+    "gdelt": {
+      "state": "ok",
+      "observed_at": "2026-12-02T20:19:23.521144Z",
+      "rows": 1612
+    },
+    "player_level_injuries_in_probability": false,
+    "runtime_services": "forecast, schedule, sources and watchdog last exited 0"
+  },
+  "capacity": {
+    "available_bytes": 11861622784,
+    "reserve_bytes": 12590681703,
+    "below_reserve": true,
+    "reasons": [
+      "disk_below_reserve",
+      "projected_full_retention_exceeds_headroom",
+      "collector_reported_warning"
+    ]
+  }
+}

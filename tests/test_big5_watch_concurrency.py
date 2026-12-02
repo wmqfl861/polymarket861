@@ -31,6 +31,96 @@ def ranked(fixture):
 
 
 class Big5WatchConcurrency(unittest.TestCase):
+    def test_contention_keeps_sqlite_result_and_project_statement_site(self):
+        with tempfile.TemporaryDirectory() as data:
+            root = big5.research_root(data)
+            open_db = big5._db
+            def short_timeout(path):
+                db = open_db(path)
+                db.execute("PRAGMA busy_timeout=10")
+                return db
+            when = provider.moment(NOW)
+            with closing(open_db(root)) as writer, patch.object(big5, "_db", short_timeout):
+                writer.execute("BEGIN IMMEDIATE")
+                try:
+                    big5._claim(root, BASE, START, "periodic@" + NOW, when + timedelta(minutes=1), when)
+                except sqlite3.OperationalError as exc:
+                    record = big5._error(exc)
+                else:
+                    self.fail("a second writer acquired the active lock")
+            self.assertEqual(record["sqlite_errorcode"], sqlite3.SQLITE_BUSY)
+            self.assertEqual(record["sqlite_errorname"], "SQLITE_BUSY")
+            self.assertRegex(record["sqlite_site"], r"^polymarket861\.big5_market\._claim:[0-9]+$")
+
+    def test_periodic_claim_can_commit_during_catalog_market_preparation(self):
+        with tempfile.TemporaryDirectory() as data:
+            root = big5.research_root(data)
+            normalize, open_db = provider.normalized_markets, big5._db
+            entered, release = threading.Event(), threading.Event()
+            with closing(open_db(root)):
+                pass
+
+            def normalize_page(event, **kwargs):
+                if event.get("markets") and not entered.is_set():
+                    entered.set()
+                    if not release.wait(10):
+                        raise AssertionError("catalogue normalization was not released")
+                return normalize(event, **kwargs)
+
+            def short_timeout(path):
+                db = open_db(path)
+                db.execute("PRAGMA busy_timeout=100")
+                return db
+
+            reply = gamma(provider.GAMMA + "/events", {"tag_id": "101962", "offset": 0, "limit": 3})
+            with (
+                patch.object(big5, "_db", short_timeout),
+                patch.object(provider, "normalized_markets", normalize_page),
+                patch.object(archive, "research_fetch", return_value=([native(), native(True)], reply, "a" * 64)),
+                ThreadPoolExecutor(max_workers=1) as pool,
+            ):
+                page = pool.submit(big5._catalog_one, root, "sea", START, END, 1, 3, 0, SPORTS)
+                try:
+                    self.assertTrue(entered.wait(10))
+                    when = provider.moment(NOW)
+                    self.assertEqual(1, big5._claim(root, BASE, START, "periodic@" + NOW,
+                                                    when + timedelta(minutes=1), when))
+                finally:
+                    release.set()
+                self.assertTrue(page.result(10)["page_walk_complete"])
+
+    def test_prepared_page_preserves_contract_rows_and_rechecks_changed_payload_id(self):
+        import copy
+
+        old, new, aux = native(), native(), native(True)
+        new["markets"][0]["description"] = "revised source terms"
+        reply = gamma(provider.GAMMA + "/events", {"tag_id": "101962", "offset": 0, "limit": 3})
+        prepare = big5._prepared_page_markets
+        def exercise(data, optimized):
+            root = big5.research_root(data)
+            for events, digest in (([old, aux], "a" * 64), ([new, aux], "b" * 64)):
+                def stage(db, page, league, receipt, start, end):
+                    prepared = prepare(db, page, league, receipt, start, end) if optimized else {}
+                    if digest[0] == "b":
+                        # An import can correct a local row after its terms were looked up.
+                        with db:
+                            db.execute("UPDATE ma_contract_payloads SET body='{}' WHERE id=2")
+                    return prepared
+                with (
+                    patch.object(archive, "research_fetch", return_value=(copy.deepcopy(events), reply, digest)),
+                    patch.object(big5, "_prepared_page_markets", stage),
+                ):
+                    result = big5._catalog_one(root, "sea", START, END, 1, 3, 0, SPORTS)
+                    self.assertTrue(result["page_walk_complete"], result["gaps"])
+            with closing(big5._db(root)) as db:
+                return {
+                    name: [tuple(r) for r in db.execute(f"SELECT rowid,* FROM {name} ORDER BY rowid")]
+                    for name in ("ma_events","ma_event_states","ma_contract_receipts","ma_contract_payloads","ma_contracts",
+                                 "big5_events","big5_event_delays","big5_schedule_receipts","big5_catalog_http")
+                }
+        with tempfile.TemporaryDirectory() as before, tempfile.TemporaryDirectory() as after:
+            self.assertEqual(exercise(before, False), exercise(after, True))
+
     def test_country_health_while_the_next_country_is_still_in_flight(self):
         leagues = ["bun", "sea", "lal"]
         for rollover in (False, True):

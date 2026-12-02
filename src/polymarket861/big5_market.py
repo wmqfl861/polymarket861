@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +15,7 @@ from queue import SimpleQueue
 
 from . import big5_market_receipts as receipts
 from . import big5_market_schedule as schedule
+from . import contract_storage
 from . import market_archive as archive
 from . import market_provider as provider
 from . import market_watch_failures, market_watch_health
@@ -171,7 +173,31 @@ def _record_conflict(db, identity, reply, sha):
                    (identity[0], reply.received_at, sha))
 
 
-def _record(db, event, identity, reply, sha):
+def _prepared_page_markets(db, events, league, reply, start, end):
+    """Resolve immutable contract terms without reserving the archive writer."""
+    prepared = {}
+    for index, event in enumerate(events):
+        try:
+            fields = _identity(event, league, history=db, received_at=reply.received_at)
+            if not start <= fields[3] < end and not db.execute(
+                "SELECT 1 FROM big5_events WHERE slug=?", (fields[0],)
+            ).fetchone():
+                continue
+            rows = []
+            for c in provider.normalized_markets(event, sport=league, project_teams=True):
+                body = canonical(dict(c, recorded_at=None, source_sha256=None))
+                prior = db.execute(
+                    "SELECT id FROM ma_contract_payloads WHERE derived=1 AND body=?", (body,)
+                ).fetchone()
+                rows.append((c["slug"], c.get("condition_id"), body, prior[0] if prior else None))
+            prepared[index] = rows
+        except (KeyError, TypeError, ValueError, AttributeError):
+            # Validation inside the transaction retains its existing error and rollback semantics.
+            continue
+    return prepared
+
+
+def _record(db, event, identity, reply, sha, prepared=None):
     previous = db.execute(
         "SELECT home_id,away_id,event_id FROM big5_events WHERE slug=?", (identity[0],)
     ).fetchone()
@@ -183,7 +209,25 @@ def _record(db, event, identity, reply, sha):
         for m in listings
     ):
         raise ValueError("unidentifiable contract in domestic event")
-    archive._ingest(db, event, reply, sha, sport=identity[2])
+    if prepared is None:
+        archive._ingest(db, event, reply, sha, sport=identity[2])
+    else:
+        # The shared ingester indexes the original event metadata. The same receipt's
+        # market bodies were normalized above before taking the main writer.
+        archive._ingest(db, dict(event, markets=[]), reply, sha, sport=identity[2])
+        for market_slug, condition, body, payload_id in prepared:
+            keys = (identity[1], identity[0], market_slug, reply.received_at, sha)
+            if payload_id is not None:
+                # Recheck the full immutable terms by primary key inside the write snapshot.
+                matched = db.execute(
+                    "INSERT OR IGNORE INTO ma_contract_receipts"
+                    "(fixture,event_slug,market_slug,received_at,sha,condition_id,payload_id) "
+                    "SELECT ?,?,?,?,?,?,id FROM ma_contract_payloads WHERE id=? AND derived=1 AND body=?",
+                    (*keys, condition, payload_id, body),
+                )
+                if matched.rowcount:
+                    continue
+            contract_storage._record(db, keys, condition, 1, body)
     _http_check(db, identity, reply, sha, provider.fresh_observation(reply))
     delays = schedule.delays(event)
     schedule.record(
@@ -212,12 +256,22 @@ def _record(db, event, identity, reply, sha):
 
 
 def _error(exc):
-    return {
+    error = {
         "error": str(exc) or type(exc).__name__,
         "error_type": type(exc).__name__,
         "retry_at": getattr(exc, "retry_at", None),
         "http_status": getattr(exc, "code", None) or getattr(exc, "http_status", None),
     }
+    if isinstance(exc, sqlite3.Error):
+        error["sqlite_errorname"] = getattr(exc, "sqlite_errorname", None)
+        error["sqlite_errorcode"] = getattr(exc, "sqlite_errorcode", None)
+        frame = exc.__traceback__
+        while frame is not None:
+            module = frame.tb_frame.f_globals.get("__name__", "")
+            if module.startswith("polymarket861."):
+                error["sqlite_site"] = f"{module}.{frame.tb_frame.f_code.co_name}:{frame.tb_lineno}"
+            frame = frame.tb_next
+    return error
 
 
 def _args(leagues, start, end):
@@ -307,9 +361,10 @@ def _catalog_one(root, league, start, end, pages, page_size, offset, sports):
                 })
             page_fixtures = []
             with closing(_db(root)) as db, db:
+                prepared = _prepared_page_markets(db, events, league, reply, start, end) if fresh else {}
                 # Reserve the writer after HTTP, before a savepoint can pin a stale WAL snapshot.
                 db.execute("BEGIN IMMEDIATE")
-                for event in events:
+                for index, event in enumerate(events):
                     event_id = (
                         str(event.get("id", "")) if isinstance(event, dict) else ""
                     )
@@ -335,7 +390,7 @@ def _catalog_one(root, league, start, end, pages, page_size, offset, sports):
                         # An invalid market must not leave a half-ingested event.
                         db.execute("SAVEPOINT league_event")
                         try:
-                            _record(db, event, fields, reply, sha)
+                            _record(db, event, fields, reply, sha, prepared.get(index))
                         except Exception:
                             db.execute("ROLLBACK TO league_event")
                             raise
