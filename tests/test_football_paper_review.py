@@ -162,6 +162,11 @@ class FootballPaperReview(unittest.TestCase):
         self.assertIn("verified-football-recommendations-v1", feed.PIN_POLICIES)
         self.assertEqual(set(result["coverage"]["directions_pending_prospective_evidence"]), {"home_no", "full_game_total_2.5"})
         self.assertIn("no_reviewed_free_ESPN_DraftKings_grant", str(result["coverage"]["gaps"]))
+        self.assertEqual(
+            [g["reason"] for g in result["coverage"]["gaps"]
+             if g["stage"] == "scoreboard" and g["fixture"] == f["fixture"]],
+            ["no_reviewed_free_ESPN_DraftKings_grant"],
+        )
 
     def test_pooled_curves_are_bound_to_reviewed_artifact_and_coherent(self):
         raw = REVIEW.read_bytes()

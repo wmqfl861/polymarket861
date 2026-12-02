@@ -737,6 +737,7 @@ def run(start, *, observations_only=False):
     models = {}
     observed_models = {}
     index = {}
+    scoreboard_errors = {}
     markets = {}
     pagekeys = sorted({(f["league"], f["kickoff"][:10]) for f in eligible})
     tasks = []
@@ -782,6 +783,8 @@ def run(start, *, observations_only=False):
                 else:
                     index[args] = result
             except ERRORS as exc:
+                if stage == "scoreboard":
+                    scoreboard_errors[args] = str(exc)
                 gap(f, stage, exc)
     market_index = {}
     observation_contracts = {}
@@ -813,7 +816,7 @@ def run(start, *, observations_only=False):
         state = stages[slug]
         if slug not in models or slug not in markets or key not in index:
             if key not in index:
-                gap(f, "scoreboard", "ESPN_scoreboard_unavailable_for_date")
+                gap(f, "scoreboard", scoreboard_errors.get(key, "ESPN_scoreboard_unavailable_for_date"))
             state["state"] = "insufficient_evidence"
             continue
         try:
