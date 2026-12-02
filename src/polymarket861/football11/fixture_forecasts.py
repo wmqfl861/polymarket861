@@ -5,7 +5,7 @@ import re
 import unicodedata
 
 from .. import football_model
-from ..store import digest, instant, iso
+from ..store import digest, instant
 from . import history, pilot, storage
 from .forecast_team_fits import FITS
 from .forecast_priors import HISTORICAL_GOALS, INPUTS_KNOWN_AT, VERIFICATION_SHA256
