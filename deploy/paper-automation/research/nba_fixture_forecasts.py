@@ -4,7 +4,9 @@ import json
 import math
 
 from polymarket861 import store
-from polymarket861.nba import data, model, operations
+import polymarket861.nba.data as data
+import polymarket861.nba.model as model
+import polymarket861.nba.operations as operations
 
 
 def _snapshot_games(db, now):
