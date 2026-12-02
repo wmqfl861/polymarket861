@@ -1,4 +1,4 @@
-"""Shared schema and opener for the EPL coordinator and its standalone watchdog."""
+"""Shared schema and database opener for the season coordinator and its heartbeat check."""
 
 from . import dbscope, market_archive as exchange
 

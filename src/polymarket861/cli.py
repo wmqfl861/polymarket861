@@ -11,7 +11,7 @@ from . import __version__
 
 
 def _register_commands(commands, argv):
-    # The market commands and EPL heartbeat check can run without forecasting dependencies.
+    # Market commands and the season heartbeat check can run without forecasting dependencies.
     arguments = iter(argv)
     for argument in arguments:
         if argument == "--data-dir":
