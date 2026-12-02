@@ -151,7 +151,7 @@ def previous_results(directory, now, wanted):
                     if match in restored[league] or admitted is not None and match not in admitted:
                         continue
                     found.append(row)
-                    if row.get("probabilities"):
+                    if row.get("probabilities") or row.get("archive_recovery_allowed") is False:
                         restored[league].add(match)
                 if admitted is not None and admitted <= restored[league]:
                     pending.remove(league)
@@ -230,7 +230,7 @@ def project_rows(now, snapshots, output, archive=None):
                     continue
                 row = {k: raw[k] for k in ("sport", "league", "game_id", "fixture", "home", "away", "kickoff",
                                               "fixture_date", "timezone", "schedule_received_at", "schedule_known_at", "schedule_source",
-                                              "schedule_sha256", "schedule_receipt_sha256", "binding_state") if k in raw}
+                                              "schedule_sha256", "schedule_receipt_sha256", "binding_state", "archive_recovery_allowed") if k in raw}
                 if row.get("kickoff"):
                     row["kickoff"] = rules.iso(earliest)
                 key = game_key(row)
@@ -268,7 +268,7 @@ def project_rows(now, snapshots, output, archive=None):
                 if f and isinstance(g.get("reason"), str):
                     reasons["football", f.get("league"), f.get("fixture_id")].add(g["reason"])
     for key in conflicts:
-        forecasts[key].update(probabilities=None, forecast_status="unavailable", model=None, research_only=True)
+        forecasts[key].update(probabilities=None, forecast_status="unavailable", model=None, research_only=True, archive_recovery_allowed=False)
         forecasts[key].pop("model_probabilities", None)
         reasons[key].add("conflicting_fixture_or_forecast")
 
@@ -287,10 +287,13 @@ def project_rows(now, snapshots, output, archive=None):
                 if coverage[prior["league"]]["schedule_status"] not in ("unavailable", "stale"):
                     continue
                 row = {k: prior[k] for k in ("sport", "league", "game_id", "fixture", "home", "away", "kickoff",
-                                             "schedule_publication_at", "fixture_date", "timezone") if k in prior}
+                                             "schedule_publication_at", "fixture_date", "timezone", "archive_recovery_allowed") if k in prior}
                 row.update(schedule_status="last_known_unconfirmed", forecast_status="unavailable", probabilities=None, research_only=True)
                 forecasts[key] = row
-            if identity(row) != identity(prior) or row.get("probabilities"):
+                if prior.get("archive_recovery_allowed") is False:
+                    reasons[key].update(prior.get("reasons", []))
+            if (identity(row) != identity(prior) or row.get("probabilities") or row.get("archive_recovery_allowed") is False
+                    or prior.get("archive_recovery_allowed") is False):
                 continue
             origin = rules.instant(prior.get("recovery_origin_at") or prior["schedule_publication_at"])
             if not now-DAY <= origin <= now:

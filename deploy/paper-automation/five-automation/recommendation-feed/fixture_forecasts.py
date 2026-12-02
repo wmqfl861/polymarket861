@@ -285,11 +285,14 @@ def league_forecasts(watch, league, scheduled, schedule_error, verified, start, 
         reasons = []
         try:
             if f.get("schedule_issue"):
+                row["archive_recovery_allowed"] = False
                 raise ValueError(f["schedule_issue"])
             if problem in SCHEDULE_CONFLICTS or str(problem).startswith("independently reconciled schedule is under review:"):
+                row["archive_recovery_allowed"] = False
                 raise ValueError("registered_pregame_schedule_not_confirmed: " + error_code(problem))
             if (not limit or not row["schedule_received_at"] or row["schedule_received_at"] > start
                     or not start < limit):
+                row["archive_recovery_allowed"] = False
                 raise ValueError("pregame_schedule_not_proven_at_cutoff")
             if model is not None:
                 try:
@@ -311,6 +314,7 @@ def league_forecasts(watch, league, scheduled, schedule_error, verified, start, 
                 if isinstance(engines[season], str):
                     raise ValueError(engines[season])
                 if fid in engines[season].by_key:
+                    row["archive_recovery_allowed"] = False
                     raise ValueError("fixture_already_has_a_received_sporting_result")
                 row.update(historical_forecast(engines[season], f, start))
             generated = store.now_utc()

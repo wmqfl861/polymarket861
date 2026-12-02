@@ -103,6 +103,10 @@ class FixtureResultsTests(unittest.TestCase):
                 self.assertTrue(restored["recovered_from_archive"])
                 self.assertEqual((restored["as_of"], restored["probabilities"]), (previous["as_of"], previous["probabilities"]))
                 self.assertEqual(restored["recommendation"], "not_recommended")
+            withdrawn = dict(game, archive_recovery_allowed=False, reasons=["registered_pregame_schedule_not_confirmed"])
+            held, = self.project([withdrawn], archive=path)["fixture_results"]
+            self.assertIsNone(held["probabilities"])
+            self.assertIn("registered_pregame_schedule_not_confirmed", held["reasons"])
             self.assertFalse(self.project([], archive=path)["fixture_results"])
             for change in ({"kickoff": (self.now+timedelta(hours=2)).isoformat()}, {"home": "changed"}):
                 self.assertIsNone(self.project([dict(game, **change)], archive=path)["fixture_results"][0]["probabilities"])
