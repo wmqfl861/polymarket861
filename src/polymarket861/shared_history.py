@@ -15,6 +15,8 @@ from . import league_registry
 
 def add_backtest_options(parser):
     group = parser.add_argument_group("read from a shared-history-v1 center export")
+    group.add_argument("--shared-public", action="store_true",
+                       help="query the pinned public OpenFootball release through the registered Alpha relay")
     group.add_argument("--shared-history-sha256", metavar="SHA256", help="pin the positional center manifest file")
     group.add_argument("--shared-dataset", metavar="DATASET_ID")
     group.add_argument("--shared-version", metavar="VERSION")
@@ -95,12 +97,21 @@ def _copy_body(root, row, destination):
 
 
 def load_backtest_inputs(args, load_local):
+    if getattr(args, "shared_public", False):
+        from . import shared_history_public
+
+        return shared_history_public.load_inputs(args, _load_export, load_local)
+    _require(args.path is not None, "supply a local input path or --shared-public")
     fields = ("shared_history_sha256", "shared_dataset", "shared_version", "shared_as_of",
               "shared_visibility", "shared_visibility_sha256", "shared_seasons")
     supplied = [getattr(args, field, None) is not None for field in fields]
     if not any(supplied):
         return load_local(args)
     _require(all(supplied), "supply all shared-history options, including exact input seasons")
+    return _load_export(args, load_local)
+
+
+def _load_export(args, load_local):
     _require(not args.evidence, "external timing sidecars are outside this pinned export")
     manifest_file, visibility_file = args.path, args.shared_visibility
     root = manifest_file.resolve(strict=True).parent

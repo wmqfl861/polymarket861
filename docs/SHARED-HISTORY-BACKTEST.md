@@ -1,5 +1,20 @@
 # 足球回测读取中心历史快照
 
+`pm861 football backtest --shared-public` 从本机已登记的 Herdr 项目绑定找到 Alpha，通过标准输入调用固定公共读口 `pm-history-public-read`。它每次查询 `list`、核实固定版本的 `manifest`，再把所选赛季的原路径放进 `read` 的 `paths` 数组，按清单的 SHA-256 和字节数核验正文。运行账户需要能调用已安装的 `hc`。以下命令读取 2022/23 做预热，对 2023/24 做 T−60 回测。
+
+```sh
+pm861 --data-dir "$RUN_STATE" football backtest --shared-public \
+  --shared-seasons 2022-23 2023-24 --from-season 2023-24 --to-season 2023-24 \
+  --horizons 60 --archive-lag-hours 24 --bootstrap 200 --seed 861 \
+  --summary-output "$RESULT_DIR/summary.json" --details "$RESULT_DIR/matches.ndjson"
+```
+
+首个固定公共版本为 `peer-openfootball-history / git-e6744429ee39-65dabb82a8e4`，清单 SHA-256 为 `8e9877b48ca004697f21c466478f446d79560a8f775ea011bdf3c829c471deed`。汇总的 `input_provenance.shared_history.public_query.calls` 给出实际请求和响应的 SHA-256 及时钟。中心可见时间取正文入库和版本公开时间中较晚者。本运行目录下的 `shared-history-public.sqlite3` 保存每个已核实收件在此直读入口的首次可见时间。省略 `--shared-as-of` 时采用本次核验完成时间，重放早先截止点时需复用有相应收件记录的运行目录。省略 `--shared-seasons` 时只读取评分区间内的赛季。
+
+T−60 的 `model_score` 和 `b0_score` 单位均为分，范围 0–100，越高越好。每场得分为 `100 × [1 − (Σ胜平负(p−y)²/2 + (p全场大2.5−y)² + (p主队大1.5−y)² + (p客队大1.5−y)²)/4]`，每项的 `y` 为对应事件是否发生。两种预测按相同场次取算术平均。逐场公式见 `football_model.score_probabilities`，赛季汇总见 `football._metrics`。
+
+## 读取已导出的中心快照
+
 `pm861 football backtest` 可读取由中心只读接口导出的固定版本。OpenFootball 由 polymarket861 发布。中心将发布者的 `pm-shared-history-manifest-v2` 转换为 `shared-history-v1` 消费清单。Alpha 发布的其他来源沿用各自的 dataset 与版本。下例使用 OpenFootball，不需要数据库写权限或上游连接。
 
 Windows 中心使用固定 PostgreSQL 只读视图，由 Python CLI 提供 `list`、`manifest`、`read`。先锁定 `dataset_id`、`version` 和中心清单 SHA-256，再按所选文件的 SHA-256 取得正文。项目机可以消费协调方代转的同一份导出。保存清单的原始 UTF-8 字节、相应的可见时点凭据和 `bodies/<原 SHA-256>.bin`。执行前从同次可信导出独立取得两份 JSON 的 SHA-256。给回测单独指定可写的运行目录和结果目录。以下变量指向本次已核实的输入、版本、截止时间和输出。

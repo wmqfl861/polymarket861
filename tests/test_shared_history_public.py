@@ -1,0 +1,216 @@
+"""Offline end-to-end coverage of the pinned public backtest reader."""
+import base64
+import hashlib
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+from polymarket861 import cli, shared_history_public as public
+
+
+def encode(obj):
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def b64(data):
+    return base64.b64encode(data).decode("ascii")
+
+
+def season_body(year):
+    pairs = [("Arsenal FC", "Chelsea FC"), ("Liverpool FC", "Arsenal FC")]
+    return encode({"matches": [
+        {"round": f"Matchday {i}", "date": f"{year}-08-{10 * i}", "time": "15:00",
+         "team1": home, "team2": away, "score": {"ft": [i, 1]}}
+        for i, (home, away) in enumerate(pairs, 1)
+    ]})
+
+
+class PublicBacktestTest(unittest.TestCase):
+    route = "unit-test-route-marker"
+    received = "2025-08-03T10:30:00Z"
+    ingested = "2025-08-01T08:05:00Z"
+    published = "2025-08-02T12:00:00Z"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.bodies = {}
+        self.rows = []
+        self.calls = []
+        for season in ["2023-24", "2024-25", "2025-26"]:
+            path = f"{season}/en.1.json"
+            body = season_body(int(season[:4]))
+            self.bodies[path] = body
+            self.rows.append({"path": path, "bytes": len(body), "sha256": sha(body),
+                              "receipt_id": f"observation-{season}", "source_published_at": None,
+                              "publisher_received_at": "2025-07-31T17:00:00Z", "supersedes_receipt_id": None})
+        self.state = self.root / "state"
+        self.mutate = None
+
+    def relay(self, argv, payload):
+        self.assertEqual(argv[0:4], ["hc", "exec", "--on", self.route])
+        req = json.loads(payload)
+        op = req["op"]
+        self.calls.append(req)
+        if op != "list":
+            self.assertEqual((req["dataset_id"], req["version"]), (public.DATASET, public.VERSION))
+        if op == "list":
+            document = {"entries": [{"dataset_id": public.DATASET, "version": public.VERSION,
+                                      "publisher": "polymarket861", "audience": "shared",
+                                      "manifest_sha256": public.MANIFEST_SHA256, "published_at": self.published,
+                                      "file_count": len(self.rows), "byte_count": sum(row["bytes"] for row in self.rows)}]}
+        elif op == "manifest":
+            document = {"manifest_sha256": public.MANIFEST_SHA256, "manifest_b64": b64(self.manifest),
+                        "published_at": self.published}
+        elif op == "read":
+            self.assertEqual(set(req), {"op", "dataset_id", "version", "paths"})
+            self.assertEqual(len(req["paths"]), 1)
+            row = next(r for r in self.rows if r["path"] == req["paths"][0])
+            document = {"entries": [{**row, "body_b64": b64(self.bodies[row["path"]]),
+                                      "center_received_at": self.ingested, "published_at": self.published}]}
+        else:
+            self.fail(f"unexpected relay operation {op!r}")
+        if self.mutate is not None:
+            self.mutate(op, document)
+        return encode(document)
+
+    def run_cli(self, *extra, local=None):
+        args = ["--data-dir", str(self.state), "football", "backtest"]
+        args += [str(local)] if local is not None else ["--shared-public", "--shared-seasons", "2023-24", "2024-25"]
+        args += ["--league", "epl", "--from-season", "2024-25", "--to-season", "2024-25", "--horizons", "60",
+                 "--archive-lag-hours", "24", "--bootstrap", "0", *extra]
+        self.manifest = encode({"format": "shared-history-v1", "dataset_id": public.DATASET,
+                                "version": public.VERSION, "files": self.rows})
+        out, err = io.StringIO(), io.StringIO()
+        with (patch.object(public, "MANIFEST_SHA256", sha(self.manifest)),
+              patch.object(public, "_machine", return_value=self.route),
+              patch.object(public, "_run", side_effect=self.relay),
+              patch.object(public, "_now", return_value=self.received),
+              redirect_stdout(out), redirect_stderr(err)):
+            status = cli.main(args)
+        self.assertNotIn(self.route, out.getvalue() + err.getvalue())
+        return status, out.getvalue(), err.getvalue()
+
+    def reject(self, *options):
+        details = self.root / "rejected.jsonl"
+        status, out, err = self.run_cli("--details", str(details), *options)
+        self.assertNotEqual(status, 0)
+        self.assertEqual(out, "")
+        self.assertTrue(err)
+        self.assertFalse(details.exists())
+
+    def test_cli_selected_seasons_match_local_probabilities_scores_and_receipts(self):
+        direct = self.root / "local"
+        for row in self.rows[:2]:
+            path = direct / row["path"]
+            path.parent.mkdir(parents=True)
+            path.write_bytes(self.bodies[row["path"]])
+        local_rows, shared_rows = self.root / "local.jsonl", self.root / "shared.jsonl"
+        status, direct_out, err = self.run_cli("--details", str(local_rows), local=direct)
+        self.assertEqual(status, 0, err)
+        status, shared_out, err = self.run_cli("--details", str(shared_rows))
+        self.assertEqual(status, 0, err)
+        scored = [json.loads(line) for line in shared_rows.read_bytes().splitlines()]
+        self.assertEqual(len(scored), 2)
+        self.assertTrue(all(r["season"] == "2024-25" and r["model_probabilities"] for r in scored))
+        self.assertEqual(shared_rows.read_bytes(), local_rows.read_bytes())
+        local, shared = json.loads(direct_out), json.loads(shared_out)
+        self.assertEqual(local["fixtures"], shared["fixtures"])
+        self.assertEqual(local["horizons"], shared["horizons"])
+        provenance = shared["input_provenance"]
+        self.assertFalse(provenance["timing_authenticated"])
+        receipt = provenance["shared_history"]
+        self.assertEqual(receipt["upstream_revision"], public.UPSTREAM_REVISION)
+        self.assertEqual(receipt["manifest_sha256"], sha(self.manifest))
+        self.assertEqual([(r["path"], r["receipt_id"], r["sha256"]) for r in receipt["files"]],
+                         [(r["path"], r["receipt_id"], r["sha256"]) for r in self.rows[:2]])
+        self.assertEqual([q["paths"] for q in self.calls if q["op"] == "read"],
+                         [[r["path"]] for r in self.rows[:2]])
+        self.assertEqual([q["op"] for q in receipt["public_query"]["calls"]], ["list", "manifest", "read", "read"])
+        for trace in receipt["public_query"]["calls"]:
+            self.assertRegex(trace["request_sha256"], r"^[a-f0-9]{64}$")
+            self.assertRegex(trace["response_sha256"], r"^[a-f0-9]{64}$")
+        self.assertIn("--shared-public", shared["reproduce"]["command"])
+        self.assertNotIn("backtest INPUT", shared["reproduce"]["command"])
+
+    def test_wrong_release_publisher_scope_version_and_digest_fail_before_reads(self):
+        for field, wrong in [("publisher", "other"), ("audience", "private"),
+                             ("version", "later"), ("manifest_sha256", "0" * 64)]:
+            with self.subTest(field=field):
+                self.calls.clear()
+                def change(op, doc):
+                    if op == "list":
+                        doc["entries"][0][field] = wrong
+                self.mutate = change
+                self.reject()
+                self.assertEqual([q["op"] for q in self.calls], ["list"])
+
+    def test_wrong_manifest_body_and_origin_receipt_are_rejected(self):
+        for operation, field, value in [
+            ("manifest", "manifest_b64", b64(b"{}")),
+            ("read", "receipt_id", "wrong"), ("read", "path", self.rows[2]["path"]),
+            ("read", "body_b64", b64(b"changed")), ("read", "publisher_received_at", None)
+        ]:
+            with self.subTest(operation=operation, field=field):
+                def change(op, doc):
+                    if op == operation:
+                        target = doc["entries"][0] if op == "read" else doc
+                        target[field] = value
+                self.mutate = change
+                self.reject()
+
+    def test_missing_and_extra_read_entries_are_rejected(self):
+        for count in [0, 2]:
+            with self.subTest(count=count):
+                def change(op, doc):
+                    if op == "read":
+                        doc["entries"] *= count
+                self.mutate = change
+                self.reject()
+
+    def test_as_of_clocks_and_persisted_first_verified_read(self):
+        self.reject("--shared-as-of", "2025-08-02T11:59:59Z")  # before public release
+        self.reject("--shared-as-of", "2025-08-03T10:29:59Z")  # before this consumer's receipt
+        first = self.received
+        self.received = "2025-08-10T00:00:00Z"
+        status, output, err = self.run_cli("--shared-as-of", first)
+        self.assertEqual(status, 0, err)
+        files = json.loads(output)["input_provenance"]["shared_history"]["files"]
+        self.assertTrue(all(public._instant(r["consumer_first_seen_at"]) == public._instant(first) for r in files))
+        self.state = self.root / "fresh-observer"
+        self.reject("--shared-as-of", first)
+
+    def test_origin_clocks_and_center_ingest_are_checked(self):
+        for key in ["source_published_at", "publisher_received_at"]:
+            with self.subTest(key=key):
+                original = self.rows[0][key]
+                self.rows[0][key] = "2025-08-04T00:00:00Z"
+                self.reject("--shared-as-of", self.received)
+                self.rows[0][key] = original
+        self.ingested = "2025-08-04T00:00:00Z"
+        self.reject("--shared-as-of", self.received)
+
+    def test_unregistered_and_ambiguous_routes_redact_registry_details(self):
+        machines = [self.route, self.route + "-other"]
+        sets = [
+            [{"agent": "codex", "address": machines[0] + "/term", "where": "/example/polymarket-alpha-lab-backup"}],
+            [{"agent": "codex", "address": m + "/term", "where": "/example/polymarket-alpha-lab"} for m in machines],
+        ]
+        for terminals in sets:
+            with self.subTest(count=len(terminals)), patch.object(public, "_run", return_value=encode({"terminals": terminals})):
+                with self.assertRaises(ValueError) as caught:
+                    public._machine()
+                self.assertNotIn(self.route, str(caught.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()

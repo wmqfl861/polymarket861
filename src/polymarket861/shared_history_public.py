@@ -1,0 +1,212 @@
+"""Fetch the pinned public OpenFootball release over the registered Herdr relay."""
+
+import base64
+import binascii
+import hashlib
+import json
+import re
+import sqlite3
+import subprocess
+from argparse import Namespace
+from contextlib import closing
+from datetime import UTC, datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from . import league_registry
+from .shared_history import _by_path, _digest, _instant, _object, _require
+
+
+DATASET = "peer-openfootball-history"
+VERSION = "git-e6744429ee39-65dabb82a8e4"
+MANIFEST_SHA256 = "8e9877b48ca004697f21c466478f446d79560a8f775ea011bdf3c829c471deed"
+UPSTREAM_REVISION = "e6744429ee395bc86f247348c6184bb08d4eb361"
+_READER = (
+    "import os; from pathlib import Path; "
+    "p = str(Path.home() / '.local' / 'bin' / 'pm-history-public-read'); os.execv(p, [p])"
+)
+
+
+def _sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _now():
+    return datetime.now(UTC).isoformat(timespec="microseconds")
+
+
+def _run(argv, payload=None):
+    # The selected machine is a transient capability. Keep subprocess argv, discovery
+    # output and remote diagnostics out of errors, files and reproducibility records.
+    try:
+        result = subprocess.run(argv, input=payload, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                timeout=90, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        raise ValueError("shared history: public relay unavailable or timed out") from None
+    _require(result.returncode == 0, "registered public reader command failed")
+    return result.stdout
+
+
+def _json(raw):
+    try:
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_object)
+    except (ValueError, UnicodeError):
+        raise ValueError("shared history: malformed JSON response") from None
+    _require(isinstance(data, dict), "expected a JSON object")
+    return data
+
+
+def _machine():
+    terminals = _json(_run(["hc", "ls", "--json"])).get("terminals")
+    _require(isinstance(terminals, list), "unrecognized terminal registry")
+    machines = set()
+    for row in terminals:
+        if not (isinstance(row, dict) and row.get("agent") == "codex" and isinstance(row.get("where"), str)
+                and re.search(r"(?<![\w.-])polymarket-alpha(?:-lab)?(?![\w.-])", row["where"])):
+            continue
+        address = row.get("address")
+        _require(isinstance(address, str) and "/" in address, "invalid project terminal binding")
+        machine, terminal = address.split("/", 1)
+        _require(bool(terminal) and bool(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*", machine)),
+                 "invalid project machine binding")
+        machines.add(machine)
+    _require(len(machines) == 1, "expected one registered Alpha project machine")
+    return machines.pop()
+
+
+def _request(machine, request):
+    packet = (json.dumps(request, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+    started = _now()
+    raw = _run(["hc", "exec", "--on", machine, "--stdin", "python3", "-c", _READER], packet)
+    received = _now()
+    return _json(raw), {"op": request["op"], "requested_at": started, "received_at": received,
+                        "request_sha256": _sha(packet), "response_sha256": _sha(raw)}
+
+
+def _decode(value):
+    _require(isinstance(value, str), "missing base64 field")
+    try:
+        return base64.b64decode(value, validate=True)
+    except (ValueError, binascii.Error):
+        raise ValueError("shared history: invalid base64 field") from None
+
+
+def _release(machine, calls):
+    listing, trace = _request(machine, {"op": "list"})
+    entries = listing.get("entries")
+    _require(isinstance(entries, list) and all(isinstance(r, dict) and r.get("audience") == "shared"
+                                               for r in entries), "public catalog scope mismatch")
+    listed = [r for r in entries if (r.get("dataset_id"), r.get("version")) == (DATASET, VERSION)]
+    _require(len(listed) == 1 and listed[0].get("publisher") == "polymarket861"
+             and listed[0].get("manifest_sha256") == MANIFEST_SHA256, "pinned public release unavailable")
+    calls.append({**trace, "public_versions": len(entries)})
+    envelope, trace = _request(machine, {"op": "manifest", "dataset_id": DATASET, "version": VERSION})
+    raw = _decode(envelope.get("manifest_b64"))
+    _require(envelope.get("manifest_sha256") == MANIFEST_SHA256 and _sha(raw) == MANIFEST_SHA256,
+             "public manifest digest mismatch")
+    doc = _json(raw)
+    _require((doc.get("format"), doc.get("dataset_id"), doc.get("version")) == ("shared-history-v1", DATASET, VERSION),
+             "wrong public manifest")
+    files = _by_path(doc)
+    for row in files.values():
+        _digest(row.get("sha256"))
+        _require(type(row.get("bytes")) is int and row["bytes"] >= 0, "invalid manifest body length")
+    published = _instant(envelope.get("published_at"))
+    _require(published == _instant(listed[0].get("published_at"))
+             and listed[0].get("file_count") == len(files)
+             and listed[0].get("byte_count") == sum(r["bytes"] for r in files.values()),
+             "public list and manifest disagree")
+    calls.append({**trace, "manifest_sha256": MANIFEST_SHA256, "files": len(files)})
+    return raw, files, published
+
+
+def _read_body(machine, row, published, bodies, calls):
+    digest = row["sha256"]
+    document, trace = _request(machine, {"op": "read", "dataset_id": DATASET, "version": VERSION,
+                                         "paths": [row["path"]]})
+    entries = document.get("entries")
+    _require(isinstance(entries, list) and len(entries) == 1 and isinstance(entries[0], dict),
+             "unexpected public read result set")
+    entry = entries[0]
+    _require(isinstance(row.get("receipt_id"), str) and bool(row["receipt_id"])
+             and all(key in entry and entry[key] == row[key] for key in ("path", "sha256", "bytes", "receipt_id")),
+             "read response does not match the requested manifest entry")
+    for key in ("source_published_at", "publisher_received_at"):
+        _require(key in row and key in entry, "missing origin clock")
+        a, b = row[key], entry[key]
+        _require((a is None and b is None) or (a is not None and b is not None and _instant(a) == _instant(b)),
+                 "read and manifest origin clocks disagree")
+        _require(a is None or _instant(a) <= _instant(trace["received_at"]), "origin clock after local receipt")
+    ingested = _instant(entry.get("center_received_at"))
+    _require(_instant(entry.get("published_at")) == published, "read and release publication clocks disagree")
+    first_visible = max(ingested, published)
+    _require(first_visible <= _instant(trace["received_at"]), "source not yet publicly visible at receipt")
+    body = _decode(entry.get("body_b64"))
+    _require(len(body) == row["bytes"] and _sha(body) == digest, "public read body hash or length mismatch")
+    matches = _json(body).get("matches")
+    _require(isinstance(matches, list), "expected an OpenFootball season file")
+    (bodies / (digest + ".bin")).write_bytes(body)
+    calls.append({**trace, "path": row["path"], "sha256": digest, "bytes": len(body), "source_matches": len(matches)})
+    return {"path": row["path"], "sha256": digest, "receipt_id": row["receipt_id"],
+            "center_received_at": ingested.isoformat(), "center_first_seen_at": first_visible.isoformat(),
+            "center_version_published_at": published.isoformat(), "verified_receipt_at": trace["received_at"]}
+
+
+def _first_observations(state, rows):
+    """Preserve the earliest verified delivery of each receipt to this consumer state."""
+    state.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(state / "shared-history-public.sqlite3", timeout=30)) as db, db:
+        db.execute("""CREATE TABLE IF NOT EXISTS first_seen (
+            manifest TEXT, path TEXT, receipt TEXT, sha256 TEXT, seen TEXT NOT NULL,
+            PRIMARY KEY (manifest, path, receipt, sha256))""")
+        for row in rows:
+            key = (MANIFEST_SHA256, row["path"], row["receipt_id"], row["sha256"])
+            stamp = _instant(row["verified_receipt_at"]).isoformat(timespec="microseconds")
+            db.execute("""INSERT INTO first_seen VALUES (?, ?, ?, ?, ?)
+                          ON CONFLICT DO UPDATE SET seen = min(first_seen.seen, excluded.seen)""", (*key, stamp))
+            row["consumer_first_seen_at"] = db.execute(
+                "SELECT seen FROM first_seen WHERE manifest=? AND path=? AND receipt=? AND sha256=?", key
+            ).fetchone()[0]
+
+
+def load_inputs(args, load_export, load_local):
+    _require(args.path is None and not args.evidence and all(getattr(args, k, None) is None for k in
+             ("shared_visibility", "shared_visibility_sha256", "shared_dataset", "shared_version", "shared_history_sha256")),
+             "public reader uses its registered release; omit local paths and export pins")
+    first, last = map(league_registry.season_start_year, (args.from_season, args.to_season))
+    _require(first <= last, "invalid scoring season range")
+    seasons = args.shared_seasons or [f"{year:04d}-{(year + 1) % 100:02d}" for year in range(first, last + 1)]
+    years = {league_registry.season_start_year(s) for s in seasons}
+    _require(len(years) == len(seasons) and set(range(first, last + 1)) <= years,
+             "select every scoring season once")
+    cutoff = _instant(args.shared_as_of) if args.shared_as_of else None
+    machine, calls = _machine(), []
+    raw, files, published = _release(machine, calls)
+    _require(cutoff is None or published <= cutoff, "public release outside as-of cutoff")
+    filename = league_registry.profile(args.league or "epl").source_file
+    paths = [f"{s}/{filename}" for s in sorted(seasons)]
+    _require(all(p in files for p in paths), "season unavailable in pinned public release")
+    with TemporaryDirectory(prefix="pm861-public-history-") as tmp:
+        root = Path(tmp)
+        bodies = root / "bodies"
+        bodies.mkdir()
+        observations = [_read_body(machine, files[p], published, bodies, calls) for p in paths]
+        _first_observations(args.data_dir, observations)
+        visibility = {"format": "shared-history-visibility-v1", "consumer_id": "polymarket861",
+                      "source_family": "openfootball", "upstream_revision": UPSTREAM_REVISION,
+                      "dataset_id": DATASET, "version": VERSION, "manifest_sha256": MANIFEST_SHA256,
+                      "files": observations}
+        manifest_file, visibility_file = root / "manifest.json", root / "visibility.json"
+        manifest_file.write_bytes(raw)
+        proof = json.dumps(visibility, sort_keys=True, separators=(",", ":")).encode()
+        visibility_file.write_bytes(proof)
+        options = dict(path=manifest_file, shared_visibility=visibility_file, shared_visibility_sha256=_sha(proof),
+                       shared_history_sha256=MANIFEST_SHA256, shared_as_of=args.shared_as_of or _now(),
+                       shared_dataset=DATASET, shared_version=VERSION, shared_seasons=seasons)
+        fixtures, provenance = load_export(Namespace(**{**vars(args), **options}), load_local)
+        provenance["shared_history"]["public_query"] = {
+            "transport": "registered Herdr relay to pm-history-public-read on stdin",
+            "audience": "shared", "calls": calls,
+            "consumer_clock_scope": "earliest verified direct read recorded in this backtest state",
+        }
+        return fixtures, provenance

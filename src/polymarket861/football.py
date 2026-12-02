@@ -1611,11 +1611,22 @@ def _cli_backtest(args):
         from shlex import join
 
         receipt = provenance["shared_history"]
-        options = ["--shared-history-sha256", receipt["manifest_sha256"], "--shared-dataset", receipt["dataset_id"],
-                   "--shared-version", receipt["version"], "--shared-as-of", receipt["as_of"],
-                   "--shared-visibility", "VISIBILITY.json", "--shared-visibility-sha256", receipt["visibility_sha256"],
-                   "--shared-seasons", *sorted(args.shared_seasons)]
-        result["reproduce"]["input"] = "Use the pinned center manifest as INPUT and its pinned visibility evidence."
+        if getattr(args, "shared_public", False):
+            from . import shared_history_public
+
+            options = ["--shared-public"]
+            result["reproduce"]["input"] = "Use the registered public relay and the same consumer observation state."
+            result["reproduce"]["command"] = result["reproduce"]["command"].replace("backtest INPUT", "backtest", 1)
+            result["reproduce"]["source_code_sha256"]["shared_history_public.py"] = hashlib.sha256(
+                Path(shared_history_public.__file__).read_bytes()
+            ).hexdigest()
+        else:
+            options = ["--shared-history-sha256", receipt["manifest_sha256"], "--shared-dataset", receipt["dataset_id"],
+                       "--shared-version", receipt["version"], "--shared-visibility", "VISIBILITY.json",
+                       "--shared-visibility-sha256", receipt["visibility_sha256"]]
+            result["reproduce"]["input"] = "Use the pinned center manifest as INPUT and its pinned visibility evidence."
+        options += ["--shared-as-of", receipt["as_of"], "--shared-seasons",
+                    *(row["path"].split("/")[0] for row in receipt["files"])]
         result["reproduce"]["command"] += " " + join(options)
         result["reproduce"]["source_code_sha256"]["shared_history.py"] = hashlib.sha256(
             Path(shared_history.__file__).read_bytes()
@@ -1732,12 +1743,14 @@ def register(subparsers):
     )
     repair.set_defaults(func=_cli_verify_repair)
 
-    def inputs(p):
+    def inputs(p, *, public_reader=False):
         add_league(p)
         p.add_argument(
             "path",
             type=Path,
-            help="directory with SEASON/<country>.1.json or one matching season file",
+            nargs="?" if public_reader else None,
+            help="directory with SEASON/<country>.1.json or one matching season file"
+                 + ("; omit when using --shared-public" if public_reader else ""),
         )
         p.add_argument(
             "--evidence",
@@ -1753,7 +1766,7 @@ def register(subparsers):
     bt = subs.add_parser(
         "backtest", help="evaluate fixed forecasts at each historical cutoff"
     )
-    inputs(bt)
+    inputs(bt, public_reader=True)
     from . import shared_history
     shared_history.add_backtest_options(bt)
     bt.add_argument("--from-season", default="2021-22")
