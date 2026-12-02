@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from concurrent.futures import Future
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, nullcontext
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -466,6 +466,29 @@ class TestCatalogRecovery(unittest.TestCase):
         self.assertEqual((leg["phase"], leg["state"]), ("t24_decision", "complete"))
         leg = self.watch(-23 * 3600 + 8)["last_jobs"][0]
         self.assertEqual((leg["phase"], leg["state"]), ("t24_execution_8s", "complete"))
+
+    def test_continuous_watch_ticks_during_first_unfinished_catalogue(self):
+        ticks = []
+
+        def heartbeat(count, discovery):
+            ticks.append((count, discovery))
+            if count == 2:
+                raise KeyboardInterrupt
+
+        with ExitStack() as stack:
+            pool = stack.enter_context(patch.object(big5, "ThreadPoolExecutor")).return_value.__enter__.return_value
+            pool.submit.return_value = Future()
+            walk = stack.enter_context(patch.object(big5, "_watch_catalog"))
+            rank = stack.enter_context(patch.object(big5, "_ranked_jobs", return_value=[]))
+            stack.enter_context(patch.object(health, "monitor", return_value=nullcontext(heartbeat)))
+            stack.enter_context(patch.object(big5.time, "sleep"))
+            with self.assertRaises(KeyboardInterrupt):
+                big5.watch(self.data, ["sea"], fixture.START, fixture.END, cycles=0)
+        self.assertEqual(ticks, [(1, None), (2, None)])
+        self.assertEqual(rank.call_count, 2)
+        pool.submit.assert_called_once()
+        self.assertIs(pool.submit.call_args.args[0], walk)
+        walk.assert_not_called()
 
     def test_refresh_completion_drives_retry_after_30_and_success_after_300(self):
         done = []

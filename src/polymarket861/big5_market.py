@@ -1390,8 +1390,9 @@ def watch(
             if rolling and discovery and discovery.get("window") != [start, end]:
                 discovery, next_catalog = None, None
             if discover and "catalog" not in active and (next_catalog is None or now >= next_catalog):
-                # Startup discovery establishes the initial cohort. Later refreshes run in the pool.
-                if discovery is None:
+                # Finite scans need their initial cohort before selecting work. A continuous
+                # watcher can service existing fixtures and heartbeat while the first walk runs.
+                if discovery is None and cycles != 0:
                     discovery = _watch_catalog(
                         data_dir, selected, start, end, pages=pages, page_size=page_size
                     )
