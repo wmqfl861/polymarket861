@@ -15,7 +15,7 @@ def main():
             i += 1
         else:
             break
-    if args[i:i + 2] == ["football", "backtest"]:
+    if args[i:i + 2] == ["football", "backtest"] or args[i:i + 3] == ["nba", "model", "backtest"]:
         src = Path(__file__).resolve().parents[1] / "current" / "src"
         if not (src / "polymarket861/shared_history_public.py").is_file():
             raise SystemExit("pm861: installed public backtest release is missing")
