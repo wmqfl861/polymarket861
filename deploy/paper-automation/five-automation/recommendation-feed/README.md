@@ -42,3 +42,23 @@ v3 暂停全场大 2.5、小 2.5 及主队胜合约的 No 方向进入新候选�
 | `coverage.directions_pending_prospective_evidence` | 目前暂停进入新候选的方向。仅剩这些合约可比时，逐场缺口附上具体方向。 |
 
 文件发布使用单进程锁和原子替换。使用方按每条的有效期消费，缺少新证据时应保留历史及其真实时间，跳过过期报价。
+
+## 全场胜平负研究预测
+
+日常发布同时写入 `fixture_forecasts` 和按联赛索引的 `fixture_forecast_coverage`。每个赛程 ID 只有一行，包含既有模拟仓位、缺赔率和待出常规封存的比赛。另一组进程可以用日常安装的同一个 Python 和同目录的入口只读复算七天窗口，输出 JSON 到标准输出。此入口只查询现有本地回执与数据库，没有取源或写库步骤。
+
+```sh
+OPENBLAS_NUM_THREADS=1 "$PM861_PYTHON" "$PM861_FOOTBALL_ROOT/.local-deploy/five-automation/recommendation-feed/discover.py" --fixture-forecasts
+```
+
+`PM861_PYTHON` 指现有推荐服务使用的 Python，`PM861_FOOTBALL_ROOT` 为已部署的足球项目目录。换版时将本目录的 `fixture_forecasts.py` 与 `discover.py` 一起安装。原来的定时命令仍可无参数执行。
+
+| 字段 | 含义 |
+| --- | --- |
+| `game_id`、`kickoff`、`fixture_date`、`timezone` | 生产比赛 ID、已登记的 UTC 开球时间、联赛当地比赛日及时区。只有日期时 `kickoff=null`，按比赛日单列。当地比赛日开始后若仍没有开球时间，无法证明仍在赛前。 |
+| `as_of`、`generated_at`、`input_cutoff` | 本轮资料可见截止、这行研究预测的实际生成时间、概率采用的输入截止。封存另列原 `model_published_at` 和 `seal_sha256`。 |
+| `forecast_status=registered_model` | 复用已经校验的赛前正式、技术或新闻模型；`probability_source` 标明具体出处。 |
+| `forecast_status=research_baseline` | 从本赛季在截止前已接收、符合赛果处置的历史拟合项目既有 Dixon–Coles B1。遇到样本不足、球队未见或拟合失败，用同一引擎的 B0 联赛比分频率。另列训练场数、样本摘要、最新有效赛果可用时刻和两队历史场数。此计算使用运行时实际生成时刻。 |
+| `forecast_status=unavailable` | 有赛程，但资料、完整性或赛前时钟不足。胜平负概率为空，`reasons` 列出原因。 |
+| `research_only`、`probabilities` | 逐场研究输出为 `true`。三个互斥方向为 `home/draw/away`。这些概率不会进入推荐定价、仓位或者模拟账本。 |
+| `fixture_forecast_coverage[league]` | `schedule_status`、赛程数、日期待定数、已预测数、三种模型状态计数，以及赛程来源、实际收件时钟和来源错误。四个国内联赛的已登记赛季原件补足尚无市场绑定的赛程。 |

@@ -15,6 +15,7 @@ from datetime import timedelta
 from decimal import Decimal as D, ROUND_FLOOR
 from pathlib import Path
 from urllib.error import HTTPError
+from zoneinfo import ZoneInfo
 
 from polymarket861 import (
     big5_market,
@@ -28,6 +29,7 @@ from polymarket861 import (
     store,
 )
 from espn_clubs import ALIASES
+from fixture_forecasts import before_publication, day_bounds, league_forecasts
 from paper_calibration import calibrated, fit_evidence
 
 HERE = Path(__file__).resolve().parent
@@ -86,13 +88,21 @@ def gaps_row(league, fixture, stage, reason):
 def scheduled(league, start, end):
     fixtures = []
     if league == "epl":
+        zone = league_registry.profile(league).timezone
+        first_day = store.instant(start).astimezone(ZoneInfo(zone)).date()
+        last_day = store.instant(end).astimezone(ZoneInfo(zone)).date()
+        first, after = day_bounds(first_day, zone)[0], day_bounds(last_day, zone)[1]
         with watch.dbread(watch.ENGLISH / "runtime.sqlite3") as db:
             rows = db.execute(
-                """WITH versions AS (SELECT f.*,row_number() OVER (PARTITION BY f.fixture_id ORDER BY f.known_at DESC,f.version DESC) n
+                """WITH versions AS (SELECT f.*,s.precision,s.recorded_at,row_number() OVER (PARTITION BY f.fixture_id ORDER BY f.known_at DESC,f.version DESC) n
                 FROM fixture_versions f JOIN schedule_receipts s USING(fixture_id,version) WHERE f.known_at<=? AND s.recorded_at<=?)
-                SELECT v.*,p.proof,p.proof_digest FROM versions v LEFT JOIN epl_schedule_proofs p ON p.fixture=v.fixture_id AND p.version=v.version
-                WHERE v.n=1 AND v.kickoff>? AND v.kickoff<=? ORDER BY v.kickoff,v.fixture_id""",
-                (start, start, start, end),
+                SELECT v.*,p.proof,p.proof_digest,
+                (SELECT reason FROM epl_schedule_holds h WHERE h.fixture=v.fixture_id AND h.version=v.version
+                 AND h.at<=? ORDER BY h.at DESC LIMIT 1) AS schedule_hold
+                FROM versions v LEFT JOIN epl_schedule_proofs p ON p.fixture=v.fixture_id AND p.version=v.version
+                WHERE v.n=1 AND ((v.kickoff>? AND v.kickoff<=?) OR
+                (v.precision='date' AND v.kickoff>=? AND v.kickoff<?)) ORDER BY v.kickoff,v.fixture_id""",
+                (start, start, start, start, end, first, after),
             )
             for row in rows:
                 meta = {k: row[k] for k in ("season", "home", "away", "kickoff")}
@@ -101,28 +111,56 @@ def scheduled(league, start, end):
                     forecast_fixture_id=row["fixture_id"],
                     fixture=row["fixture_id"],
                     round=row["round_id"],
+                    schedule_precision=row["precision"],
+                    schedule_source=row["source"],
+                    schedule_received_at=max(row["known_at"], row["recorded_at"]),
+                    schedule_sha256=store.digest([row[k] for k in
+                        ("fixture_id", "version", "source", "locator", "kickoff", "known_at", "recorded_at")]),
+                    schedule_digest_kind="local_registration",
+                    schedule_issue="registered_schedule_on_hold" if row["schedule_hold"] else None,
                 )
                 if row["proof"]:
                     proof = json.loads(row["proof"])
+                    clocks = {k: proof[k]["received_at"] for k in ("openligadb", "gamma")
+                              if isinstance(proof.get(k), dict) and proof[k].get("received_at")}
                     if (
                         store.digest(proof) == row["proof_digest"]
                         and proof["fixture_id"] == row["fixture_id"]
                         and proof["kickoff"] == row["kickoff"]
+                        and proof.get("confirmed_at", row["recorded_at"]) <= start
+                        and all(store.instant(at) <= store.instant(start) for at in clocks.values())
                     ):
                         meta.update(
                             fixture=proof["gamma"]["slug"],
                             event_id=str(proof["gamma"]["event_id"]),
+                            schedule_source="registered_EPL_OpenLigaDB_Gamma_consensus",
+                            schedule_sha256=row["proof_digest"],
+                            schedule_digest_kind="registered_consensus_proof",
+                            schedule_source_clocks=clocks,
+                            schedule_received_at=max(meta["schedule_received_at"],
+                                                     proof.get("confirmed_at", row["recorded_at"])),
                         )
+                if row["source"] == watch.schedule_consensus.SOURCE and "event_id" not in meta:
+                    meta["schedule_issue"] = "missing_registered_schedule_proof"
                 fixtures.append(meta)
+            if not fixtures:
+                season = watch.league_live_inputs._season(league, start)
+                if not db.execute("SELECT 1 FROM fixture_versions f JOIN schedule_receipts s USING(fixture_id,version) "
+                                  "WHERE f.season=? AND f.known_at<=? AND s.recorded_at<=? LIMIT 1",
+                                  (season, start, start)).fetchone():
+                    raise ValueError("missing_registered_current_season_schedule")
     else:
         with watch.dbread(
             watch.DOMESTIC / "forecast-scheduler" / league / "runtime.sqlite3"
         ) as db:
             for row in db.execute(
-                "SELECT metadata,binding FROM domestic_matches WHERE active=1 AND kickoff>? AND kickoff<=? ORDER BY kickoff,fixture",
+                "SELECT metadata,binding,checked FROM domestic_matches WHERE active=1 AND kickoff>? AND kickoff<=? ORDER BY kickoff,fixture",
                 (start, end),
             ):
                 meta, binding = json.loads(row["metadata"]), json.loads(row["binding"])
+                received = max(binding.get("known_at") or "", binding.get("receipt") or "") or row["checked"]
+                if received > start:
+                    continue
                 fixtures.append(
                     {
                         **meta,
@@ -130,15 +168,20 @@ def scheduled(league, start, end):
                         "fixture": binding["slug"],
                         "event_id": str(binding["event_id"]),
                         "team_ids": [str(binding[s + "_id"]) for s in SIDES],
+                        "schedule_source": "domestic_registered_fixture_binding",
+                        "schedule_received_at": received, "schedule_precision": "minute",
+                        "schedule_source_clocks": {"gamma": binding.get("receipt")},
+                        "schedule_sha256": binding.get("sha256"),
+                        "schedule_digest_kind": "registered_Gamma_receipt",
                     }
                 )
     return fixtures
 
 
-def verify_model(fixture):
+def verify_model(fixture, at=None):
     require("event_id" in fixture, "no_verified_market_schedule_binding")
     pick = fixture
-    now = store.now_utc()
+    now = at or store.now_utc()
     row, info, arm, alternative, lineups, problem = (
         watch.epl_model if pick["league"] == "epl" else watch.domestic_model
     )(pick, now)
@@ -681,8 +724,37 @@ def fresh_account(now):
         return None, str(exc)
 
 
-def run(start, *, observations_only=False):
+def fixture_inputs(start, end):
+    """Local evidence once, shared by the independent match report and the priced path."""
+    schedules = list(group_work(scheduled, [(league, start, end) for league in LEAGUES], 5))
+    checks = [(f, start) for _, rows, _ in schedules for f in rows or () if f.get("schedule_precision") != "date"]
+    verified = {(f["forecast_fixture_id"], f["fixture"], f["kickoff"]): (model, err)
+                for (f, _), model, err in group_work(verify_model, checks, 5)}
+    forecasts, coverage = [], {}
+    for (league, *_), rows, err in sorted(schedules):
+        by_id = {f["forecast_fixture_id"]: verified[(f["forecast_fixture_id"], f["fixture"], f["kickoff"])]
+                 for f in rows or () if f.get("schedule_precision") != "date"}
+        items, report = league_forecasts(watch, league, rows or (), err, by_id, start, end)
+        forecasts.extend(items)
+        coverage[league] = report
+    forecasts.sort(key=lambda r: (r.get("kickoff") or r.get("fixture_date") or "", r["game_id"]))
+    return schedules, verified, {"fixture_forecasts": forecasts, "fixture_forecast_coverage": coverage}
+
+
+def fixture_results(stages, forecasts):
+    """Every research fixture is accounted for, even without a route to the price screen."""
+    indexed = {s["fixture_id"]: s for s in stages.values()}
+    for f in forecasts:
+        if f["game_id"] not in indexed:
+            indexed[f["game_id"]] = {"fixture_id": f["game_id"], "fixture": f["fixture"],
+                **{k: f[k] for k in ("league", "home", "away", "kickoff", "fixture_date")},
+                "state": "research_schedule_only", "price_screen_entered": False, "price_strategy_passed": False}
+    return sorted(indexed.values(), key=lambda s: (s.get("kickoff") or s.get("fixture_date") or "", s["fixture_id"]))
+
+
+def run(start, *, observations_only=False, local_inputs=None):
     end = stamp(store.instant(start) + timedelta(days=1 if observations_only else 7))
+    schedules, verified_inputs, match_output = local_inputs or fixture_inputs(start, end)
     gaps = []
     observation_gaps = []
     stages = {}
@@ -692,14 +764,14 @@ def run(start, *, observations_only=False):
     def gap(f, stage, reason):
         gaps.append(gaps_row(f.get("league"), f.get("fixture"), stage, str(reason)))
 
-    for (league, *_), rows, err in group_work(
-        scheduled, [(k, start, end) for k in LEAGUES], 5
-    ):
+    for (league, *_), rows, err in schedules:
         if err:
             gaps.append(gaps_row(league, None, "schedule", err))
             continue
         closed_leagues.append(league)
         for f in rows:
+            if f.get("schedule_precision") == "date":
+                continue
             slug = f["fixture"]
             require(slug not in fixtures, "duplicate_scheduled_fixture")
             fixtures[slug] = f
@@ -741,8 +813,28 @@ def run(start, *, observations_only=False):
     markets = {}
     pagekeys = sorted({(f["league"], f["kickoff"][:10]) for f in eligible})
     tasks = []
-    tasks.extend((verify_model, (f,), f, "forecast") for f in fixtures.values())
     observation_end = stamp(store.instant(start) + timedelta(days=1))
+    for f in fixtures.values():
+        result, err = verified_inputs[(f["forecast_fixture_id"], f["fixture"], f["kickoff"])]
+        if err:
+            gap(f, "forecast", err)
+            continue
+        state = stages[f["fixture"]]
+        state["decision_evidence"] = result["info"].get("decision_evidence")
+        state["decision_review"] = result.get("decision_review", {"eligible": False, "reasons": ["missing_match_evidence"]})
+        result["decision_review"] = state["decision_review"]
+        info = result["info"]
+        if (info.get("training", 0) > 0 and re.fullmatch(r"[0-9a-f]{64}", info.get("digest") or "")
+                and f["kickoff"] <= observation_end):
+            observed_models[f["fixture"]] = result
+        if result.get("hold"):
+            gap(f, "decision_evidence", ", ".join(result["hold"]))
+            continue
+        if not result["decision_review"]["eligible"]:
+            gap(f, "decision_evidence", ", ".join(result["decision_review"]["reasons"]))
+        models[f["fixture"]] = result
+        state["injury_evidence_state"] = info.get("injury_state", "see_production_news_facts")
+        state["official_lineups_confirmed"] = result["lineups"]
     tasks.extend((markets_for, (f,), f, "gamma") for f in fixtures.values()
                  if stages[f["fixture"]]["state"] != "existing_pick" or f["kickoff"] <= observation_end)
     tasks.extend(
@@ -757,28 +849,7 @@ def run(start, *, observations_only=False):
             args, f, stage = work[future]
             try:
                 result = future.result()
-                if stage == "forecast":
-                    state = stages[f["fixture"]]
-                    state["decision_evidence"] = result["info"].get("decision_evidence")
-                    state["decision_review"] = result.get("decision_review", {"eligible": False, "reasons": ["missing_match_evidence"]})
-                    result["decision_review"] = state["decision_review"]
-                    info = result["info"]
-                    if (info.get("training", 0) > 0 and re.fullmatch(r"[0-9a-f]{64}", info.get("digest") or "")
-                            and f["kickoff"] <= observation_end):
-                        observed_models[f["fixture"]] = result
-                    if result.get("hold"):
-                        gap(f, "decision_evidence", ", ".join(result["hold"]))
-                        continue
-                    if not result["decision_review"]["eligible"]:
-                        gap(f, "decision_evidence", ", ".join(result["decision_review"]["reasons"]))
-                    models[f["fixture"]] = result
-                    stages[f["fixture"]]["injury_evidence_state"] = result["info"].get(
-                        "injury_state", "see_production_news_facts"
-                    )
-                    stages[f["fixture"]]["official_lineups_confirmed"] = result[
-                        "lineups"
-                    ]
-                elif stage == "gamma":
+                if stage == "gamma":
                     markets[f["fixture"]] = result[0]
                 else:
                     index[args] = result
@@ -1018,6 +1089,7 @@ def run(start, *, observations_only=False):
             except ERRORS as exc:
                 observation_gaps.append(gaps_row(f["league"], slug, condition, str(exc)))
     finished = store.now_utc()
+    before_publication(match_output, finished)
     choices = [r for r in choices if r["valid_until"] > finished]
     for r in choices:
         pins[r["fixture_id"]] = {
@@ -1030,8 +1102,10 @@ def run(start, *, observations_only=False):
         return {
             "schema_version": 1, "policy_id": FEED_POLICY, "checked_at": finished,
             "status": "ok" if len(closed_leagues) == len(LEAGUES) else "partial",
+            **match_output,
             "football_model_market_observations": observations,
-            "coverage": {"scheduled_leagues": sorted(closed_leagues), "scheduled_fixtures": len(fixtures),
+            "coverage": {"scheduled_leagues": sorted(closed_leagues), "scheduled_fixtures": len(match_output["fixture_forecasts"]),
+                         "fixture_results": fixture_results(stages, match_output["fixture_forecasts"]),
                          "model_market_observation_gaps": observation_gaps, "gaps": gaps},
         }
     state = "partial" if gaps else "ok"
@@ -1053,14 +1127,15 @@ def run(start, *, observations_only=False):
         "window_end": end,
         "valid_until": stamp(expiry),
         "recommendations": choices,
+        **match_output,
         "football_model_market_observations": observations,
         "evidence_candidates": [r for r in evidence_candidates if r["valid_until"] > finished],
         "published_fixtures": pins,
         "coverage": {
             "directions_pending_prospective_evidence": HELD_DIRECTIONS,
             "scheduled_leagues": sorted(closed_leagues),
-            "scheduled": dict(Counter(f["league"] for f in fixtures.values())),
-            "scheduled_fixtures": len(fixtures),
+            "scheduled": dict(Counter(f["league"] for f in match_output["fixture_forecasts"])),
+            "scheduled_fixtures": len(match_output["fixture_forecasts"]),
             "existing_fixtures_excluded": sum(
                 v["state"] == "existing_pick" for v in stages.values()
             ),
@@ -1071,9 +1146,7 @@ def run(start, *, observations_only=False):
             "sampled_contracts": len(market_index),
             "verified_direction_count": sum(attempted.values()),
             "verified_fixtures": sorted(verified),
-            "fixture_results": sorted(
-                stages.values(), key=lambda s: (s["kickoff"], s["fixture"])
-            ),
+            "fixture_results": fixture_results(stages, match_output["fixture_forecasts"]),
             "gaps": gaps,
             "account_status": account_gap or "ok",
         },
@@ -1106,19 +1179,36 @@ def atomic(path, data):
             tmp.unlink(missing_ok=True)
 
 
-def main():
+def main(argv=()):
+    if argv:
+        if list(argv) != ["--fixture-forecasts"]:
+            raise SystemExit("usage: discover.py [--fixture-forecasts]")
+        start = store.now_utc()
+        end = stamp(store.instant(start) + timedelta(days=7))
+        output = fixture_inputs(start, end)[2]
+        print(json.dumps(before_publication(output, store.now_utc()), ensure_ascii=False, allow_nan=False))
+        return
     with (HERE / ".discover.lock").open("a") as guard:
         try:
             fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return
         start = store.now_utc()
+        inputs = None
         try:
-            data = run(start)
+            inputs = fixture_inputs(start, stamp(store.instant(start) + timedelta(days=7)))
+            data = run(start, local_inputs=inputs)
         except ERRORS as exc:
             now = store.now_utc()
             path = HERE / "feed.json"
-            previous = read(path) if path.exists() else {}
+            try:
+                previous = read(path) if path.exists() else {}
+            except ERRORS:
+                previous = {}
+            match_output = (inputs[2] if inputs else {"fixture_forecasts": [],
+                "fixture_forecast_coverage": {k: {"schedule_status": "unavailable",
+                    "as_of": start, "source_errors": {"publisher": "local_fixture_read_failed"}} for k in LEAGUES}})
+            before_publication(match_output, now)
             data = {
                 "schema_version": 1,
                 "policy_id": FEED_POLICY,
@@ -1128,6 +1218,7 @@ def main():
                 "window_end": stamp(store.instant(start) + timedelta(days=7)),
                 "valid_until": now,
                 "recommendations": [],
+                **match_output,
                 "football_model_market_observations": [],
                 "evidence_candidates": [],
                 "published_fixtures": previous.get("published_fixtures", {})
@@ -1136,7 +1227,7 @@ def main():
                 "coverage": {
                     "directions_pending_prospective_evidence": HELD_DIRECTIONS,
                     "verified_fixtures": [],
-                    "fixture_results": [],
+                    "fixture_results": fixture_results({}, match_output["fixture_forecasts"]),
                     "gaps": [gaps_row(None, None, "run", str(exc))],
                 },
             }
@@ -1161,4 +1252,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
