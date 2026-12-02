@@ -60,3 +60,14 @@ stat -c '%U:%G %a %n' /var/lib/polymarket861-research/football11/observations.js
 每个实例在专用 Python 进程中使用原生 `football11` 参数注册、数据域检查和采集函数。采集完成后，同一进程在独占锁内调用项目的 `football11.status`，校验 11 个研究条目，在同目录原子替换 `observations.json`。原始收据数据库归服务账号，权限为 `0600`。每项定时器都指定固定的 oneshot 实例，systemd 会合并同一实例重复的启动请求。
 
 逐场盘口实例每分钟的 05 和 35 秒核对到期窗口。空窗口返回空的 `attempts`，下次继续检查。用 `football11 status --detail` 查实际六个方向的回执，以及正式赛程、BSD 和交易场所各自的分母。[逐场盘口与首发回执](../../../../docs/football-11-plan/PILOT-MARKETS.md)
+
+如果本机赔率采集已使用项目登记的只读解析目录，且该目录通过同一 Gamma 域名的 TLS 主机名验证，可以为公开盘口目录扫描复用现有配置。从检出根目录执行下列命令，下一次原定时任务会应用该挂载。按 11 个联赛的 HTTP 状态、完整正文摘要和收件时钟验收。[实际诊断](../../../../docs/football-11-plan/TRANSPORT-DIAGNOSTICS.md)
+
+```bash
+test -d /etc/polymarket861/epl-resolver
+sudo install -D -m 0644 deploy/examples/epl-resolver/60-wikimedia-resolution.conf \
+  /etc/systemd/system/pm861-football11@scan.service.d/60-public-catalog-resolver.conf
+sudo systemctl daemon-reload
+systemctl show pm861-football11@scan.service -p BindReadOnlyPaths
+systemctl status pm861-football11-scan.timer
+```
