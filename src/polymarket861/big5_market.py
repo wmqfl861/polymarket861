@@ -1046,7 +1046,7 @@ def _finish(root, fixture, kickoff, name, attempt, ok, retry_time, details):
 
 def terminal(data_dir, fixture):
     """Archive actual Data API token receipts. Never turn an exchange price or the score into a payout."""
-    from . import settlement
+    from . import big5_research_terminal, settlement
 
     root = research_root(data_dir)
     with closing(_db(root)) as db:
@@ -1096,11 +1096,20 @@ def terminal(data_dir, fixture):
             "tokens": {},
             "status": "pending",
         }
+        research_pair = (
+            big5_research_terminal.collect_pair(root, c, fetch=archive.research_fetch)
+            if event["sport"] in NEW_LEAGUES else None
+        )
         for t in c["tokens"]:
             try:
-                row = settlement.token_status(
-                    root, t["token_id"], recheck_terminal=True, fetch=archive.research_fetch
-                )
+                if research_pair is None:
+                    row = settlement.token_status(
+                        root, t["token_id"], recheck_terminal=True, fetch=archive.research_fetch
+                    )
+                else:
+                    row = research_pair[t["token_id"]]
+                    if isinstance(row, Exception):
+                        raise row
                 if not row:
                     raise ValueError("missing official token receipt")
                 details = {
