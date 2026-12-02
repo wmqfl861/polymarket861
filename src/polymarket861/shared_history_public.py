@@ -7,6 +7,7 @@ import json
 import re
 import sqlite3
 import subprocess
+import time
 from argparse import Namespace
 from contextlib import closing
 from datetime import UTC, datetime
@@ -35,15 +36,33 @@ def _now():
     return datetime.now(UTC).isoformat(timespec="microseconds")
 
 
+class _TemporaryTransportError(ValueError):
+    """A known transient failure before a usable response arrived."""
+
+
 def _run(argv, payload=None):
     # The selected machine is a transient capability. Keep subprocess argv, discovery
     # output and remote diagnostics out of errors, files and reproducibility records.
     try:
-        result = subprocess.run(argv, input=payload, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        result = subprocess.run(argv, input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 timeout=90, check=False)
-    except (OSError, subprocess.TimeoutExpired):
-        raise ValueError("shared history: public relay unavailable or timed out") from None
-    _require(result.returncode == 0, "registered public reader command failed")
+    except subprocess.TimeoutExpired:
+        raise _TemporaryTransportError("transport_timeout") from None
+    except OSError:
+        raise ValueError("shared history: public relay could not be executed") from None
+    if result.returncode:
+        # Only classify locally. Helper errors and hc diagnostics can contain target details.
+        diagnostic = (result.stderr[:8192] + b" " + result.stdout[:1024]).lower()
+        if any(term in diagnostic for term in (b"denied", b"permission", b"unauthorized", b"forbidden",
+                                               b"host key", b"authentication", b"401", b"403", b"429")):
+            raise ValueError("shared history: public reader denied the request")
+        if any(term in diagnostic for term in (b"valueerror", b"keyerror", b"typeerror", b"invalid", b"malformed")):
+            raise ValueError("shared history: invalid public reader request or response")
+        if any(term in diagnostic for term in (b"transient_transport", b"transient transport",
+                                               b"timeouterror", b"timed out", b"connectionreseterror",
+                                               b"connection reset", b"broken pipe", b"temporarily unavailable")):
+            raise _TemporaryTransportError("transient_transport")
+        raise ValueError("shared history: unclassified public reader failure")
     return result.stdout
 
 
@@ -76,11 +95,23 @@ def _machine():
 
 def _request(machine, request):
     packet = (json.dumps(request, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
-    started = _now()
-    raw = _run(["hc", "exec", "--on", machine, "--stdin", "python3", "-c", _READER], packet)
-    received = _now()
-    return _json(raw), {"op": request["op"], "requested_at": started, "received_at": received,
-                        "request_sha256": _sha(packet), "response_sha256": _sha(raw)}
+    argv = ["hc", "exec", "--on", machine, "--stdin", "python3", "-c", _READER]
+    trace = {"op": request["op"], "requested_at": _now(), "request_sha256": _sha(packet), "attempts": []}
+    for attempt in (1, 2):
+        started = _now()
+        try:
+            raw = _run(argv, packet)
+        except _TemporaryTransportError as error:
+            trace["attempts"].append({"requested_at": started, "finished_at": _now(), "status": str(error)})
+            if attempt == 2:
+                raise ValueError(f"shared history: public {request['op']} transport failed twice") from None
+            time.sleep(1)
+            continue
+        document = _json(raw)
+        received = _now()
+        trace["attempts"].append({"requested_at": started, "finished_at": received, "status": "ok"})
+        trace.update(attempt_count=attempt, received_at=received, response_sha256=_sha(raw))
+        return document, trace
 
 
 def _decode(value):

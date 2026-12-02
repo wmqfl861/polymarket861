@@ -3,6 +3,7 @@ import base64
 import hashlib
 import io
 import json
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -210,6 +211,66 @@ class PublicBacktestTest(unittest.TestCase):
                 with self.assertRaises(ValueError) as caught:
                     public._machine()
                 self.assertNotIn(self.route, str(caught.exception))
+
+
+class PublicRequestRetryTest(unittest.TestCase):
+    route = "synthetic-private-route"
+    diagnostic = b"synthetic-private-diagnostic"
+    request = {"op": "read", "dataset_id": public.DATASET, "version": public.VERSION,
+               "paths": ["2024-25/en.1.json"]}
+
+    def test_transient_timeout_replays_identical_public_request_and_redacts_trace(self):
+        raw = b'{"entries":[]}\n'
+        replies = [
+            subprocess.CompletedProcess([], 1, b"", b"TimeoutError: connection timed out " + self.diagnostic),
+            subprocess.CompletedProcess([], 0, raw, b""),
+        ]
+        with (patch.object(public.subprocess, "run", side_effect=replies) as run,
+              patch("time.sleep") as sleep):
+            document, trace = public._request(self.route, self.request)
+        self.assertEqual(document, {"entries": []})
+        self.assertEqual(run.call_count, 2)
+        first, second = run.call_args_list
+        self.assertEqual(first.args, second.args)
+        self.assertIn(self.route, first.args[0])
+        self.assertEqual(first.kwargs["input"], second.kwargs["input"])
+        self.assertEqual(json.loads(first.kwargs["input"]), self.request)
+        self.assertEqual(trace["attempt_count"], 2)
+        self.assertEqual(trace["request_sha256"], sha(first.kwargs["input"]))
+        self.assertEqual(trace["response_sha256"], sha(raw))
+        self.assertNotIn(self.route, json.dumps(trace))
+        self.assertNotIn(self.diagnostic.decode(), json.dumps(trace))
+        sleep.assert_called_once()
+
+    def test_denial_malformed_and_unclassified_failures_do_not_retry(self):
+        outcomes = [
+            subprocess.CompletedProcess([], 1, b"", b"PermissionError: denied; connection reset"),
+            subprocess.CompletedProcess([], 1, b"", b"ValueError: invalid request; transient_transport"),
+            subprocess.CompletedProcess([], 1, b"", b"unexpected exit"),
+            subprocess.CompletedProcess([], 0, b"not JSON " + self.diagnostic, b""),
+        ]
+        for response in outcomes:
+            response.stderr += b" " + self.diagnostic
+            with (self.subTest(response=response), patch.object(public.subprocess, "run", return_value=response) as run,
+                  patch("time.sleep") as sleep):
+                with self.assertRaises(ValueError) as caught:
+                    public._request(self.route, self.request)
+                run.assert_called_once()
+                sleep.assert_not_called()
+                self.assertNotIn(self.route, str(caught.exception))
+                self.assertNotIn(self.diagnostic.decode(), str(caught.exception))
+
+    def test_two_consecutive_transient_failures_stop_after_second_attempt(self):
+        failures = [subprocess.CompletedProcess([], 1, b"", category + b" " + self.diagnostic)
+                    for category in (b"transient_transport", b"connection reset")]
+        with (patch.object(public.subprocess, "run", side_effect=failures) as run,
+              patch("time.sleep") as sleep):
+            with self.assertRaises(ValueError) as caught:
+                public._request(self.route, self.request)
+        self.assertEqual(run.call_count, 2)
+        sleep.assert_called_once()
+        self.assertNotIn(self.route, str(caught.exception))
+        self.assertNotIn(self.diagnostic.decode(), str(caught.exception))
 
 
 if __name__ == "__main__":

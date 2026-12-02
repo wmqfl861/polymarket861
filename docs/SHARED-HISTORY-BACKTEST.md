@@ -11,6 +11,8 @@ pm861 --data-dir "$RUN_STATE" football backtest --shared-public \
 
 首个固定公共版本为 `peer-openfootball-history / git-e6744429ee39-65dabb82a8e4`，清单 SHA-256 为 `8e9877b48ca004697f21c466478f446d79560a8f775ea011bdf3c829c471deed`。汇总的 `input_provenance.shared_history.public_query.calls` 给出实际请求和响应的 SHA-256 及时钟。中心可见时间取正文入库和版本公开时间中较晚者。本运行目录下的 `shared-history-public.sqlite3` 保存每个已核实收件在此直读入口的首次可见时间。省略 `--shared-as-of` 时采用本次核验完成时间，重放早先截止点时需复用有相应收件记录的运行目录。省略 `--shared-seasons` 时只读取评分区间内的赛季。
 
+固定读口明确报告连接重置、传输超时或临时不可用时，读者在一秒后向同一中继重发一次原请求字节。每次尝试的时钟与分类写入成功回执。拒绝、格式错误、校验失败或无法分类的错误会终止本次回测。
+
 T−60 的 `model_score` 和 `b0_score` 单位均为分，范围 0–100，越高越好。每场得分为 `100 × [1 − (Σ胜平负(p−y)²/2 + (p全场大2.5−y)² + (p主队大1.5−y)² + (p客队大1.5−y)²)/4]`，每项的 `y` 为对应事件是否发生。两种预测按相同场次取算术平均。逐场公式见 `football_model.score_probabilities`，赛季汇总见 `football._metrics`。
 
 ## 读取已导出的中心快照
