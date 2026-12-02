@@ -3,6 +3,7 @@ from contextlib import ExitStack, nullcontext, redirect_stdout
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -42,6 +43,49 @@ def shadow_settings():
 
 
 class PaperRelease(unittest.TestCase):
+    def test_operator_scan_uses_the_audit_release_for_the_script_and_evidence_module(self):
+        paper = root / release.PAPER
+        unit = (paper / "systemd/system/pm861-decision-audit.service").read_text()
+        command = next(line.removeprefix("ExecStart=").split() for line in unit.splitlines()
+                       if line.startswith("ExecStart="))
+        current = Path(command[0]).parents[2]
+        with TemporaryDirectory() as scratch:
+            tmp = Path(scratch)
+            staged = tmp / "release"
+            staged_profile(staged)
+            script = staged / Path(command[2]).relative_to(current)
+            script.parent.mkdir(parents=True)
+            script.write_text(
+                "import json, sys\nfrom polymarket861 import pregame_evidence as evidence\n"
+                "gate = evidence.evaluate(None, sport='nba', game_id=None, kickoff=None, home=None, "
+                "away=None, seal=None, now=None)\n"
+                "print(json.dumps([__file__, sys.prefix, evidence.__file__, gate, sys.argv[1:]]))\n")
+            # Resolve the service's current link once. A second lookup during the same scan fails.
+            link = tmp / "current"
+            resolver = tmp / "realpath"
+            resolver.write_text('#!/bin/sh\nset -eu\nfor arg do last=$arg; done\n'
+                                '[ "$last" = "$EXPECTED_CURRENT" ]\n/usr/bin/realpath -e "$TEST_CURRENT"\n'
+                                'unlink "$TEST_CURRENT"\n')
+            resolver.chmod(0o755)
+            (tmp / "polymarket861.py").write_text("raise RuntimeError('wrong package on PYTHONPATH')")
+            env = dict(os.environ, PATH=str(tmp) + os.pathsep + os.defpath, PYTHONPATH=str(tmp),
+                       EXPECTED_CURRENT=str(current), TEST_CURRENT=str(link))
+            for args in ([], ["--odds-detail"], ["--nba-feed", "file with spaces.json"]):
+                with self.subTest(args=args):
+                    link.symlink_to(staged)
+                    reply = subprocess.check_output([paper / "research/pm861-research-scan", *args], env=env)
+                    entry, prefix, module, gate, forwarded = json.loads(reply)
+                    self.assertEqual(Path(entry), script)
+                    self.assertEqual(Path(prefix), staged / "venv")
+                    self.assertTrue(Path(module).is_relative_to(staged / "venv"))
+                    self.assertIn("decision_sha256", gate)
+                    self.assertFalse(gate["eligible"])
+                    if "--nba-feed" in args:
+                        self.assertEqual(forwarded, args)
+                    else:
+                        self.assertEqual(forwarded[::2][:3], ["--football-feed", "--football-account", "--nba-feed"])
+                        self.assertEqual(forwarded[6:], args)
+
     def test_frozen_json_pin_accepts_whitespace_and_key_order_but_rejects_new_value(self):
         with TemporaryDirectory() as scratch:
             top = Path(scratch)

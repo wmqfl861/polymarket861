@@ -1,7 +1,8 @@
 #!/bin/sh
 set -eu
 
-research_dir=$(dirname -- "$(realpath -- "$0")")
+# Resolve once so a release switch cannot pair a different script and interpreter.
+release=$(realpath -e -- /usr/local/lib/polymarket861/current)
 deployment=/mnt/d/polymarket861
 export PM861_SCAN_ARCHIVE="$deployment/.local-deploy/decision-evidence/history"
 if [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = --odds-detail ]; }; then
@@ -11,4 +12,4 @@ if [ "$#" -eq 0 ] || { [ "$#" -eq 1 ] && [ "$1" = --odds-detail ]; }; then
         --nba-feed /var/lib/polymarket861-research/nba/feed.json "$@"
 fi
 
-exec /mnt/d/polymarket861-football11/current/bin/python -B "$research_dir/scan.py" "$@"
+exec "$release/venv/bin/python" -E -s -B "$release/deploy/paper-automation/research/scan.py" "$@"

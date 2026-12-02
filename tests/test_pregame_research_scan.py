@@ -346,6 +346,29 @@ class Football11Observations(unittest.TestCase):
         path.write_text(json.dumps({"football_model_market_observations": []}))
         self.assertIsNone(scan.collect_legacy_observations(path))
 
+    def test_unavailable_comparator_keeps_fresh_fixture_holds_outside_the_candidate_path(self):
+        now = datetime.now(UTC)
+        context = verified_context("football", now=now, game_id="en:1")
+        context["checks"]["availability"]["home"] = {"state": "unknown"}
+        game = dict(fixture="one", fixture_id="en:1", kickoff=context["kickoff"], decision_evidence=context)
+        later = dict(game, fixture="later", kickoff=(now + timedelta(days=2)).isoformat())
+        feed = dict(schema_version=1, policy_id="verified-football-recommendations-v3",
+                    status="unavailable", checked_at=now.isoformat(), coverage={
+                        "fixture_results": [game, later], "gaps": [{"stage": "scoreboard", "reason": "no_grant"}]})
+        path = self.root / "feed.json"
+        args = ("--football-feed", path, "--football-account", self.root / "absent")
+        path.write_text(json.dumps(feed))
+        with patch.object(scan, "ranked", return_value=[]) as rank:
+            result = self.run_scan(*args)
+            rank.assert_called_once_with([])
+            hold, = result["evidence_holds"]
+            self.assertEqual((hold["game_id"], hold["reasons"]), ("en:1", ["availability.home.unknown"]))
+            self.assertIn("no_grant", result["sources"]["football"]["publication"]["reason"])
+            self.assertEqual(result["research_picks"], [])
+            for changes in ({"checked_at": (now - timedelta(minutes=16)).isoformat()}, {"policy_id": "unknown"}):
+                path.write_text(json.dumps(dict(feed, **changes)))
+                self.assertEqual(self.run_scan(*args)["evidence_holds"], [])
+
     def test_manual_and_timer_archive_the_same_denominator_without_comparator_or_account(self):
         now = datetime.now(UTC)
         stamp = now.isoformat()

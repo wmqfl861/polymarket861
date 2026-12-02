@@ -195,11 +195,35 @@ def football_observations(feed, now):
     return batch
 
 
+def football_fixture_holds(feed, now):
+    """Explain exclusions from the fresh feed even when its comparison prices or account are unavailable."""
+    holds = {}
+    for match in feed.get("coverage", {}).get("fixture_results", []):
+        if not isinstance(match, dict) or not isinstance(match.get("fixture"), str) or not match["fixture"]:
+            continue
+        context = match.get("decision_evidence")
+        if not isinstance(context, dict) or not now < rules.instant(match["kickoff"]) <= now + DAY:
+            continue
+        game_id = match.get("fixture_id", context.get("game_id"))
+        report = pregame_evidence.evaluate(
+            context, sport="football", game_id=game_id, kickoff=match["kickoff"],
+            home=context.get("home"), away=context.get("away"), seal=context.get("seal"), now=now)
+        if not report["eligible"]:
+            holds[("football", match["fixture"])] = {
+                "sport": "football", "fixture": match["fixture"], "game_id": game_id, "kickoff": match["kickoff"],
+                "reasons": report["reasons"], "evidence_sha256": report["evidence_sha256"]}
+    return holds
+
+
 def football_input(args, now, holds, audit, batch=None):
     rows = []
     feed = json.loads(args.football_feed.read_bytes())
-    if batch is not None:
-        batch.update(football_observations(feed, now))
+    if batch is not None or holds is not None:
+        observations = football_observations(feed, now)
+        if batch is not None:
+            batch.update(observations)
+        if holds is not None:
+            holds.update(football_fixture_holds(feed, now))
     if feed.get("status") == "unavailable":
         reasons = sorted({g["reason"] for g in feed.get("coverage", {}).get("gaps", [])
                           if isinstance(g, dict) and g.get("stage") == "scoreboard" and isinstance(g.get("reason"), str)})
@@ -208,18 +232,6 @@ def football_input(args, now, holds, audit, batch=None):
     rows.extend(football(feed, account, now))
     if audit:
         rows.extend(dict(row, upstream_evidence_hold=True) for row in football(feed, account, now, shadow=True))
-    if holds is not None:
-        for match in feed.get("coverage", {}).get("fixture_results", []):
-            context = match.get("decision_evidence")
-            if not isinstance(context, dict) or not now < rules.instant(match["kickoff"]) <= now + DAY:
-                continue
-            # This supplemental list explains a producer's exclusions. Admission always uses an actual candidate.
-            ref = {**context, "decision_evidence": context, "sport": "football", "kickoff": match["kickoff"]}
-            report = reviewed(ref, now)
-            if not report["eligible"]:
-                holds[("football", match["fixture"])] = {"sport": "football", "fixture": match["fixture"],
-                    "game_id": context.get("game_id"), "kickoff": match["kickoff"], "reasons": report["reasons"],
-                    "evidence_sha256": report["evidence_sha256"]}
     return rows
 
 
