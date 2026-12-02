@@ -236,6 +236,7 @@ def scan(reader, profile, now, end, *, probe_books=True):
     }
     state = "ok"
     receipts = []
+    transport_error = None
     for _ in range(25):
         sample = reader.get(
             "gamma", profile.code + ":catalog", "/events/keyset", params
@@ -248,6 +249,7 @@ def scan(reader, profile, now, end, *, probe_books=True):
             or not isinstance(page.get("events"), list)
         ):
             state = sample.state if sample.state != "ok" else "invalid_catalog"
+            transport_error = getattr(sample, "transport_error", None)
             break
         for event in page["events"]:
             if not isinstance(event, dict):
@@ -378,6 +380,7 @@ def scan(reader, profile, now, end, *, probe_books=True):
     )
     return {
         "state": state,
+        **({"transport_error": transport_error} if transport_error else {}),
         "catalog_receipts": receipts,
         "availability": availability,
         "window_end": iso(end),

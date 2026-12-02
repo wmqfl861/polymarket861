@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS receipts(
  server_date TEXT, sha TEXT REFERENCES bodies);
 CREATE INDEX IF NOT EXISTS receipts_by_subject ON receipts(source,subject,received_at);
 CREATE TABLE IF NOT EXISTS receipt_http(receipt INTEGER PRIMARY KEY REFERENCES receipts, age TEXT);
+CREATE TABLE IF NOT EXISTS receipt_transport_errors(receipt INTEGER PRIMARY KEY REFERENCES receipts, category TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS receipt_policies(
  receipt INTEGER PRIMARY KEY REFERENCES receipts, policy TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS slots(
@@ -173,7 +174,7 @@ def pause(db, at, seconds):
         )
 
 
-def receipt(db, source, subject, url, start, end, status, state, date=None, body=None, *, http_headers=None):
+def receipt(db, source, subject, url, start, end, status, state, date=None, body=None, *, http_headers=None, transport_error=None):
     sha = hashlib.sha256(body).hexdigest() if body is not None else None
     with db:
         if (
@@ -195,6 +196,8 @@ def receipt(db, source, subject, url, start, end, status, state, date=None, body
             "clob": "public order book | observation 2026-11-30 | https://docs.polymarket.com/api-reference/market-data/get-order-book",
         }[source]
         db.execute("INSERT INTO receipt_policies VALUES(?,?)", (row.lastrowid, policy))
+        if transport_error is not None:
+            db.execute("INSERT INTO receipt_transport_errors VALUES(?,?)", (row.lastrowid, transport_error))
         if source in {"gamma", "clob"} and http_headers is not None:
             # A row with NULL means that HTTP Age was absent. No row means it was never recorded.
             db.execute("INSERT INTO receipt_http VALUES(?,?)", (row.lastrowid, http_headers.get("age")))

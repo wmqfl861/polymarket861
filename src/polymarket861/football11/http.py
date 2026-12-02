@@ -1,6 +1,8 @@
 """Bounded GET requests. Credentials are confined to the BSD origin."""
 
+import errno
 import json
+import socket
 import ssl
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -19,6 +21,39 @@ ORIGINS = {
     "clob": "https://clob.polymarket.com",
 }
 MAX_BYTES = 32 * 1024 * 1024
+
+
+def _transport_error(exc):
+    # Select from fixed classes only. Exception messages can contain URLs and proxy details.
+    for cls, code in (
+        (httpx.ConnectTimeout, "connect_timeout"), (httpx.ReadTimeout, "read_timeout"),
+        (httpx.WriteTimeout, "write_timeout"), (httpx.PoolTimeout, "pool_timeout"),
+        (httpx.TimeoutException, "transport_timeout"), (httpx.ProxyError, "proxy_error"),
+        (httpx.ProtocolError, "protocol_error"), (httpx.DecodingError, "content_decoding_error"),
+    ):
+        if isinstance(exc, cls):
+            return code
+    cause = exc
+    seen = set()
+    while cause is not None and id(cause) not in seen:
+        seen.add(id(cause))
+        if isinstance(cause, ssl.SSLError):
+            return "tls_error"
+        if isinstance(cause, socket.gaierror):
+            return "name_resolution_error"
+        if isinstance(cause, ConnectionRefusedError):
+            return "connection_refused"
+        if isinstance(cause, OSError) and cause.errno in (errno.ENETUNREACH, errno.EHOSTUNREACH):
+            return "network_unreachable"
+        cause = cause.__cause__
+    for cls, code in (
+        (httpx.ConnectError, "connect_error"), (httpx.ReadError, "read_error"),
+        (httpx.WriteError, "write_error"), (httpx.CloseError, "close_error"),
+        (TimeoutError, "transport_timeout"), (OSError, "os_error"),
+    ):
+        if isinstance(exc, cls):
+            return code
+    return "http_transport_error"
 
 
 def client():
@@ -51,6 +86,7 @@ class Sample:
     date: str | None = None
     requested_at: str | None = None
     age: str | None = None
+    transport_error: str | None = None
 
 
 class Reader:
@@ -71,6 +107,7 @@ class Reader:
             "Cache-Control": "no-cache",
         }
         state, status, date, age, body, parsed = "ok", None, None, None, None, None
+        transport_error = None
         if source == "bsd":
             state = (
                 (storage.budget(self.db, start) or "ok")
@@ -120,10 +157,12 @@ class Reader:
                                 parsed = json.loads(body)
                             except (ValueError, UnicodeError):
                                 state = "invalid_json"
-            except (httpx.HTTPError, OSError):
+            except (httpx.HTTPError, OSError) as exc:
                 state = "network_error"
+                transport_error = _transport_error(exc)
         end = iso(self.clock())
         rid = storage.receipt(
-            self.db, source, subject, url, start, end, status, state, date, body, http_headers={"age": age}
+            self.db, source, subject, url, start, end, status, state, date, body,
+            http_headers={"age": age}, transport_error=transport_error,
         )
-        return Sample(rid, state, end, parsed, date, start, age)
+        return Sample(rid, state, end, parsed, date, start, age, transport_error)

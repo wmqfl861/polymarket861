@@ -1,5 +1,6 @@
 import copy
 import json
+import socket
 import sqlite3
 import tempfile
 import unittest
@@ -180,6 +181,59 @@ class FootballElevenTests(unittest.TestCase):
             self.reader(fail, None).get("bsd", "x", "/api/v2/events/").state,
             "missing_credentials",
         )
+
+    def test_transport_class_is_private_and_reaches_catalog_report_without_retry(self):
+        secret = "private-transport-diagnostic"
+        dns = httpx.ConnectError(secret)
+        dns.__cause__ = socket.gaierror(-2, secret)
+        for exc, category in (
+            (httpx.ConnectTimeout(secret), "connect_timeout"), (httpx.ReadTimeout(secret), "read_timeout"),
+            (httpx.PoolTimeout(secret), "pool_timeout"), (httpx.WriteTimeout(secret), "write_timeout"),
+            (httpx.ProxyError(secret), "proxy_error"), (httpx.RemoteProtocolError(secret), "protocol_error"),
+            (httpx.ConnectError(secret), "connect_error"), (dns, "name_resolution_error"),
+            (TimeoutError(secret), "transport_timeout"),
+        ):
+            with self.subTest(category=category):
+                requests = []
+                def fail(request):
+                    requests.append(request)
+                    raise exc
+                report = markets.scan(self.reader(fail), LEAGUE, NOW, NOW + timedelta(days=7))
+                self.assertEqual(len(requests), 1)
+                self.assertEqual((report["state"], report["availability"], report["transport_error"]),
+                                 ("network_error", "unknown", category))
+                self.assertNotIn(secret, json.dumps(report))
+                rid, = report["catalog_receipts"]
+                row = self.db.execute(
+                    "SELECT state,http,sha,category FROM receipts r JOIN receipt_transport_errors t "
+                    "ON t.receipt=r.id WHERE r.id=?", (rid,),
+                ).fetchone()
+                self.assertEqual(tuple(row), ("network_error", None, None, category))
+
+    def test_read_error_after_headers_preserves_status_and_archives_no_partial_body(self):
+        class Partial(httpx.SyncByteStream):
+            def __iter__(self):
+                yield b'{"events":['
+                raise httpx.ReadTimeout("private transport context")
+
+        result = self.reader(lambda _: httpx.Response(200, stream=Partial())).get("gamma", "por:catalog", "/events/keyset")
+        self.assertEqual((result.state, result.transport_error), ("network_error", "read_timeout"))
+        self.assertEqual(tuple(self.db.execute("SELECT http,sha FROM receipts WHERE id=?", (result.id,)).fetchone()),
+                         (200, None))
+        denied = self.reader(lambda _: httpx.Response(403)).get("gamma", "por:catalog", "/events/keyset")
+        self.assertEqual((denied.state, denied.transport_error), ("forbidden", None))
+        self.assertIsNone(self.db.execute("SELECT category FROM receipt_transport_errors WHERE receipt=?",
+                                         (denied.id,)).fetchone())
+
+    def test_legacy_network_error_receipt_is_not_reclassified(self):
+        old = storage.receipt(self.db, "gamma", "por:catalog", "/events/keyset", NOW.isoformat(),
+                              NOW.isoformat(), None, "network_error")
+        self.db.execute("DROP TABLE receipt_transport_errors")
+        self.db.commit()
+        with storage.database(self.data, write=True) as upgraded:
+            row = upgraded.execute("SELECT state,http,sha FROM receipts WHERE id=?", (old,)).fetchone()
+            self.assertEqual(tuple(row), ("network_error", None, None))
+            self.assertEqual(upgraded.execute("SELECT COUNT(*) FROM receipt_transport_errors").fetchone()[0], 0)
 
     def test_results_are_regulation_candidates_with_separate_decision(self):
         r = match(
