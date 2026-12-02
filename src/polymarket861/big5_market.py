@@ -10,6 +10,7 @@ from contextlib import closing
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
+from queue import SimpleQueue
 
 from . import big5_market_receipts as receipts
 from . import big5_market_schedule as schedule
@@ -385,7 +386,7 @@ def _catalog_one(root, league, start, end, pages, page_size, offset, sports):
     return report
 
 
-def catalog(data_dir, leagues, start, end, *, pages=10, page_size=25, offset=0):
+def catalog(data_dir, leagues, start, end, *, pages=10, page_size=25, offset=0, progress=None):
     selected, start, end = _args(leagues, start, end)
     if not 1 <= page_size <= 100 or not 1 <= pages <= 10000 or offset < 0:
         raise ValueError("invalid catalogue pagination")
@@ -434,6 +435,8 @@ def catalog(data_dir, leagues, start, end, *, pages=10, page_size=25, offset=0):
                 "next_offset": offset,
                 "fixtures": [],
             }
+        if progress is not None:
+            progress.put(((start, end), sport, result["leagues"][sport]))
     return result
 
 
@@ -1209,10 +1212,10 @@ def _failed_catalog(data_dir, leagues, start, end, exc):
     )
 
 
-def _watch_catalog(data_dir, leagues, start, end, *, pages, page_size):
+def _watch_catalog(data_dir, leagues, start, end, *, pages, page_size, progress=None):
     try:
         result = catalog(
-            data_dir, leagues, start, end, pages=pages, page_size=page_size
+            data_dir, leagues, start, end, pages=pages, page_size=page_size, progress=progress
         )
     except Exception as exc:
         if not market_watch_failures.recoverable(exc):
@@ -1363,12 +1366,25 @@ def watch(
     discovery, next_catalog, count = None, None, 0
     states = Counter()
     last_jobs = []
+    progress = SimpleQueue() if cycles == 0 and discover else None
+
+    def completed_leagues():
+        reports = []
+        if progress is not None and not progress.empty():
+            window = rolling_window(now_utc()) if rolling else (start, end)
+            # Only the scheduler consumes this queue. A walk can straddle UTC midnight.
+            while not progress.empty():
+                walked_window, league, report = progress.get_nowait()
+                if walked_window == window:
+                    reports.append((league, report))
+        return reports
+
     # The same pool is kept between ticks: games with a slow network never block scheduling other games.
     pending, active = {}, set()
     with (
         market_watch_health.monitor(
             root, selected, start, end, continuous=cycles == 0, discover=discover,
-            rolling=rolling
+            rolling=rolling, completed_leagues=completed_leagues
         ) as heartbeat,
         ThreadPoolExecutor(max_workers=workers) as pool,
     ):
@@ -1406,6 +1422,7 @@ def watch(
                         end,
                         pages=pages,
                         page_size=page_size,
+                        progress=progress,
                     )
                     pending[task] = ("catalog", None, start, end)
                     active.add("catalog")

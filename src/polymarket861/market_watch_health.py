@@ -85,7 +85,10 @@ def _last_page_receipt(report):
 
 
 @contextmanager
-def monitor(root, leagues, start, end, *, continuous, discover, rolling=False, notify_systemd=True):
+def monitor(
+    root, leagues, start, end, *, continuous, discover, rolling=False, notify_systemd=True,
+    completed_leagues=None,
+):
     """Only a continuously running collector advancing real ticks emits heartbeats."""
     if not continuous:
         yield None
@@ -143,29 +146,31 @@ def monitor(root, leagues, start, end, *, continuous, discover, rolling=False, n
             new_walk = (
                 discover and discovery is not None and discovery is not last_discovery
             )
-            if not heartbeat_due and not new_walk:
-                return
-            receipts = {}
+            reports = completed_leagues() if completed_leagues is not None and discover else []
             if new_walk:
-                reports = discovery["leagues"]
+                full_walk = discovery["leagues"]
                 coverage = {
-                    league: reports[league].get("page_walk_complete") is True
+                    league: full_walk[league].get("page_walk_complete") is True
                     for league in selected["leagues"]
-                    if league in reports
+                    if league in full_walk
                 }
-                receipts = {
-                    league: stamp
-                    for league in coverage
-                    if (stamp := _last_page_receipt(reports[league])) is not None
-                }
+                reports.extend(full_walk.items())
+            receipts = [
+                (league, stamp)
+                for league, report in reports
+                if league in selected["leagues"] and (stamp := _last_page_receipt(report)) is not None
+            ]
+            if not (heartbeat_due or new_walk or receipts):
+                return
             with db:
                 db.execute("BEGIN IMMEDIATE")
                 now = store.iso(store.now_utc())
-                db.execute(
-                    "UPDATE watches SET updated=?,state='running',ticks=?,catalog=? WHERE id=?",
-                    (now, count, store.canonical(coverage), run),
-                )
-                for league, stamp in receipts.items():
+                if heartbeat_due or new_walk:
+                    db.execute(
+                        "UPDATE watches SET updated=?,state='running',ticks=?,catalog=? WHERE id=?",
+                        (now, count, store.canonical(coverage), run),
+                    )
+                for league, stamp in receipts:
                     if stamp <= now:
                         db.execute(
                             "INSERT INTO watch_catalog_success VALUES(?, ?, ?) "

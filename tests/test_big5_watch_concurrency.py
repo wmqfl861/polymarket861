@@ -7,11 +7,13 @@ import unittest
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import closing
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from polymarket861 import big5_market as big5
 from polymarket861 import market_archive as archive
 from polymarket861 import market_provider as provider
+from polymarket861 import market_watch_health as health
 from polymarket861 import store
 from polymarket861.store import iso
 import test_big5_market as fixtures
@@ -29,6 +31,64 @@ def ranked(fixture):
 
 
 class Big5WatchConcurrency(unittest.TestCase):
+    def test_country_health_while_the_next_country_is_still_in_flight(self):
+        leagues = ["bun", "sea", "lal"]
+        for rollover in (False, True):
+            with self.subTest(rollover=rollover), tempfile.TemporaryDirectory() as data:
+                release_first, last_started, release_last = (threading.Event() for _ in range(3))
+                clock = [provider.moment(NOW)]
+                countries = []
+                observed = []
+
+                def country(_root, league, *_args):
+                    countries.append(league)
+                    if league == "bun":
+                        self.assertTrue(release_first.wait(timeout=5))
+                    if league == "lal":
+                        last_started.set()
+                        self.assertTrue(release_last.wait(timeout=5))
+                    return {
+                        "page_walk_complete": True, "gaps": [],
+                        "pages": [{"http_fresh": league != "sea", "received_at": NOW}],
+                    }
+
+                def inspect(_seconds):
+                    if not release_first.is_set():
+                        release_first.set()
+                        self.assertTrue(last_started.wait(timeout=5))
+                        if rollover:
+                            clock[0] += timedelta(days=1)
+                        return
+                    try:
+                        observed.append(health.status(
+                            big5.research_root(data), leagues, None, None, rolling=True,
+                        ))
+                    finally:
+                        release_last.set()
+                    raise KeyboardInterrupt
+
+                with (
+                    patch.object(big5, "now_utc", side_effect=lambda: iso(clock[0])),
+                    patch.object(store, "now_utc", side_effect=lambda: iso(clock[0])),
+                    patch.object(big5.time, "monotonic", return_value=0),
+                    patch.object(big5.time, "sleep", inspect),
+                    patch.object(archive, "research_fetch", return_value=(
+                        [], SimpleNamespace(received_at=NOW, url="sports"), "sports-digest",
+                    )) as fetch,
+                    patch.object(big5, "_catalog_one", country),
+                    patch.object(big5, "_ranked_jobs", return_value=[]),
+                    self.assertRaises(KeyboardInterrupt),
+                ):
+                    big5.watch(data, leagues, None, None, cycles=0, rolling=True)
+                self.assertEqual(countries, leagues)
+                self.assertEqual(fetch.call_count, 1)
+                report, = observed
+                self.assertEqual(report["ticks"], 1)  # The receipt did not advance the heartbeat.
+                receipts = report["catalog_by_league"]
+                self.assertEqual(receipts["bun"]["last_success_at"], None if rollover else NOW)
+                self.assertIsNone(receipts["sea"]["last_success_at"])
+                self.assertIsNone(receipts["lal"]["last_success_at"])
+
     def test_rolling_discovery_advances_after_utc_midnight(self):
         clock = [provider.moment(NOW)]
         windows = []
