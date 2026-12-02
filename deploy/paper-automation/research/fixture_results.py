@@ -119,20 +119,45 @@ def validated_model(raw, sport, published, earliest):
     return result
 
 
-def previous_results(directory, now):
+def previous_results(directory, now, wanted):
+    """Prefer the latest prior publication for each league. A single-sport scan cannot erase the others."""
     if directory is None or not directory.is_dir():
         return []
-    # Skip legacy and damaged entries, bound IO, and never treat a previous quote or pick as current.
-    for path in sorted(directory.glob("????????T??????.??????Z.json"), reverse=True)[:6]:
+    found = []
+    pending = set(wanted)
+    latest_roster = {}
+    restored = defaultdict(set)
+    oldest = (now-DAY).strftime("%Y%m%dT%H%M%S.%fZ.json")
+    # During an upgrade an archive can contain many large legacy price-only reports.
+    for path in sorted(directory.glob("????????T??????.??????Z.json"), reverse=True)[:12]:
+        if not pending or path.name < oldest:
+            break
         try:
             doc = json.loads(path.read_bytes())
             at = rules.instant(doc["checked_at"])
-            previous = doc["public_output"]["fixture_results"]
-            if doc.get("schema") == "pregame-decision-audit-v1" and isinstance(previous, list) and now-DAY <= at <= now:
-                return previous
-        except (OSError, KeyError, TypeError, ValueError):
+            output = doc["public_output"]
+            previous = output["fixture_results"]
+            if (doc.get("schema") != "pregame-decision-audit-v1" or not isinstance(previous, list)
+                    or not now-DAY <= at <= now):
+                continue
+            previous_coverage = output.get("fixture_result_coverage", {}).get("leagues", {})
+            for league in list(pending):
+                rows = [r for r in previous if isinstance(r, dict) and r.get("league") == league]
+                if league not in latest_roster and previous_coverage.get(league, {}).get("schedule_status") == "ok":
+                    latest_roster[league] = {identity(r) for r in rows}
+                admitted = latest_roster.get(league)
+                for row in rows:
+                    match = identity(row)
+                    if match in restored[league] or admitted is not None and match not in admitted:
+                        continue
+                    found.append(row)
+                    if row.get("probabilities"):
+                        restored[league].add(match)
+                if admitted is not None and admitted <= restored[league]:
+                    pending.remove(league)
+        except (OSError, AttributeError, KeyError, TypeError, ValueError):
             continue
-    return []
+    return found
 
 
 def project_rows(now, snapshots, output, archive=None):
@@ -247,8 +272,9 @@ def project_rows(now, snapshots, output, archive=None):
         forecasts[key].pop("model_probabilities", None)
         reasons[key].add("conflicting_fixture_or_forecast")
 
-    needs_recovery = any(s["schedule_status"] != "ok" for s in coverage.values()) or any(not r["probabilities"] for r in forecasts.values())
-    for prior in previous_results(archive, now) if needs_recovery else ():
+    recover_leagues = {league for league, status in coverage.items() if status["schedule_status"] != "ok"}
+    recover_leagues.update(r["league"] for r in forecasts.values() if not r["probabilities"])
+    for prior in previous_results(archive, now, recover_leagues) if recover_leagues else ():
         try:
             key = game_key(prior)
             if key in conflicts or prior["league"] not in coverage or not prior.get("kickoff"):

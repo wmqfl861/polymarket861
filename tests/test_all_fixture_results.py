@@ -92,6 +92,10 @@ class FixtureResultsTests(unittest.TestCase):
             stamp = self.now.strftime("%Y%m%dT%H%M%S.%fZ.json")
             (path/stamp).write_text(json.dumps({"checked_at": self.stamp, "schema": "pregame-decision-audit-v1", "public_output": before}))
             self.now += timedelta(minutes=10)
+            later = self.now.strftime("%Y%m%dT%H%M%S.%fZ.json")
+            (path/later).write_text(json.dumps({"checked_at": self.now.isoformat(), "schema": "pregame-decision-audit-v1",
+                                               "public_output": {"fixture_results": [], "fixture_result_coverage": {
+                                                   "leagues": {"nba": {"schedule_status": "ok"}}}}}))
             game = dict(self.game, probabilities=None)
             for source in ({"five": None}, {"five": {"checked_at": self.now.isoformat(), "fixture_forecasts": [game],
                                                        "fixture_forecast_coverage": self.coverage}}):
