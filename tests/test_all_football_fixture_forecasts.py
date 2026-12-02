@@ -47,6 +47,8 @@ class FixtureForecasts(unittest.TestCase):
         for invalid in (float("nan"), .95, -1):
             with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "invalid_result"):
                 research.result_probabilities({"home_win": invalid, "draw": .2, "away_win": .2})
+        with self.assertRaisesRegex(ValueError, "invalid_result"):
+            research.result_probabilities({"home_win": True, "draw": 0, "away_win": 0})
 
     def test_empirical_forecast_uses_only_current_revisions_actually_available_at_cutoff(self):
         played = "2026-11-01T12:00:00.000000Z"
@@ -134,6 +136,17 @@ class FixtureForecasts(unittest.TestCase):
         history.assert_not_called()
         self.assertEqual((report["scheduled"], report["unavailable"]), (1, 1))
         self.assertEqual(rows[0]["reasons"], ["conflicting_registered_schedule_for_fixture"])
+
+    def test_current_reader_rejecting_pregame_status_prevents_forecast_fallback(self):
+        f = fixture()
+        failure = "local_active_schedule_or_market_not_pregame"
+        with patch.object(store, "now_utc", return_value=START), patch.object(research, "epl_history") as history:
+            rows, report = research.league_forecasts(feed.watch, "epl", [f], None,
+                {f["forecast_fixture_id"]: (None, failure)}, START, END)
+        history.assert_not_called()
+        self.assertEqual((report["scheduled"], report["unavailable"]), (1, 1))
+        self.assertIsNone(rows[0]["probabilities"])
+        self.assertIn(failure, rows[0]["reasons"][0])
 
 
 if __name__ == "__main__":

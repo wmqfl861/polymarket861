@@ -15,6 +15,12 @@ from polymarket861.score_bounds import valid_score
 
 ERRORS = (ValueError, OSError, sqlite3.Error, KeyError, IndexError, TypeError, ArithmeticError)
 SIDES = ("home", "draw", "away")
+# The registered reader can disprove the schedule while the earlier scheduler
+# snapshot is still active. Price or seal absence alone does not make that claim.
+SCHEDULE_CONFLICTS = {
+    "registered_kickoff_changed_or_inactive", "registered_kickoff_changed_or_missing",
+    "local_active_schedule_or_market_not_pregame", "local_market_binding_changed",
+}
 
 
 def error_code(error):
@@ -27,6 +33,8 @@ def error_code(error):
 
 
 def result_probabilities(values):
+    if any(isinstance(values[k], bool) for k in ("home_win", "draw", "away_win")):
+        raise ValueError("invalid_result_probabilities")
     result = {k: float(values[v]) for k, v in zip(SIDES, ("home_win", "draw", "away_win"))}
     if (any(not math.isfinite(v) or not 0 <= v <= 1 for v in result.values())
             or abs(math.fsum(result.values()) - 1) > 1e-8):
@@ -278,6 +286,8 @@ def league_forecasts(watch, league, scheduled, schedule_error, verified, start, 
         try:
             if f.get("schedule_issue"):
                 raise ValueError(f["schedule_issue"])
+            if problem in SCHEDULE_CONFLICTS or str(problem).startswith("independently reconciled schedule is under review:"):
+                raise ValueError("registered_pregame_schedule_not_confirmed: " + error_code(problem))
             if (not limit or not row["schedule_received_at"] or row["schedule_received_at"] > start
                     or not start < limit):
                 raise ValueError("pregame_schedule_not_proven_at_cutoff")
