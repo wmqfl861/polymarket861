@@ -1,5 +1,16 @@
 # 足球回测读取中心历史快照
 
+## 十一联赛固定比分回放
+
+在十一联赛安装环境运行普通命令即可从公共中心获取登记的赛季输入。省略 `--league` 时会检查全部十一项。显式 `--archives` 继续使用原来的本地固定 Git 提交。
+
+```sh
+pm861 --data-dir "$study" football11 backtest --league den nor
+pm861 --data-dir "$study" football11 backtest --archives "$archives" --league den nor
+```
+
+`study` 指向十一联赛独立研究目录，`archives` 指向包含三个原始 Git 档案的目录。公共读口只接受注册的三个清单及选中联赛的固定路径。获得全部文件后，旧算法在内存中按原有比赛日顺序回放 M0/M1。默认输出增加 `public_history`，其中有版本、逐文件 SHA-256、正文长度、来源时间、中心可见时间和本次实际读回时间。缺失的历史时钟保留为空。回放输出是回顾性终场比分研究。K1 在注册档案里没有数据，返回 `no_pinned_history`。
+
 数据卷安装的普通命令 `pm861 football backtest` 在省略输入路径时使用正式中心。它通过已登记的 Herdr 项目绑定调用 Alpha 的固定公共读口 `pm-history-public-read`，每次查 `list` 和固定版本的 `manifest`，再以 `paths` 读取选定原件，核对收件标识、时钟、字节数和 SHA-256。显式 `--shared-public` 继续可用。缺少已发布赛季、路由故障、权限不符或校验失败都会返回非零。当前回测账户需要能执行已安装的 `hc`。
 
 在项目目录运行以下命令，可按注册英超协议对两个赛季做一次 T−60 回测。第二季使用第一季作预热。
