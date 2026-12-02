@@ -23,9 +23,11 @@ def status(path, *, detail=False, leagues=None):
         "checked_at": iso(datetime.now(UTC)),
         "mode": "research_only",
         "fixture_forecasts": [],
+        "fixture_forecasts_lookahead": [],
         "fixture_forecast_coverage": {"leagues": {}},
         "leagues": [],
     }
+    day_end = instant(report["checked_at"]) + timedelta(days=1)
     with storage.database(path) as db:
         if db is not None:
             db.execute("BEGIN")
@@ -49,7 +51,11 @@ def status(path, *, detail=False, leagues=None):
             }
             overlaps = []
             if db is not None:
-                forecasts, overlaps = fixture_forecasts.fixtures(db, code, report["checked_at"])
+                # A consumer may open this snapshot up to 45 minutes after publication.
+                forecasts, overlaps = fixture_forecasts.fixtures(db, code, report["checked_at"], horizon=timedelta(days=1, minutes=45))
+                report["fixture_forecasts_lookahead"].extend(r for r in forecasts if instant(r["kickoff"]) > day_end)
+                forecasts = [r for r in forecasts if instant(r["kickoff"]) <= day_end]
+                overlaps = [r for r in overlaps if instant(r["kickoff"]) <= day_end]
                 row["scheduled_fixtures_24h"] = len(forecasts)
                 report["fixture_forecasts"].extend(forecasts)
                 row["official_denominator"] = calendar.coverage(

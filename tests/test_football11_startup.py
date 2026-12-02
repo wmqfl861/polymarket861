@@ -9,6 +9,7 @@ class Football11StartupTest(unittest.TestCase):
         program = textwrap.dedent("""
             import argparse
             import sys
+            import tempfile
             from unittest.mock import patch
             from polymarket861 import football11
 
@@ -18,6 +19,12 @@ class Football11StartupTest(unittest.TestCase):
                 args = parser.parse_args(["football11", action])
                 assert args.func is football11.run
             replay = parser.parse_args(["football11", "backtest", "--archives", "."])
+            with tempfile.TemporaryDirectory() as directory:
+                with football11.storage.database(directory, write=True):
+                    pass
+                snapshot = football11.status(directory, leagues=["mls"])
+                assert snapshot["fixture_forecasts"] == snapshot["fixture_forecasts_lookahead"] == []
+            assert "polymarket861.football11.forecast_team_fits" not in sys.modules
             assert "polymarket861.football11.history" not in sys.modules
             assert "scipy" not in sys.modules
             with patch("polymarket861.football11.history.backtest") as backtest:

@@ -73,13 +73,13 @@ def _historical_home_frequency(history, game, now):
                 [[r["game_id"], r["version"], r["receipt_sha256"]] for r in usable])}
 
 
-def snapshot(db, groups, due_window, now):
+def snapshot(db, groups, due_window, now, *, horizon=timedelta(days=1)):
     history = _snapshot_games(db, now)
     fixtures = []
     for game in history:
         if game.get("status") != "scheduled" or game.get("play_observed") or game.get("timing_problem") or not game.get("kickoff"):
             continue
-        if not now < store.instant(game["kickoff"]) <= now + timedelta(days=1):
+        if not now < store.instant(game["kickoff"]) <= now + horizon:
             continue
         row = {"sport": "nba", "league": "nba", "game_id": game["game_id"],
                "kickoff": game["kickoff"], "home": game.get("home_name") or game.get("home_abbr") or game["home"],

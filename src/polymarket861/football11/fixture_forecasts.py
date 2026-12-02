@@ -4,11 +4,17 @@ import math
 import re
 import unicodedata
 
-from .. import football_model
 from ..store import digest, instant
-from . import history, pilot, storage
-from .forecast_team_fits import FITS
+from . import pilot, storage
 from .forecast_priors import HISTORICAL_GOALS, INPUTS_KNOWN_AT, VERIFICATION_SHA256
+
+
+def _probabilities(home_rate, away_rate, rho):
+    from .. import football_model
+
+    matrix, _ = football_model._goals_matrix(home_rate, away_rate, rho)
+    outcomes, _ = football_model.probabilities(matrix)
+    return {"home": outcomes["home_win"], "draw": outcomes["draw"], "away": outcomes["away_win"]}
 
 
 def _baseline(code, checked, games):
@@ -43,12 +49,11 @@ def _baseline(code, checked, games):
     a += sum(x[3] for x in current)
     if n < 30:
         return None
-    probabilities = football_model.probabilities(football_model._goals_matrix(max(h/n, .001), max(a/n, .001), 0.0)[0])[0]
     evidence = {"scope": scope, "league": code, "sample": n, "home_goals": h, "away_goals": a,
                 "pinned_inputs_verified": VERIFICATION_SHA256 if prior or "pooled" in scope else None,
                 "local_results": sorted(current)}
     return {"forecast_status": "research_baseline", "probability_source": scope, "model": "M0",
-            "probabilities": {"home": probabilities["home_win"], "draw": probabilities["draw"], "away": probabilities["away_win"]},
+            "probabilities": _probabilities(max(h/n, .001), max(a/n, .001), 0.0),
             "sample_matches": n, "local_final_matches": len(current), "evidence_sha256": digest(evidence),
             "input_cutoff": checked, "pinned_inputs_known_at": INPUTS_KNOWN_AT if prior or "pooled" in scope else None}
 
@@ -88,15 +93,21 @@ def _club_key(value):
 
 
 def _team_forecast(code, meta, listing, checked):
-    if code not in FITS or instant(checked) < instant(INPUTS_KNOWN_AT):
+    if instant(checked) < instant(INPUTS_KNOWN_AT):
         return None
+    from .forecast_team_fits import FITS
+
+    if code not in FITS:
+        return None
+    from .history import ALIASES
+
     intercept, advantage, rho, teams = FITS[code]
     matched = []
     for side in ("home", "away"):
         names = {meta[side]}
         if listing:
             names.update([listing[side], listing.get("aliases", {}).get(side)])
-        names.update(history.ALIASES.get(code, {}).get(n) for n in list(names))
+        names.update(ALIASES.get(code, {}).get(n) for n in list(names))
         keys = {_club_key(n) for n in names if n}
         candidates = [team for team in teams if _club_key(team) in keys]
         if len(candidates) != 1:
@@ -108,12 +119,11 @@ def _team_forecast(code, meta, listing, checked):
     ha, hd = teams[home]
     aa, ad = teams[away]
     rates = math.exp(intercept + advantage + ha - ad), math.exp(intercept + aa - hd), rho
-    probs = football_model.probabilities(football_model._goals_matrix(*rates)[0])[0]
     return {"model": "M1", "probability_source": "pinned_league_team_Dixon_Coles",
             "forecast_status": "research_baseline", "sample_matches": HISTORICAL_GOALS[code][0],
             "local_final_matches": 0, "input_cutoff": INPUTS_KNOWN_AT, "pinned_inputs_known_at": INPUTS_KNOWN_AT,
             "training_last_match_date": HISTORICAL_GOALS[code][4],
-            "probabilities": {"home": probs["home_win"], "draw": probs["draw"], "away": probs["away_win"]},
+            "probabilities": _probabilities(*rates),
             "evidence_sha256": digest([VERIFICATION_SHA256, code, matched, intercept, advantage, rho, ha, hd, aa, ad])}
 
 
@@ -127,11 +137,11 @@ def _overlaps_schedule(meta, listing, known):
         for side in ("home", "away") if _club_key(r[side]))]
 
 
-def fixtures(db, code, checked):
+def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
     now = instant(checked)
     bsd = storage.latest_fixtures(db, code, checked)
     games = [(m, listing) for m, listing in pilot._games(db, code, now, bsd_rows=bsd)
-             if now < instant(m["kickoff"]) <= now + timedelta(days=1) and m["binding_state"] != "bsd_schedule_withdrawn"]
+             if now < instant(m["kickoff"]) <= now + horizon and m["binding_state"] != "bsd_schedule_withdrawn"]
     known = [m for m, _ in games if m["source"] != "venue_observed"]
     base = _baseline(code, checked, bsd) if games else None
     result, overlaps = [], []

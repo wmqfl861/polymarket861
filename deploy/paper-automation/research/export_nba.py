@@ -93,7 +93,7 @@ def sealed_markets(db, row, until):
 
 def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC), include_markets=True):
     db.row_factory = sqlite3.Row
-    groups = defaultdict(list)
+    groups, market_groups = defaultdict(list), defaultdict(list)
     news, team_leads, probes = {}, {}, {}
     recent, histories = {}, {}
     if archive is not None:
@@ -101,16 +101,22 @@ def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC)
         now = clock()
     # Read the current schedule, sealed windows and venue mapping together after the HTTP observation.
     db.execute("BEGIN")
+    day_end = now + timedelta(days=1)
+    # The public reader accepts a feed up to five minutes old.
+    horizon = timedelta(days=1, minutes=5)
     if archive is not None:
         recent = nba_evidence.team_history(db, now)
     for row in db.execute("""
-        SELECT w.*, g.game FROM nba_windows w JOIN nba_ops_games g USING(game_id)
+        SELECT w.*, g.game, julianday(w.kickoff)<=julianday(?) AS within_day
+        FROM nba_windows w JOIN nba_ops_games g USING(game_id)
         WHERE w.active=1 AND g.status='scheduled' AND julianday(w.kickoff)>julianday(?)
           AND julianday(w.kickoff)<=julianday(?) ORDER BY w.game_id, w.deadline
-    """, (now.isoformat(), (now + timedelta(days=1)).isoformat())):
+    """, (day_end.isoformat(), now.isoformat(), (now + horizon).isoformat())):
         groups[row["game_id"]].append(row)
+        if row["within_day"]:
+            market_groups[row["game_id"]].append(row)
     markets, market_gaps = [], []
-    for windows in groups.values() if include_markets else ():
+    for windows in market_groups.values() if include_markets else ():
         try:
             row, until = due_window(windows, now)
             if not row or row["state"] != "sealed" or datetime.fromisoformat(row["sealed_at"]) > now:
@@ -126,10 +132,13 @@ def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC)
             markets.extend(matched)
         except (ValueError, KeyError, TypeError, ArithmeticError):
             market_gaps.append({"game_id": windows[0]["game_id"], "reason": "invalid_market_or_seal"})
-    fixture_rows = nba_fixture_forecasts.snapshot(db, groups, due_window, now)
+    all_fixtures = nba_fixture_forecasts.snapshot(db, groups, due_window, now, horizon=horizon)
+    fixture_rows = [r for r in all_fixtures if datetime.fromisoformat(r["kickoff"]) <= day_end]
+    lookahead = [r for r in all_fixtures if datetime.fromisoformat(r["kickoff"]) > day_end]
     coverage = nba_fixture_forecasts.coverage(db, now, fixture_rows)
     result = {"schema": "sealed-nba-research-v1", "checked_at": now.isoformat(), "markets": markets,
-              "fixture_forecasts": fixture_rows, "market_export_gaps": market_gaps, "fixture_forecast_coverage": {"leagues": {"nba": coverage}}}
+              "fixture_forecasts": fixture_rows, "fixture_forecasts_lookahead": lookahead, "market_export_gaps": market_gaps,
+              "fixture_forecast_coverage": {"leagues": {"nba": coverage}}}
     if archive is not None:
         result["evidence_sources"] = {"gdelt": news, "injury_sampling": probes, "scheduled_fixtures": len(fixture_rows)}
     return result
