@@ -6,7 +6,7 @@
 
 `fixture_result_coverage.leagues` 分别给出各联赛已知赛程、具有概率的场数和赛程来源状态，可分辨当日无赛与赛历失联。只有比赛日的赛程单列在 `kickoff_unconfirmed`，已有本地赛季数据按真实收件时点形成研究预测。有模型封存会列出模型与来源，研究基线带训练口径，缺合格输入会保留该场的资料缺口。
 
-原定时任务在推荐源成功和失败后均运行。每轮从各项目赛程重算逐场结论。当前发布物缺预测时，扫描只对同联赛、同赛事标识、同主客与同开球时刻尝试恢复最近 24 小时已归档的赛前概率，标记 `recovered_from_archive` 并保留原时钟。整路赛程失联时，上次仍在窗口的比赛标记 `last_known_unconfirmed`。新赛历撤下或改期的比赛不沿用旧预测。未恢复的资料缺口写入 `repair_needed`，定时作业先归档再以非零状态结束，下一轮继续核验。`pm861-research-scan | jq '.fixture_result_coverage, .fixture_results[]'` 可同时显示覆盖和逐场结论。
+原定时任务在推荐源成功和失败后均运行。每轮从各项目赛程重算逐场结论。NBA 和十一联赛会另外提供发布间隔内即将进入窗口的场次，综合扫描按最终核验时刻取满滚动 24 小时。当前发布物缺预测时，扫描只对同联赛、同赛事标识、同主客与同开球时刻尝试恢复最近 24 小时已归档的赛前概率，标记 `recovered_from_archive` 并保留原时钟。整路赛程失联时，上次仍在窗口的比赛标记 `last_known_unconfirmed`。新赛历撤下或改期的比赛不沿用旧预测。未恢复的资料缺口写入 `repair_needed`，定时作业先归档再以非零状态结束，下一轮继续核验。`pm861-research-scan | jq '.fixture_result_coverage, .fixture_results[]'` 可同时显示覆盖和逐场结论。
 
 本机的 `~/.local/bin/pm861-research-scan` 链接到仓库里的启动器。可在任意目录执行以下命令。启动器在每次运行时解析一次 `/usr/local/lib/polymarket861/current`，从同一发行版加载 Python、扫描脚本和赛前证据模块。发行版与定时决策审计共用。
 

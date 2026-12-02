@@ -25,7 +25,8 @@ def game_key(row):
 
 
 def identity(row):
-    return game_key(row), row.get("kickoff"), row.get("fixture_date"), row.get("home"), row.get("away")
+    scheduled = row.get("kickoff") or (row.get("fixture_date"), row.get("timezone"))
+    return game_key(row), scheduled, row.get("home"), row.get("away")
 
 
 def vector(values, sport):
@@ -203,6 +204,11 @@ def project_rows(now, snapshots, output, archive=None):
         if not usable:
             continue
         rows = list(raw_forecasts) if native_list else []
+        # The publication and the final book check have different clocks.
+        # The producer supplies its short tail separately from its own 24h denominator.
+        tail = data.get("fixture_forecasts_lookahead")
+        if native_list and isinstance(tail, list):
+            rows.extend(tail)
         if group == "nba" and not native_list:
             rows.extend(legacy_nba(data.get("validated_markets", []), data["checked_at"]))
         if group == "five":

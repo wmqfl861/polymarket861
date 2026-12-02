@@ -61,6 +61,20 @@ class FixtureResultsTests(unittest.TestCase):
         report = results.project_rows(self.now, {"nba": None}, self.public)
         self.assertEqual(report["fixture_result_coverage"]["leagues"]["nba"]["schedule_status"], "unavailable")
 
+    def test_publication_tail_enters_only_inside_the_scans_own_24h_window(self):
+        publication = self.now - timedelta(minutes=3)
+        start = publication.isoformat()
+        game = dict(self.game, sport="nba", league="nba", game_id="edge", as_of=start,
+                    kickoff=(self.now+timedelta(days=1)-timedelta(minutes=1)).isoformat(),
+                    probabilities={"home": ".45", "away": ".55"})
+        later = dict(game, game_id="later", kickoff=(self.now+timedelta(days=1, minutes=1)).isoformat())
+        feed = {"checked_at": start, "fixture_forecasts": [], "fixture_forecasts_lookahead": [game, later],
+                "fixture_forecast_coverage": {"leagues": {"nba": {"known_fixtures": 0, "status": "observed"}}}}
+        self.assertEqual(results.project_rows(publication, {"nba": feed}, self.public)["fixture_results"], [])
+        report = results.project_rows(self.now, {"nba": feed}, self.public)
+        self.assertEqual([r["game_id"] for r in report["fixture_results"]], ["edge"])
+        self.assertEqual(report["fixture_result_coverage"]["state"], "complete")
+
     def test_legacy_nba_includes_games_without_a_verified_win_pair(self):
         market = dict(game_id="g", home="H", away="A", kickoff=self.game["kickoff"], family="win",
                       horizon="T-60m", condition="c", seal="s", rule="r", event_id="e")
@@ -88,7 +102,7 @@ class FixtureResultsTests(unittest.TestCase):
             path = Path(d)
             before = self.project([self.game])
             previous = before["fixture_results"][0]
-            previous.update(recommendation="recommended")
+            previous.update(recommendation="recommended", fixture_date=self.now.date().isoformat())
             stamp = self.now.strftime("%Y%m%dT%H%M%S.%fZ.json")
             (path/stamp).write_text(json.dumps({"checked_at": self.stamp, "schema": "pregame-decision-audit-v1", "public_output": before}))
             self.now += timedelta(minutes=10)
