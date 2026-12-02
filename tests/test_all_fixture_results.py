@@ -1,0 +1,104 @@
+from datetime import UTC, datetime, timedelta
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "deploy/paper-automation/research"))
+import fixture_results as results
+sys.path.pop(0)
+
+
+class FixtureResultsTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 12, 2, 15, tzinfo=UTC)
+        self.stamp = self.now.isoformat()
+        self.game = {"sport": "football", "league": "epl", "game_id": "registered:1",
+                     "home": "A", "away": "B", "kickoff": (self.now+timedelta(hours=3)).isoformat(), "as_of": self.stamp,
+                     "model": "B1", "probability_source": "verified_seal", "forecast_status": "registered_model",
+                     "probabilities": {"home": ".46", "draw": ".27", "away": ".27"}, "research_only": True}
+        self.coverage = {l: {"schedule_status": "ok"} for l in results.LEAGUES["five"]}
+        self.public = {"research_picks": [], "evidence_holds": []}
+
+    def project(self, rows, *, archive=None, checked=None):
+        feed = {"checked_at": checked or self.stamp, "fixture_forecasts": rows, "fixture_forecast_coverage": self.coverage}
+        return results.project_rows(self.now, {"five": feed}, self.public, archive)
+
+    def test_no_quote_and_no_edge_still_publish_probability_and_explicit_verdict(self):
+        for kind in ("registered_model", "research_baseline"):
+            game = dict(self.game, forecast_status=kind)
+            report = self.project([game])
+            row, = report["fixture_results"]
+            self.assertEqual(row["probabilities"], {"home": "0.46", "draw": "0.27", "away": "0.27"})
+            self.assertEqual(row["recommendation"], "not_recommended")
+            self.assertEqual(report["fixture_result_coverage"]["state"], "complete")
+            self.assertFalse(report["fixture_result_coverage"]["repair_needed"])
+            self.assertTrue(row["reasons"])
+
+    def test_recommends_only_the_qualified_side_of_the_same_pregame_fixture(self):
+        self.public["research_picks"] = [dict(self.game, display="A to win", seal="abc")]
+        self.assertEqual(self.project([dict(self.game, seal_sha256="abc")])["fixture_results"][0]["recommendation"], "recommended")
+        for change in ({"seal_sha256": "different"}, {"forecast_status": "research_baseline"}, {"away": "C"}):
+            self.assertEqual(self.project([dict(self.game, **change)])["fixture_results"][0]["recommendation"], "not_recommended")
+
+    def test_publication_clock_identity_and_complete_probability_vector_required(self):
+        for change in ({"probabilities": {"home": 1}}, {"probabilities": {"home": 1, "draw": ".1", "away": 0}},
+                       {"as_of": self.game["kickoff"]}, {"input_cutoff": self.game["kickoff"]},
+                       {"generated_at": self.game["kickoff"]}, {"away": "A"}):
+            report = self.project([dict(self.game, **change)])
+            self.assertIsNone(report["fixture_results"][0]["probabilities"])
+            self.assertEqual(report["fixture_result_coverage"]["repair_needed"]["epl"]["missing_forecasts"], ["registered:1"])
+        self.assertEqual(len(self.project([self.game, self.game])["fixture_results"]), 1)
+        row, = self.project([self.game, dict(self.game, away="changed")])["fixture_results"]
+        self.assertIsNone(row["probabilities"])
+        self.assertIn("conflicting_fixture_or_forecast", row["reasons"])
+
+    def test_missing_native_fixture_or_unknown_source_never_report_as_verified_empty(self):
+        self.assertEqual(self.project([])["fixture_result_coverage"]["state"], "complete")
+        self.coverage["epl"]["scheduled"] = 1
+        self.assertEqual(self.project([])["fixture_result_coverage"]["repair_needed"]["epl"]["invalid_records"], 1)
+        report = results.project_rows(self.now, {"nba": None}, self.public)
+        self.assertEqual(report["fixture_result_coverage"]["leagues"]["nba"]["schedule_status"], "unavailable")
+
+    def test_legacy_nba_includes_games_without_a_verified_win_pair(self):
+        market = dict(game_id="g", home="H", away="A", kickoff=self.game["kickoff"], family="win",
+                      horizon="T-60m", condition="c", seal="s", rule="r", event_id="e")
+        home = dict(market, side=0, token="h", opposite="a", n1=".60", n2=".55")
+        away = dict(market, side=1, token="a", opposite="h", n1=".40", n2=".45")
+        feed = {"checked_at": self.stamp, "validated_markets": [home, away, dict(home, game_id="g2", family="total")]}
+        rows = results.project_rows(self.now, {"nba": feed}, self.public)["fixture_results"]
+        self.assertEqual([r["game_id"] for r in rows], ["g", "g2"])
+        self.assertEqual(rows[0]["model_probabilities"]["N2"]["away"], "0.45")
+        self.assertIsNone(rows[1]["probabilities"])
+        self.assertTrue(all(r["recommendation"] == "not_recommended" for r in rows))
+        self.assertNotIn("probabilities", results.legacy_nba([home, dict(away, seal="different")], self.stamp)[0])
+
+    def test_date_only_uses_registered_timezone_and_excludes_games_already_started(self):
+        dated = dict(self.game, kickoff=None, fixture_date="2026-12-03", timezone="Europe/London")
+        report = self.project([dated, dict(self.game, game_id="started", kickoff=self.stamp)])
+        self.assertEqual(report["fixture_results"], [])
+        self.assertTrue(report["kickoff_unconfirmed"][0]["probabilities"])
+        self.assertEqual(report["fixture_result_coverage"]["date_only"], 1)
+        same_day = self.project([dict(dated, fixture_date="2026-12-02")])
+        self.assertIsNone(same_day["kickoff_unconfirmed"][0]["probabilities"])
+
+    def test_outage_recovery_preserves_original_clock_and_never_reuses_a_pick_or_changed_schedule(self):
+        with TemporaryDirectory() as d:
+            path = Path(d)
+            before = self.project([self.game])
+            previous = before["fixture_results"][0]
+            previous.update(recommendation="recommended")
+            stamp = self.now.strftime("%Y%m%dT%H%M%S.%fZ.json")
+            (path/stamp).write_text(json.dumps({"checked_at": self.stamp, "schema": "pregame-decision-audit-v1", "public_output": before}))
+            self.now += timedelta(minutes=10)
+            game = dict(self.game, probabilities=None)
+            for source in ({"five": None}, {"five": {"checked_at": self.now.isoformat(), "fixture_forecasts": [game],
+                                                       "fixture_forecast_coverage": self.coverage}}):
+                restored = results.project_rows(self.now, source, self.public, path)["fixture_results"][0]
+                self.assertTrue(restored["recovered_from_archive"])
+                self.assertEqual((restored["as_of"], restored["probabilities"]), (previous["as_of"], previous["probabilities"]))
+                self.assertEqual(restored["recommendation"], "not_recommended")
+            self.assertFalse(self.project([], archive=path)["fixture_results"])
+            for change in ({"kickoff": (self.now+timedelta(hours=2)).isoformat()}, {"home": "changed"}):
+                self.assertIsNone(self.project([dict(game, **change)], archive=path)["fixture_results"][0]["probabilities"])

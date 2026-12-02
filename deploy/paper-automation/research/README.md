@@ -2,6 +2,12 @@
 
 `scan.py` 读取足球候选和模拟账本、NBA 的赛前封存，使用 Polymarket 的公开接口核对比赛、合约规则、开赛时间、token 方向和手续费。足球按保守估值减含费成本排序，每场择一个方向。通过资讯、赔率及策略核验的足球方向进入 `research_picks`。 `evidence_holds` 给出两队未核实或有变化的项目。结果以 JSON 写到标准输出。工具只读运行，模拟账户由原账本流程维护。
 
+无参数运行 `pm861-research-scan`，在 `fixture_results` 查看未来 24 小时有明确开球时刻的每场比赛，包含主客队、足球胜平负或 NBA 含加时胜负概率、模型、资料截止和推荐决定。`recommendation` 为 `recommended` 或 `not_recommended`。逐场的 `reasons` 给出正式预测、人员资讯、报价或研究范围的限制。`research_picks` 仍由现役价格与资讯筛选生成。
+
+`fixture_result_coverage.leagues` 分别给出各联赛已知赛程、具有概率的场数和赛程来源状态，可分辨当日无赛与赛历失联。只有比赛日的赛程单列在 `kickoff_unconfirmed`，已有本地赛季数据按真实收件时点形成研究预测。有模型封存会列出模型与来源，研究基线带训练口径，缺合格输入会保留该场的资料缺口。
+
+原定时任务在推荐源成功和失败后均运行。每轮从各项目赛程重算逐场结论。当前发布物缺预测时，扫描只对同联赛、同赛事标识、同主客与同开球时刻尝试恢复最近 24 小时已归档的赛前概率，标记 `recovered_from_archive` 并保留原时钟。整路赛程失联时，上次仍在窗口的比赛标记 `last_known_unconfirmed`。新赛历撤下或改期的比赛不沿用旧预测。未恢复的资料缺口写入 `repair_needed`，定时作业先归档再以非零状态结束，下一轮继续核验。`pm861-research-scan | jq '.fixture_result_coverage, .fixture_results[]'` 可同时显示覆盖和逐场结论。
+
 本机的 `~/.local/bin/pm861-research-scan` 链接到仓库里的启动器。可在任意目录执行以下命令。启动器在每次运行时解析一次 `/usr/local/lib/polymarket861/current`，从同一发行版加载 Python、扫描脚本和赛前证据模块。发行版与定时决策审计共用。
 
 ```bash

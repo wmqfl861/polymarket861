@@ -14,6 +14,7 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from polymarket861 import ledger_rules as rules, pregame_evidence
+from fixture_results import project_rows
 from research_quotes import BOOK_TTL, CONTRACT_FIELDS, ranked
 
 DAY = timedelta(days=1)
@@ -215,13 +216,17 @@ def football_fixture_holds(feed, now):
     return holds
 
 
-def football_input(args, now, holds, audit, batch=None):
+def football_input(args, now, holds, audit, batch=None, snapshots=None):
     rows = []
     feed = json.loads(args.football_feed.read_bytes())
+    if snapshots is not None and feed.get("schema_version") == 1 and feed.get("policy_id") in FOOTBALL_POLICIES:
+        snapshots["five"] = feed
     if batch is not None or holds is not None:
         observations = football_observations(feed, now)
         if batch is not None:
             batch.update(observations)
+            if snapshots is not None and "five" in snapshots and "fixture_forecasts" not in feed:
+                snapshots["five"] = dict(feed, validated_observations=observations["observations"])
         if holds is not None:
             holds.update(football_fixture_holds(feed, now))
     if feed.get("status") == "unavailable":
@@ -235,13 +240,23 @@ def football_input(args, now, holds, audit, batch=None):
     return rows
 
 
-def inputs(args, now, holds=None, *, audit=False, statuses=None, football_batch=None):
+def nba_input(path, now, snapshots):
+    data = json.loads(path.read_bytes())
+    if snapshots is not None and data.get("schema") == "sealed-nba-research-v1":
+        snapshots["nba"] = data
+    markets = nba(data, now)
+    if snapshots is not None and "nba" in snapshots and "fixture_forecasts" not in data:
+        snapshots["nba"] = dict(data, validated_markets=markets)
+    return markets
+
+
+def inputs(args, now, holds=None, *, audit=False, statuses=None, football_batch=None, snapshots=None):
     rows = []
     sources = []
     if args.football_feed:
-        sources.append(("football", lambda: football_input(args, now, holds, audit, football_batch)))
+        sources.append(("football", lambda: football_input(args, now, holds, audit, football_batch, snapshots)))
     if args.nba_feed:
-        sources.append(("nba", lambda: nba(json.loads(args.nba_feed.read_bytes()), now)))
+        sources.append(("nba", lambda: nba_input(args.nba_feed, now, snapshots)))
     for sport, load in sources:
         try:
             data = load()
@@ -308,7 +323,8 @@ def screen(args):
     holds = {}
     statuses = {}
     football_batch = {}
-    latest = {(r["sport"], r["game_id"], r["token"]): r for r in inputs(args, checked, holds, audit=True, statuses=statuses, football_batch=football_batch)}
+    snapshots = {key: None for key, path in (("five", args.football_feed), ("nba", args.nba_feed)) if path}
+    latest = {(r["sport"], r["game_id"], r["token"]): r for r in inputs(args, checked, holds, audit=True, statuses=statuses, football_batch=football_batch, snapshots=snapshots)}
     valid, candidates, gaps = [], [], []
 
     for priced in ordered:
@@ -368,7 +384,7 @@ def screen(args):
     return checked, {"football_model_market_coverage":football_public, "checked_at": checked.isoformat(), "research_picks": public,
                      "nba_model_market_gaps": public_gaps, "evidence_holds": list(holds.values()),
                      "sources": {sport: {"initial": initial[sport], "publication": last}
-                                 for sport, last in statuses.items()}}, picks, candidates, gaps, football_batch
+                                 for sport, last in statuses.items()}}, picks, candidates, gaps, football_batch, snapshots
 
 
 def script_commit(here):
@@ -396,7 +412,7 @@ def provenance():
     except PackageNotFoundError:
         package = None
     pkg = Path(polymarket861.__file__).parent
-    files = [here, here.with_name("research_quotes.py"), here.parent.parent / "paper-10000" / "watch-picks.py",
+    files = [here, here.with_name("research_quotes.py"), here.with_name("fixture_results.py"), here.parent.parent / "paper-10000" / "watch-picks.py",
              *(pkg / f for f in ("pregame_evidence.py", "ledger_rules.py", "market_provider.py", "sports_odds_quotes.py",
                                  "nba/markets_contracts.py"))]
     return {"package_version": package, "script_git_commit": head,
@@ -492,6 +508,8 @@ def main():
                        help="read the exported eleven-league status JSON")
     parser.add_argument("--collect-missing-football-observations", action="store_true",
                         help="inside the archive job, sample the next 24h when the football feed lacks native research observations")
+    parser.add_argument("--require-fixture-results", action="store_true",
+                        help="archive available decisions and return 2 for unresolved forecast or schedule failures")
     args = parser.parse_args()
     if args.collect_missing_football_observations and not (args.football_feed and args.archive_decisions):
         parser.error("supplemental collection requires a football feed and an explicit archive")
@@ -520,7 +538,7 @@ def main():
             supplement = collect_legacy_observations(args.football_feed)
         except (OSError, ValueError, TypeError, KeyError, ArithmeticError, RuntimeError, ImportError, sqlite3.Error) as exc:
             observation_error = type(exc).__name__ + ": " + str(exc)
-    checked, output, picks, candidates, gaps, football_batch = screen(args)
+    checked, output, picks, candidates, gaps, football_batch, snapshots = screen(args)
     observation_checked_at = None
     if supplement is not None and not football_batch.get("has_model_market_observations"):
         try:
@@ -552,6 +570,9 @@ def main():
     archive = args.archive_decisions
     if not archive and os.environ.get("PM861_SCAN_ARCHIVE"):
         archive = Path(os.environ["PM861_SCAN_ARCHIVE"])
+    if observations is not None or not args.football11_data_dir and not args.football11_observations:
+        snapshots["eleven"] = observations
+    output.update(project_rows(checked, snapshots, output, archive))
     if archive is not None:
         coverage = ({"football_gate_fixtures":football_batch["fixtures"], "football_feed_checked_at":football_batch["feed_checked_at"]}
                     if "fixtures" in football_batch else {})
@@ -560,6 +581,10 @@ def main():
         archive_decisions(archive, checked, picks, candidates, output=output, gaps=gaps,
                           football_observations=football_batch.get("observations", []), fixture_coverage=coverage)
     print(json.dumps(output, default=str, ensure_ascii=False, allow_nan=False))
+    repair = output["fixture_result_coverage"]["repair_needed"]
+    if args.require_fixture_results and repair:
+        print("fixture coverage requires retry " + json.dumps(repair, separators=(",", ":")), file=sys.stderr)
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":

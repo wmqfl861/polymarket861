@@ -17,7 +17,7 @@ ExecStart=/usr/local/lib/polymarket861/current/venv/bin/python -B /usr/local/lib
     --football-account /mnt/d/polymarket861/.local-deploy/paper-10000/account-status.json \
     --nba-feed /var/lib/polymarket861-research/nba/feed.json \
     --archive-decisions /mnt/d/polymarket861/.local-deploy/decision-evidence/history \
-    --collect-missing-football-observations
+    --collect-missing-football-observations --require-fixture-results
 TimeoutStartSec=7min
 StandardOutput=null
 StandardError=journal

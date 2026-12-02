@@ -9,6 +9,7 @@ from .store import instant, iso
 
 SYSTEM_UNITS = (
     "pm861-sports-odds.service",
+    "pm861-decision-audit.service",
     "pm861-football11@collect.service",
     "pm861-football11@lineups.service",
     "pm861-football11@scan.service",

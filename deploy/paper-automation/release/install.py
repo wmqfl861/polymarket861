@@ -31,7 +31,7 @@ ENVFILE = Path("/etc/pm861-football-win-shadow.conf")
 PAPER = Path("deploy/paper-automation")
 FEED = Path("five-automation/recommendation-feed")
 ACCOUNT = Path("paper-10000")
-LOCAL = {FEED: ("discover.py", "espn_clubs.py", "paper_calibration.py", "build_calibration.py", "calibration.json"),
+LOCAL = {FEED: ("discover.py", "fixture_forecasts.py", "espn_clubs.py", "paper_calibration.py", "build_calibration.py", "calibration.json"),
          ACCOUNT: ("account_engine.py", "football_odds_access.py", "football_candidate_policy.py", "monitor.py",
                    "watch-picks.py", "open-portfolio.py", "prepare-slate.py", "archive_slate_evidence.py")}
 SHADOW = "pm861-football-win-shadow"
