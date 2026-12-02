@@ -11,10 +11,7 @@ from . import __version__
 
 
 def _register_commands(commands, argv):
-    # Market watchers and their watchdogs run even when forecasting is unavailable.
-    # Register their normal parser without importing every forecasting dependency first.
-    from . import market_archive
-
+    # The market commands and EPL heartbeat check can run without forecasting dependencies.
     arguments = iter(argv)
     for argument in arguments:
         if argument == "--data-dir":
@@ -22,7 +19,14 @@ def _register_commands(commands, argv):
         elif argument.startswith("--data-dir="):
             continue
         elif argument == "market":
+            from . import market_archive
+
             market_archive.register(commands)
+            return
+        elif argument == "season" and next(arguments, None) == "watchdog":
+            from . import season_alerts
+
+            season_alerts.register_watchdog(season_alerts.season_actions(commands))
             return
         else:
             break
@@ -39,6 +43,7 @@ def _register_commands(commands, argv):
         league_catalog,
         ledger,
         maintenance,
+        market_archive,
         nba,
         news,
         news_market,

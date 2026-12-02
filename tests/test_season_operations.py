@@ -1,6 +1,7 @@
 import io
 import json
 import shlex
+import subprocess
 import sys
 import tempfile
 import threading
@@ -225,7 +226,7 @@ class SeasonOperations(unittest.TestCase):
             writer.execute("BEGIN IMMEDIATE")
             reader = season._db(self.root)
             reader.execute("PRAGMA busy_timeout=0")
-            with patch.object(season, "_db", return_value=reader):
+            with patch.object(season_alerts, "_db", return_value=reader):
                 self.assertFalse(season_alerts.heartbeat(self.root)["heartbeat_stale"])
 
     def test_watchdog_rechecks_a_recovered_heartbeat_before_emitting(self):
@@ -241,9 +242,46 @@ class SeasonOperations(unittest.TestCase):
                     coordinator.commit()
 
             reader.set_trace_callback(recover)
-            with patch.object(season, "_db", return_value=reader):
+            with patch.object(season_alerts, "_db", return_value=reader):
                 self.assertFalse(season_alerts.heartbeat(self.root)["heartbeat_stale"])
             self.assertEqual(coordinator.execute("SELECT count(*) FROM season_alerts").fetchone()[0], 0)
+
+    def test_watchdog_cli_checks_both_heartbeat_states_without_loading_the_model(self):
+        probe = r"""
+import io
+import json
+import os
+import sys
+from contextlib import closing, redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+from polymarket861 import cli, store
+from polymarket861.season_storage import _db
+
+def watchdog(*args):
+    buf = io.StringIO()
+    with redirect_stdout(buf), redirect_stderr(io.StringIO()):
+        assert cli.main(args) == 0
+    return json.loads(buf.getvalue())
+
+root = Path(sys.argv[1])
+assert watchdog('--data-dir', str(root), 'season', 'watchdog')['heartbeat_stale']
+with closing(_db(root)) as db, db:
+    db.execute("INSERT INTO season_services(service,next_at,updated) VALUES ('heartbeat','',?)",
+               (store.now_utc(),))
+assert not watchdog('--data-dir=' + str(root), 'season', 'watchdog')['heartbeat_stale']
+with patch.dict(os.environ, {'PM861_DATA_DIR': str(root)}):
+    assert not watchdog('season', 'watchdog')['heartbeat_stale']
+other = root / 'other-domain'
+other.mkdir()
+(other / '.pm861-domain').write_bytes(b'nba\n')
+with redirect_stderr(io.StringIO()):
+    assert cli.main(['--data-dir', str(other), 'season', 'watchdog']) == 2
+assert not (other / 'runtime.sqlite3').exists()
+assert 'polymarket861.football_model' not in sys.modules
+assert 'scipy' not in sys.modules
+"""
+        subprocess.run([sys.executable, "-c", probe, str(self.root)], check=True)
 
     def test_independent_watchdog_routes_json_and_coalesces_across_hour_boundary(self):
         outfile = self.root / "alerts"

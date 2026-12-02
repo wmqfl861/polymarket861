@@ -8,6 +8,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from . import store
+from .season_storage import _db
 
 TIMEOUT = 3
 
@@ -61,8 +62,6 @@ def command_args(command):
 
 
 def deliver(root, argv, *, key=None):
-    from .season import _db
-
     now = store.instant(store.now_utc())
     stamp = store.iso(now)
     with closing(_db(root)) as db, db:
@@ -137,8 +136,6 @@ def _read_heartbeat(db):
 
 
 def heartbeat(root, *, alert_command=None):
-    from .season import _db
-
     argv = command_args(alert_command)
     key = None
     with closing(_db(root)) as db, db:
@@ -164,3 +161,19 @@ def heartbeat(root, *, alert_command=None):
         "heartbeat_stale": stale,
         "delivery": delivery,
     }
+
+
+def season_actions(subparsers):
+    return subparsers.add_parser(
+        "season", help="全英超采集、比赛日调度及历史回补"
+    ).add_subparsers(dest="season_action", required=True)
+
+
+def register_watchdog(commands):
+    p = commands.add_parser("watchdog", help="独立检查最后一次主循环心跳")
+    p.add_argument("--alert-command", help="告警处理程序及固定参数")
+    p.set_defaults(
+        func=lambda a: heartbeat(
+            a.data_dir, alert_command=a.alert_command
+        )
+    )
