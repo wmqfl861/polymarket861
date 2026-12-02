@@ -373,7 +373,9 @@ class SeasonReadiness(unittest.TestCase):
                         wait(list(coordinator.futures), timeout=3)
             finally:
                 coordinator.close()
-        self.assertEqual(sequence, ["catalog", "results", "news"])
+        # Both independent workers finish the first tick in either order.
+        self.assertCountEqual(sequence[:2], ["catalog", "match_sheets"])
+        self.assertEqual(sequence[2:], ["results", "news"])
         with closing(season._db(self.root)) as db:
             warnings = [
                 r[0]
