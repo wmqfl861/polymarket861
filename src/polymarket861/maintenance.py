@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
-from datetime import timedelta
+import sqlite3
+import time
 from contextlib import closing
+from datetime import timedelta
 
 from . import jobs, research_workspace, store
 from .evidence_sources import coverage_gaps
@@ -137,11 +139,11 @@ def round_review_origin(db, source_ref):
     return match
 
 
-def _requeue_legacy_rounds(data_dir, db):
+def _requeue_legacy_rounds(data_dir, db, created):
     if not db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='research_jobs'"
     ).fetchone():
-        return []
+        return
     # A collector running the old release can finish another v1 job at any time.
     # Leave original attempts, proposals and the report cursor intact.
     rows = db.execute(
@@ -153,7 +155,6 @@ def _requeue_legacy_rounds(data_dir, db):
            AND NOT EXISTS (SELECT 1 FROM research_jobs follow
                            WHERE follow.job_key='research-round-v2-' || j.job_key)"""
     ).fetchall()
-    created = []
     for row in rows:
         inputs = json.loads(row["inputs"])
         if set(inputs) != {"topic", "source_ref"}:
@@ -173,12 +174,25 @@ def _requeue_legacy_rounds(data_dir, db):
         )
         if follow["created"]:
             created.append(follow["key"])
-    return created
 
 
 def tick(data_dir):
     """Multiple local schedulers can repeat a tick without duplicating immutable jobs."""
     created = []
+    reviewed = set()
+    week = store.instant(store.now_utc()).strftime("%G-W%V")
+    for attempt in range(3):
+        try:
+            return _tick_once(data_dir, week, created, reviewed)
+        except sqlite3.OperationalError as exc:
+            code = getattr(exc, "sqlite_errorcode", 0) & 0xFF
+            if attempt == 2 or code not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise
+            # Reopen after rollback. The cursor and immutable job keys cover committed work.
+            time.sleep(0.1 * (attempt + 1))
+
+
+def _tick_once(data_dir, week, created, reviewed):
     with closing(store.connect(data_dir)) as db:
         db.execute(
             "CREATE TABLE IF NOT EXISTS maintenance_cursor("
@@ -193,7 +207,6 @@ def tick(data_dir):
                 "(c.observed IS NULL OR r.updated_at>c.observed) ORDER BY r.updated_at,r.kind,r.key"
             )
         )
-        week = store.instant(store.now_utc()).strftime("%G-W%V")
         done = db.execute(
             "SELECT 1 FROM maintenance_cursor WHERE kind='discovery' AND key=?", (week,)
         ).fetchone()
@@ -225,6 +238,7 @@ def tick(data_dir):
                 )
         for row in rows:
             signal = _signal(row["kind"], json.loads(row["payload"]))
+            reviewed.add((row["kind"], row["key"], row["updated_at"]))
             if signal is not None:
                 job = _submit(data_dir, row["kind"], row["key"], signal)
                 if job["created"]:
@@ -235,7 +249,7 @@ def tick(data_dir):
                     "ON CONFLICT(kind,key) DO UPDATE SET observed=max(observed,excluded.observed)",
                     (row["kind"], row["key"], row["updated_at"]),
                 )
-        created.extend(_requeue_legacy_rounds(data_dir, db))
+        _requeue_legacy_rounds(data_dir, db, created)
         now = store.instant(store.now_utc())
         recent = db.execute(
             "SELECT count(*) FROM research_jobs WHERE created BETWEEN ? AND ? AND "
@@ -248,7 +262,7 @@ def tick(data_dir):
             "GROUP BY m.topic,m.subject HAVING count(*)>? ORDER BY count(*) DESC,m.topic,m.subject",
             (store.iso(now-timedelta(days=1)),store.iso(now),SUBJECT_DAILY_LIMIT),
         ).fetchall()
-    return {"new_jobs": created, "reviewed_reports": len(rows), "discovery_week": week,
+    return {"new_jobs": created, "reviewed_reports": len(reviewed), "discovery_week": week,
             "queue_watch": {"state": "warning" if repeated or max(recent,len(created)) > JOB_BURST_LIMIT else "ok",
                             "new_this_tick":len(created), "new_last_15_minutes":recent,"threshold":JOB_BURST_LIMIT,
                             "subject_24h_threshold": SUBJECT_DAILY_LIMIT,
