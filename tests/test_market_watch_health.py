@@ -23,6 +23,25 @@ class WatchHealthTests(unittest.TestCase):
     start = "2026-11-27T00:00:00Z"
     end = "2026-12-01T00:00:00Z"
 
+    def test_market_watchdog_starts_without_loading_forecast_models(self):
+        program = (
+            "import sys\n"
+            "from polymarket861.cli import main\n"
+            "code = main()\n"
+            "assert 'polymarket861.football_model' not in sys.modules\n"
+            "assert 'scipy' not in sys.modules\n"
+            "raise SystemExit(code)\n"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", program, f"--data-dir={self.directory}",
+             "market", "league-watchdog", "--rolling"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout)["state"], "missing")
+        self.assertFalse(self.root.exists())
+
     def test_rolling_cli_watchdog_checks_the_rolling_service_scope(self):
         with (
             health.monitor(

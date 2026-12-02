@@ -10,7 +10,23 @@ from pathlib import Path
 from . import __version__
 
 
-def main(argv=None):
+def _register_commands(commands, argv):
+    # Market watchers and their watchdogs run even when forecasting is unavailable.
+    # Register their normal parser without importing every forecasting dependency first.
+    from . import market_archive
+
+    arguments = iter(argv)
+    for argument in arguments:
+        if argument == "--data-dir":
+            next(arguments, None)
+        elif argument.startswith("--data-dir="):
+            continue
+        elif argument == "market":
+            market_archive.register(commands)
+            return
+        else:
+            break
+
     from . import (
         big5_scheduler,
         dashboard,
@@ -24,7 +40,6 @@ def main(argv=None):
         ledger,
         maintenance,
         nba,
-        market_archive,
         news,
         news_market,
         operations,
@@ -39,16 +54,6 @@ def main(argv=None):
         strategy,
     )
 
-    parser = argparse.ArgumentParser(
-        prog="pm861", description="五大联赛和 NBA 赛前预测、评分与只读市场研究"
-    )
-    parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument(
-        "--data-dir",
-        type=Path,
-        help="私有运行目录，保存 SQLite、档案及作业",
-    )
-    commands = parser.add_subparsers(dest="command", required=True)
     for module in (
         nba,
         football11,
@@ -77,16 +82,35 @@ def main(argv=None):
         opportunity,
     ):
         module.register(commands)
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    parser = argparse.ArgumentParser(
+        prog="pm861", description="五大联赛和 NBA 赛前预测、评分与只读市场研究"
+    )
+    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        help="私有运行目录，保存 SQLite、档案及作业",
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    _register_commands(commands, argv)
     args = parser.parse_args(argv)
     try:
         from .nba import storage
 
         if args.command == "sports-odds":
+            from . import sports_odds
+
             if args.data_dir is None:
                 args.data_dir = Path(os.environ.get("PM861_SPORTS_ODDS_DATA_DIR", Path.home() / ".polymarket861-sports-odds"))
             if not (args.odds_action == "status" and args.snapshot):
                 sports_odds.archive.check_root(args.data_dir)
         elif args.command == "football11":
+            from . import football11
+
             if args.data_dir is None:
                 args.data_dir = Path(os.environ.get("PM861_FOOTBALL11_DATA_DIR", Path.home() / ".polymarket861-football11"))
             football11.check_root(args.data_dir)
