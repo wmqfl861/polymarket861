@@ -75,6 +75,14 @@ class FixtureResultsTests(unittest.TestCase):
         self.assertEqual([r["game_id"] for r in report["fixture_results"]], ["edge"])
         self.assertEqual(report["fixture_result_coverage"]["state"], "complete")
 
+    def test_rolling_nba_day_boundary_requires_receipt_for_the_new_eastern_date(self):
+        before = datetime(2026, 12, 3, 4, 59, tzinfo=UTC)
+        feed = {"checked_at": before.isoformat(), "fixture_forecasts": [], "fixture_forecast_coverage": {
+            "leagues": {"nba": {"status": "observed", "known_fixtures": 0, "schedule_sources": {
+                "balldontlie": {"days": {"2026-12-02": {}, "2026-12-03": {}}}}}}}}
+        report = results.project_rows(before + timedelta(minutes=2), {"nba": feed}, self.public)
+        self.assertEqual(report["fixture_result_coverage"]["repair_needed"]["nba"]["unobserved_dates"], ["2026-12-04"])
+
     def test_legacy_nba_includes_games_without_a_verified_win_pair(self):
         market = dict(game_id="g", home="H", away="A", kickoff=self.game["kickoff"], family="win",
                       horizon="T-60m", condition="c", seal="s", rule="r", event_id="e")

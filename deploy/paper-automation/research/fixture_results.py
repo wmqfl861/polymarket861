@@ -198,9 +198,19 @@ def project_rows(now, snapshots, output, archive=None):
                     schedule = "partial"
             if not current:
                 schedule = "stale" if usable else "unavailable"
+            missed_dates = []
+            if group == "nba" and current:
+                sources = health.get("schedule_sources") or {}
+                days = sources.get("balldontlie", {}).get("days") if isinstance(sources, dict) else None
+                if isinstance(days, dict):
+                    eastern = ZoneInfo("America/New_York")
+                    needed = {at.astimezone(eastern).date().isoformat() for at in (now, now+DAY)}
+                    missed_dates = sorted(needed - days.keys())
+                    if missed_dates and schedule == "ok":
+                        schedule = "partial"
             coverage[league] = dict(schedule_status=schedule, publication_at=data.get("checked_at"),
                                     expected_source=group, invalid_records=mismatch, schedule_sources=health.get("schedule_sources"),
-                                    source_errors=health.get("source_errors", {}))
+                                    source_errors=health.get("source_errors", {}), unobserved_dates=missed_dates)
         if not usable:
             continue
         rows = list(raw_forecasts) if native_list else []
@@ -350,9 +360,9 @@ def project_rows(now, snapshots, output, archive=None):
     repair = {}
     for league, status in coverage.items():
         missing = [r["game_id"] for r in rows if r["league"] == league and not r["probabilities"]]
-        if missing or status["invalid_records"] or status["schedule_status"] in ("unavailable", "stale"):
+        if missing or status["invalid_records"] or status["unobserved_dates"] or status["schedule_status"] in ("unavailable", "stale"):
             repair[league] = {"schedule_status": status["schedule_status"], "invalid_records": status["invalid_records"],
-                              "missing_forecasts": missing}
+                              "missing_forecasts": missing, "unobserved_dates": status["unobserved_dates"]}
     complete = all(v["schedule_status"] == "ok" and not v["invalid_records"] and v["known_fixtures"] == v["with_probability"]
                    and not v["date_only"] for v in coverage.values())
     return {"fixture_results": rows, "kickoff_unconfirmed": dates, "fixture_result_coverage": {
