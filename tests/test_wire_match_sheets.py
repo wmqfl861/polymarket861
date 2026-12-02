@@ -2,6 +2,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import Future
 from copy import deepcopy
 from contextlib import closing
 from datetime import timedelta
@@ -9,7 +10,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from unittest.mock import patch
 
-from polymarket861 import league_dashboard, market_provider, store, wire_match_sheets as sheets
+from polymarket861 import league_dashboard, market_provider, season, season_health, store, wire_match_sheets as sheets
 
 
 class MatchSheetTests(unittest.TestCase):
@@ -49,6 +50,61 @@ class MatchSheetTests(unittest.TestCase):
 
     def poll(self):
         return sheets.collect(self.root, getter=self.get)
+
+    def test_normal_coordinator_polls_in_window_while_news_remains_busy(self):
+        agent = season.Coordinator(self.root)
+        agent.first_tick = False
+        agent.next_plan = float("inf")
+        with closing(season._db(self.root)) as db, db:
+            db.execute("INSERT INTO season_services(service,next_at,updated) VALUES('results','',?)",
+                       (store.iso(self.now),))
+        news_job = Future()
+        def finish_sheet():
+            future, = [f for f, (_, row) in agent.futures.items() if row["service"] == "match_sheets"]
+            result = future.result(timeout=15)
+            agent.tick()
+            return result
+        try:
+            with (patch.dict(season._SERVICES, {"match_sheets": 60, "news": 60}, clear=True),
+                  patch.object(agent.pools["news"], "submit", return_value=news_job) as long_news,
+                  patch.object(sheets.news_sources, "_get", side_effect=self.get)):
+                agent.tick()
+                self.assertEqual(finish_sheet()["checked"], 1)
+                self.now += timedelta(minutes=1)
+                agent.tick()
+                self.assertEqual(finish_sheet()["checked"], 0)
+                self.now += timedelta(minutes=2)
+                agent.tick()
+                self.assertEqual(finish_sheet()["checked"], 1)
+                self.assertEqual(self.urls, [sheets.INDEX, sheets.MATCH+"1234"] * 2)
+                self.assertFalse(news_job.done())
+                long_news.assert_called_once()
+                with patch.object(season, "sync_news", return_value={"articles_added": 2}):
+                    legacy = season._service(self.root, "news", self.now, {})["match_sheets"]
+                self.assertEqual(legacy["checked"], 1)
+                self.assertEqual(legacy["checked_at"], store.iso(self.now))
+                self.assertEqual(len(self.urls), 4)
+        finally:
+            news_job.set_result({})
+            agent.close()
+
+    def test_invalid_match_reports_keep_receipts_and_distinguish_the_failed_check(self):
+        for key, changes in (("home or away", {"teams": {"home": {"name": "Arsenal"}, "away": {"name": "Chelsea"}}}),
+                             ("pregame state", {"status": {"short": "1H"}}),
+                             ("kickoff", {"date_utc": store.iso(self.kick + timedelta(minutes=1))})):
+            with self.subTest(key=key), patch.dict(self.report, changes):
+                self.now += timedelta(minutes=3)
+                result = self.poll()
+                row = sheets.latest(self.root, self.game, self.now)
+                self.assertEqual(row["failure_stage"], "match_validation")
+                self.assertIn(key, row["reason"])
+                self.assertFalse(row["formal_eligible"])
+                self.assertNotIn("teams", row)
+                self.assertEqual(row["report_received_at"], store.iso(self.now))
+                self.assertEqual(len(row["index_sha256"]), 64)
+                self.assertEqual(len(row["response_sha256"]), 64)
+                self.assertEqual(dict(season_health.service_problems("match_sheets", result)),
+                                 {self.game["fixture_id"]: row["reason"]})
 
     def test_fixture_specific_receipt_cutoff_correction_and_no_forecast_mutation(self):
         self.assertEqual(self.poll()["observations"][0]["state"], "reported")

@@ -71,6 +71,10 @@ def service_problems(name, result):
     if name == "history":
         for err in result.get("catalog_errors", []):
             yield "catalog", str(err.get("error") or err)
+    elif name == "match_sheets":
+        for entry in result.get("observations", []):
+            if entry["state"] in ("unavailable", "source_conflict"):
+                yield entry["fixture_id"], entry.get("reason") or entry["state"]
     elif name == "news":
         weights = result.get("player_weights") or {}
         if weights.get("alert"):

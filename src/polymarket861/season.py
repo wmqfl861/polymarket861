@@ -606,14 +606,24 @@ def _service(root, name, now, options):
         from .result_feed import sync_season
 
         return sync_season(root, year_of(now))
-    if name == "news":
+    if name == "match_sheets":
         from . import wire_match_sheets
 
-        try:
-            sheets = wire_match_sheets.collect(root)
-        except (OSError, sqlite3.Error, ValueError) as exc:
-            sheets = {"state": "error", "reason": str(exc)}
-        return sync_news(root, history_root=options.get("football_root")) | {"match_sheets": sheets}
+        return wire_match_sheets.collect(root)
+    if name == "news":
+        result = sync_news(root, history_root=options.get("football_root"))
+        # The previous news summary included the sheet poll. Keep its status
+        # available to readers with the independent poll's actual clock.
+        with closing(_db(root)) as db:
+            row = db.execute(
+                "SELECT updated,result FROM season_services WHERE service='match_sheets' AND result IS NOT NULL"
+            ).fetchone()
+        sheets = {"state": "awaiting_first_check"}
+        if row:
+            latest = json.loads(row["result"])
+            sheets = (latest["summary"] if not latest["error"] else {"state": "error", "reason": latest["error"]})
+            sheets = dict(sheets, checked_at=row["updated"])
+        return dict(result, match_sheets=sheets)
     if name == "settlements":
         from .settlement import sync
 
@@ -800,6 +810,7 @@ _SERVICES = {
     "settlements": 180,
     "history": 120,
     "news": 60,
+    "match_sheets": 60,
 }
 _SERVICE_LEASE = timedelta(minutes=5)
 
@@ -837,7 +848,7 @@ class Coordinator:
                 ("book", workers),
                 ("metadata", max(2, workers // 2)),
                 ("paper", max(2, workers // 2)),
-                ("service", 5),
+                ("service", 6),
                 ("news", 1),
             )
         }

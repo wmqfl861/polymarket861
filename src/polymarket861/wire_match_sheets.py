@@ -102,12 +102,20 @@ def _observation(game, index, index_seen, reply, ident, now):
     kick = store.instant(game["kickoff"])
     if not kick - WINDOW <= store.instant(published) <= store.instant(at) < kick:
         raise ValueError("match report outside the pre-kickoff announcement window")
-    if (reply.url != MATCH + str(ident) or type(row.get("fixture_id")) is not int or row["fixture_id"] != ident
-            or row.get("competition") != "epl" or row["league"].get("id") != 39
-            or row["league"].get("season") != football.season_year(game["season"])
-            or store.iso(row["date_utc"]) != store.iso(kick) or not _unplayed(row)
-            or not all(_same_team(game[s], row["teams"][s]["name"]) for s in ("home", "away"))):
-        raise ValueError("match report identity or pregame state disagrees with the local fixture")
+    if reply.url != MATCH + str(ident) or type(row.get("fixture_id")) is not int or row["fixture_id"] != ident:
+        raise ValueError("match report provider fixture identity mismatch")
+    if (
+        not isinstance(row.get("league"), dict)
+        or row["league"].get("season") != football.season_year(game["season"])
+        or row.get("competition") != "epl" or row["league"].get("id") != 39
+    ):
+        raise ValueError("match report competition or season mismatch")
+    if store.iso(row["date_utc"]) != store.iso(kick):
+        raise ValueError("match report kickoff mismatch")
+    if not all(_same_team(game[s], row["teams"][s]["name"]) for s in ("home", "away")):
+        raise ValueError("match report home or away club mismatch")
+    if not _unplayed(row):
+        raise ValueError("match report lacks an unambiguous pregame state")
     teams = {side: _starters(side, game, row) for side in ("home", "away")}
     if {p["id"] for p in teams["home"]} & {p["id"] for p in teams["away"]}:
         raise ValueError("starter appears for both clubs")
@@ -124,7 +132,13 @@ def _claim(root, now):
     with closing(store.connect(root)) as db:
         db.row_factory = sqlite3.Row
         dbscope.prepare(db, "wire-match-sheets", SCHEMA)
-        candidates = [g for g in news._schedule(db, store.iso(now)) if
+        stamp, end = store.iso(now), store.iso(now + WINDOW)
+        # The common idle case only needs the indexed kickoff range. A hit
+        # still goes through the authoritative as-of schedule and revisions.
+        if not db.execute("SELECT 1 FROM fixture_versions WHERE kickoff>? AND kickoff<=? AND known_at<=? LIMIT 1",
+                          (stamp, end, stamp)).fetchone():
+            return []
+        candidates = [g for g in news._schedule(db, stamp) if
                       news_scope.competition(g) == "epl" and g["precision"] in {"minute", "second"}
                       and now < store.instant(g["kickoff"]) <= now + WINDOW]
         if not candidates:
@@ -177,36 +191,52 @@ def collect(root, *, getter=None):
     get = getter or news_sources._get
     results = []
     errors = (OSError, ValueError, TypeError, AttributeError, KeyError, IndexError)
+    index_receipt = {}
+    upstream_stage = "fixture_index"
     try:
         index = get(INDEX)
+        index_receipt = {"index_sha256": hashlib.sha256(index.body).hexdigest(),
+                         "index_received_at": store.iso(index.received_at)}
         if index.url != INDEX:
             raise ValueError("unexpected Touchline fixtures URL")
         doc, _ = news_sources._wire_header(index.body, store.iso(index.received_at), {})
         rows = doc["data"]
         if not isinstance(rows, list):
             raise ValueError("invalid Touchline fixture index")
-        sha = hashlib.sha256(index.body).hexdigest()
         upstream_error = None
     except errors as exc:
         upstream_error = exc
     for game in games:
         retry = 0
+        receipts = dict(index_receipt)
+        stage = upstream_stage
         try:
             if upstream_error is not None:
                 raise upstream_error
+            stage = "fixture_identity"
             ident = _match_id(game, rows)
+            stage = "match_request"
             reply = get(MATCH + str(ident))
-            item = _observation(game, sha, store.iso(index.received_at), reply, ident, store.now_utc())
+            stage = "match_validation"
+            receipts["report_received_at"] = store.iso(reply.received_at)
+            item = _observation(game, index_receipt["index_sha256"], index_receipt["index_received_at"],
+                                reply, ident, store.now_utc())
         except errors as exc:
-            item = {"fixture_id": game["fixture_id"], "kickoff": game["kickoff"], "state": "unavailable",
-                    "received_at": store.now_utc(), "reason": str(exc), "formal_eligible": False,
+            if stage == "match_validation" and isinstance(reply.body, bytes):
+                receipts["response_sha256"] = hashlib.sha256(reply.body).hexdigest()
+            item = {**receipts, "fixture_id": game["fixture_id"], "kickoff": game["kickoff"], "state": "unavailable",
+                    "received_at": store.now_utc(), "failure_stage": stage, "reason": str(exc), "formal_eligible": False,
                     "schedule_version": game["version"]}
             retry = max(0, min(86400, int(getattr(exc, "retry_after", 0) or 0)))
             if getattr(exc, "code", None) == 429:
                 upstream_error = exc
+                upstream_stage = "provider_backoff"
                 retry = max(INTERVAL.total_seconds(), retry)
         state = _save(root, game, item, retry)
-        results.append({"fixture_id": game["fixture_id"], "state": state})
+        summary = {"fixture_id": game["fixture_id"], "state": state}
+        if state == "unavailable":
+            summary.update(failure_stage=item["failure_stage"], reason=item["reason"])
+        results.append(summary)
     return {"checked": len(results), "observations": results}
 
 
