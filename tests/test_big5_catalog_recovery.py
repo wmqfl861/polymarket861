@@ -356,6 +356,40 @@ class TestCatalogRecovery(unittest.TestCase):
         self.assertEqual((len(first_keys), len(second_keys)), (1, 1))
         self.assertNotEqual(first_keys, second_keys)
 
+    def test_focused_event_pair_revalidates_a_cached_response_and_still_rejects_stale_http(self):
+        root = big5.research_root(self.data)
+        cached = {}
+        requests = []
+
+        def from_cache(url, params=None, **kwargs):
+            key = (url, (params or {}).get("_pm861_asof"))
+            requests.append(key)
+            if key not in cached:
+                cached[key] = fixture.gamma(url, params, **kwargs)
+            return replace(cached[key], requested_at=self.now(), received_at=self.now())
+
+        with patch.object(provider, "get", side_effect=from_cache):
+            first = big5._refresh(root, fixture.BASE, fresh_required=True)
+            self.offset += 120
+            second = big5._refresh(root, fixture.BASE, fresh_required=True)
+        self.assertEqual((first["gaps"], second["gaps"]), ([], []))
+        self.assertEqual(first["events"], [fixture.BASE, fixture.BASE + "-more-markets"])
+        self.assertEqual(second["events"], first["events"])
+        self.assertEqual([r[0] for r in requests[:2]], [r[0] for r in requests[2:]])
+        self.assertEqual(requests[0][1], requests[1][1])
+        self.assertEqual(requests[2][1], requests[3][1])
+        self.assertNotEqual(requests[0][1], requests[2][1])
+
+        def stale(url, params=None, **kwargs):
+            reply = fixture.gamma(url, params, **kwargs)
+            return replace(reply, headers={**reply.headers, "age": "292"})
+
+        with patch.object(provider, "get", side_effect=stale) as get:
+            rejected = big5._refresh(root, fixture.BASE, fresh_required=True)
+        self.assertEqual(get.call_count, 1)
+        self.assertEqual(rejected["events"], [])
+        self.assertIn("fresh Gamma event HTTP receipt unavailable", rejected["gaps"][0]["error"])
+
     def test_stale_middle_page_keeps_previous_country_success_and_unaffected_peer(self):
         tags = {tag: sport for sport, (_, tag) in big5.MARKETS.items()}
 

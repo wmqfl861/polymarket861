@@ -244,6 +244,11 @@ def _watch_scope(leagues, start, end, rolling):
     return _args(leagues, start, end)
 
 
+def _gamma_cache_window():
+    # Revalidate the cached URL without changing the required HTTP receipt clocks.
+    return int(provider.moment(now_utc()).timestamp()) // 30
+
+
 def _catalog_one(root, league, start, end, pages, page_size, offset, sports):
     initial_offset = offset
     identity = _sports_row(sports, league)
@@ -261,7 +266,7 @@ def _catalog_one(root, league, start, end, pages, page_size, offset, sports):
     first_stale_offset = None
     # Gamma's CDN may replay a page for minutes despite Cache-Control: no-cache.
     # Share a key for the walk and its retries. Date and Age still grade every page.
-    cache_window = int(provider.moment(now_utc()).timestamp()) // 30
+    cache_window = _gamma_cache_window()
     for _ in range(pages):
         params = {
             "tag_id": identity["tag"],
@@ -437,11 +442,12 @@ def _refresh(root, main, *, fresh_required=False):
     league = main.split("-", 1)[0]
     events, gaps, bindings = [], [], {}
     pair = None
+    params = {"_pm861_asof": _gamma_cache_window()} if fresh_required else None
     for slug in (main, main + "-more-markets"):
         try:
             event, reply, sha = archive.research_fetch(
                 root, "league_event", slug, provider.GAMMA + "/events/slug/" + slug,
-                attempts=1 if fresh_required else 3,
+                params=params, attempts=1 if fresh_required else 3,
             )
             if fresh_required and not provider.fresh_observation(reply):
                 raise ValueError("fresh Gamma event HTTP receipt unavailable")
