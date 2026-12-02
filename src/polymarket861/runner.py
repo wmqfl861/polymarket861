@@ -530,49 +530,55 @@ def run_due(data_dir, root=None, *, evidence_path=None, versions=(), workers=2):
         if s["cutoff"] >= observed
         and (s["version"] == "B1" or s["version"].startswith("B1@"))
     ]
-    schedules = batch = None
-    preflight = {"lead_hours": _SCHEDULE_NOTICE // timedelta(hours=1), "checked": len(upcoming), "blocked": []}
-    if checking or upcoming:
-        schedules, batch = _verify_batch(data_dir, upcoming, checking)
-        preflight["verification"] = batch
-        for slot in checking + upcoming:
-            match = schedules.fixtures.get(slot["fixture_id"])
-            if not match or match["kickoff"] != slot["kickoff"]:
-                slot["schedule_reason"] = "registered schedule changed during dispatch"
-            elif match["fixed_b1_block_reason"]:
-                slot["schedule_reason"] = match["fixed_b1_block_reason"]
-        preflight["blocked"] = [s for s in upcoming if s.get("schedule_reason")]
-        due.extend(s for s in waiting if s.get("schedule_reason"))
-        waiting = [s for s in waiting if not s.get("schedule_reason")]
-    if waiting:
-        # Persist the deferral for status/restarts. Another scheduler may already
-        # own or have completed the same slot; its state takes precedence.
-        with closing(_open(data_dir)) as db, db:
-            db.executemany(
-                "INSERT INTO forecast_dispatch(key,fixture_id,kickoff,horizon,version,mode,cutoff,state,updated_at,error) "
-                "VALUES(:key,:fixture_id,:kickoff,:horizon,:version,:mode,:cutoff,:state,:updated_at,:error) "
-                "ON CONFLICT(key) DO UPDATE SET state=excluded.state,updated_at=excluded.updated_at,error=excluded.error "
-                "WHERE forecast_dispatch.state='waiting_schedule'",
-                [s | {"updated_at": observed} for s in waiting],
-            )
-    # Expired slots can be numerous after downtime; jobs that still have a real deadline run first.
-    due.sort(
-        key=lambda s: (
-            store.instant(s["cutoff"]) < clock,
-            s["cutoff"],
-            s["fixture_id"],
-            s["version"],
-        )
-    )
+    def priority(slot):
+        return (slot["cutoff"] < observed, slot["cutoff"], slot["fixture_id"], slot["version"])
+
+    checking_keys = {slot["key"] for slot in checking}
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        records = list(
-            pool.map(
-                lambda s: _run_one(
-                    data_dir, root, evidence_path, s, release, schedules, batch
-                ),
-                due,
+        futures = {}
+
+        def submit(slot, schedules=None, batch=None):
+            futures[slot["key"]] = pool.submit(
+                _run_one, data_dir, root, evidence_path, slot, release, schedules, batch
             )
-        )
+
+        # A fixed schedule check can take longer than a decision window. Start
+        # independent, live decisions while it runs. Expired claims can also be
+        # reconciled immediately when only prospective warnings remain.
+        for slot in sorted(due, key=priority):
+            if slot["key"] not in checking_keys and (not checking or slot["cutoff"] >= observed):
+                submit(slot)
+
+        schedules = batch = None
+        preflight = {"lead_hours": _SCHEDULE_NOTICE // timedelta(hours=1), "checked": len(upcoming), "blocked": []}
+        if checking or upcoming:
+            schedules, batch = _verify_batch(data_dir, upcoming, checking)
+            preflight["verification"] = batch
+            for slot in checking + upcoming:
+                match = schedules.fixtures.get(slot["fixture_id"])
+                if not match or match["kickoff"] != slot["kickoff"]:
+                    slot["schedule_reason"] = "registered schedule changed during dispatch"
+                elif match["fixed_b1_block_reason"]:
+                    slot["schedule_reason"] = match["fixed_b1_block_reason"]
+            preflight["blocked"] = [s for s in upcoming if s.get("schedule_reason")]
+            due.extend(s for s in waiting if s.get("schedule_reason"))
+            waiting = [s for s in waiting if not s.get("schedule_reason")]
+        if waiting:
+            # Persist the deferral for status/restarts. Another scheduler may already
+            # own or have completed the same slot; its state takes precedence.
+            with closing(_open(data_dir)) as db, db:
+                db.executemany(
+                    "INSERT INTO forecast_dispatch(key,fixture_id,kickoff,horizon,version,mode,cutoff,state,updated_at,error) "
+                    "VALUES(:key,:fixture_id,:kickoff,:horizon,:version,:mode,:cutoff,:state,:updated_at,:error) "
+                    "ON CONFLICT(key) DO UPDATE SET state=excluded.state,updated_at=excluded.updated_at,error=excluded.error "
+                    "WHERE forecast_dispatch.state='waiting_schedule'",
+                    [s | {"updated_at": observed} for s in waiting],
+                )
+        due.sort(key=priority)
+        for slot in due:
+            if slot["key"] not in futures:
+                submit(slot, schedules, batch)
+        records = [futures[slot["key"]].result() for slot in due]
     records.extend(waiting)
     summary = {
         "observed_at": observed,

@@ -55,6 +55,50 @@ class RunnerTests(unittest.TestCase):
     def dispatch(self, **kwargs):
         return runner.run_due(self.data,self.root,evidence_path=self.evidence,**kwargs)
 
+    def test_candidate_can_seal_while_fixed_preflight_is_unavailable(self):
+        self.fixtures()
+        with clock(self.known):
+            pipeline.register_recipe(self.data, "independent-b0", "B0")
+        candidate_started = threading.Event()
+        make_forecast = pipeline.make_forecast
+
+        def forecast(*args, **kwargs):
+            if kwargs["version"] == "independent-b0":
+                candidate_started.set()
+            return make_forecast(*args, **kwargs)
+
+        def unavailable(*args, **kwargs):
+            self.assertTrue(candidate_started.wait(10), "candidate was held behind the fixed preflight")
+            raise OSError("fixed evidence unavailable")
+
+        with clock("2030-08-19T14:58Z"), redirect_stderr(io.StringIO()), patch.object(
+            pipeline, "make_forecast", side_effect=forecast
+        ), patch.object(
+            schedule_consensus, "fixed_schedules", side_effect=unavailable
+        ), self.assertRaisesRegex(OSError, "fixed evidence unavailable"):
+            self.dispatch(versions=("B1", "independent-b0"))
+        jobs = {row["version"]: row for row in runner.runner_status(self.data)["jobs"]}
+        self.assertEqual(jobs["B1"]["state"], "waiting_schedule")
+        self.assertEqual(jobs["independent-b0"]["state"], "done")
+        with closing(store.connect(self.data)) as db:
+            seals = db.execute("SELECT model_version,digest FROM forecast_seals").fetchall()
+        self.assertEqual([tuple(r) for r in seals], [("independent-b0", jobs["independent-b0"]["digest"])])
+
+    def test_elapsed_slot_is_recorded_even_when_future_preflight_fails(self):
+        games = self.fixtures(2)
+        with clock("2030-08-18T16:00Z"):
+            store.register_fixture(self.data, games[1] | {
+                "kickoff": "2030-08-20T17:00:00Z", "known_at": store.now_utc(), "round_id": 1
+            })
+        with clock("2030-08-19T15:01Z"), redirect_stderr(io.StringIO()), patch.object(
+            schedule_consensus, "fixed_schedules", side_effect=OSError("future evidence unavailable")
+        ), self.assertRaisesRegex(OSError, "future evidence unavailable"):
+            self.dispatch()
+        status = runner.runner_status(self.data)
+        self.assertEqual([(r["fixture_id"], r["state"]) for r in status["jobs"]],
+                         [(games[0]["fixture_id"], "missed")])
+        self.assertIn("future evidence unavailable", status["last_schedule_preflight"]["error"])
+
     def test_evidence_churn_retains_two_retry_levels_and_seal_margin(self):
         self.fixtures()
         original = schedule_consensus.fixed_schedules
