@@ -84,9 +84,11 @@ class PublicBacktestTest(unittest.TestCase):
             self.mutate(op, document)
         return encode(document)
 
-    def run_cli(self, *extra, local=None):
+    def run_cli(self, *extra, local=None, source=None):
         args = ["--data-dir", str(self.state), "football", "backtest"]
-        args += [str(local)] if local is not None else ["--shared-public", "--shared-seasons", "2023-24", "2024-25"]
+        if source is None:
+            source = [str(local)] if local is not None else ["--shared-public", "--shared-seasons", "2023-24", "2024-25"]
+        args += source
         args += ["--league", "epl", "--from-season", "2024-25", "--to-season", "2024-25", "--horizons", "60",
                  "--archive-lag-hours", "24", "--bootstrap", "0", *extra]
         self.manifest = encode({"format": "shared-history-v1", "dataset_id": public.DATASET,
@@ -142,6 +144,43 @@ class PublicBacktestTest(unittest.TestCase):
             self.assertRegex(trace["response_sha256"], r"^[a-f0-9]{64}$")
         self.assertIn("--shared-public", shared["reproduce"]["command"])
         self.assertNotIn("backtest INPUT", shared["reproduce"]["command"])
+
+    def test_no_source_and_explicit_original_use_the_selected_readers(self):
+        direct = self.root / "original" / self.rows[1]["path"]
+        direct.parent.mkdir(parents=True)
+        direct.write_bytes(self.bodies[self.rows[1]["path"]])
+        ordinary, original = self.root / "ordinary.jsonl", self.root / "original.jsonl"
+        status, out, err = self.run_cli("--details", str(ordinary), source=[])
+        self.assertEqual(status, 0, err)
+        receipt = json.loads(out)["input_provenance"]["shared_history"]
+        self.assertEqual(receipt["public_query"]["selection"], "default")
+        self.assertEqual([q["op"] for q in self.calls], ["list", "manifest", "read"])
+        self.assertEqual(self.calls[-1]["paths"], [self.rows[1]["path"]])
+        self.calls.clear()
+        status, out, err = self.run_cli("--details", str(original), source=["--original", str(direct)])
+        self.assertEqual(status, 0, err)
+        self.assertEqual(self.calls, [])
+        self.assertNotIn("shared_history", json.loads(out)["input_provenance"])
+        self.assertIn("--original INPUT", json.loads(out)["reproduce"]["command"])
+        self.assertTrue(ordinary.stat().st_size)
+        self.assertEqual(ordinary.read_bytes(), original.read_bytes())
+
+    def test_default_center_does_not_fall_back_or_accept_an_original_with_center_clocks(self):
+        from polymarket861 import football
+
+        def deny(op, response):
+            if op == "list":
+                response["entries"][0]["audience"] = "private"
+        self.mutate = deny
+        with patch.object(football, "_cli_load", side_effect=AssertionError("unexpected original reader")):
+            status, _, err = self.run_cli(source=[])
+            self.assertEqual(status, 2)
+            self.assertIn("scope mismatch", err)
+            self.calls.clear()
+            status, _, err = self.run_cli(source=["--original", "archive", "--shared-as-of", self.received])
+            self.assertEqual(status, 2)
+            self.assertIn("--original", err)
+            self.assertEqual(self.calls, [])
 
     def test_wrong_release_publisher_scope_version_and_digest_fail_before_reads(self):
         for field, wrong in [("publisher", "other"), ("audience", "private"),

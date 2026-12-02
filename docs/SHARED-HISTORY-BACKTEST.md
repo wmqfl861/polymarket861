@@ -1,13 +1,28 @@
 # 足球回测读取中心历史快照
 
-`pm861 football backtest --shared-public` 从本机已登记的 Herdr 项目绑定找到 Alpha，通过标准输入调用固定公共读口 `pm-history-public-read`。它每次查询 `list`、核实固定版本的 `manifest`，再把所选赛季的原路径放进 `read` 的 `paths` 数组，按清单的 SHA-256 和字节数核验正文。运行账户需要能调用已安装的 `hc`。以下命令读取 2022/23 做预热，对 2023/24 做 T−60 回测。
+数据卷安装的普通命令 `pm861 football backtest` 在省略输入路径时使用正式中心。它通过已登记的 Herdr 项目绑定调用 Alpha 的固定公共读口 `pm-history-public-read`，每次查 `list` 和固定版本的 `manifest`，再以 `paths` 读取选定原件，核对收件标识、时钟、字节数和 SHA-256。显式 `--shared-public` 继续可用。缺少已发布赛季、路由故障、权限不符或校验失败都会返回非零。当前回测账户需要能执行已安装的 `hc`。
+
+在项目目录运行以下命令，可按注册英超协议对两个赛季做一次 T−60 回测。第二季使用第一季作预热。
 
 ```sh
-pm861 --data-dir "$RUN_STATE" football backtest --shared-public \
-  --shared-seasons 2022-23 2023-24 --from-season 2023-24 --to-season 2023-24 \
+pm861 --data-dir ./replay-state football backtest --league epl \
+  --from-season 2022-23 --to-season 2023-24 \
   --horizons 60 --archive-lag-hours 24 --bootstrap 200 --seed 861 \
-  --summary-output "$RESULT_DIR/summary.json" --details "$RESULT_DIR/matches.ndjson"
+  --summary-output ./replay-results/center.json --details ./replay-results/center.ndjson
 ```
+
+显式选择原库时，`--original PATH` 接受已有赛季文件，或包含 `YYYY-YY/<国家>.1.json` 的原库检出目录。令 `ORIGINAL` 指向只含相同输入赛季的目录，可逐行对账。
+
+```sh
+pm861 --data-dir ./original-replay-state football backtest --league epl \
+  --original "$ORIGINAL" --from-season 2022-23 --to-season 2023-24 \
+  --horizons 60 --archive-lag-hours 24 --bootstrap 200 --seed 861 \
+  --summary-output ./replay-results/original.json --details ./replay-results/original.ndjson
+```
+
+此前 753 行英超回执采用项目最初的英超协议，调用时省略 `--league`。显式 `--league epl` 使用注册联赛的比赛标识和输出字段。与旧回执逐字节比较时，两端均须使用旧回执的协议。对其他注册联赛用 `--league lal|bun|sea|fl1` 选择。
+
+这份发行版覆盖的赛季文件共有 76 份。英超和德甲始于 2010/11，西甲 2012/13，意甲 2013/14，法甲 2014/15，各到 2026/27；可评分场数取决于该季文件已含的赛果及回放时钟。十一联赛专用研究命令继续使用自己的输入。NBA 的六季已校勘终场 CSV 已通过中心读回并在研究引擎中复算。日常 `pm861 nba model backtest` 使用本地历史比赛库，显式 `--archive` 只接受固定的 FiveThirtyEight `nbaallelo.csv`。该命令尚无以这份中心派生 CSV 替换本地输入的适配。
 
 首个固定公共版本为 `peer-openfootball-history / git-e6744429ee39-65dabb82a8e4`，清单 SHA-256 为 `8e9877b48ca004697f21c466478f446d79560a8f775ea011bdf3c829c471deed`。汇总的 `input_provenance.shared_history.public_query.calls` 给出实际请求和响应的 SHA-256 及时钟。中心可见时间取正文入库和版本公开时间中较晚者。本运行目录下的 `shared-history-public.sqlite3` 保存每个已核实收件在此直读入口的首次可见时间。省略 `--shared-as-of` 时采用本次核验完成时间，重放早先截止点时需复用有相应收件记录的运行目录。省略 `--shared-seasons` 时只读取评分区间内的赛季。
 
@@ -32,7 +47,7 @@ pm861 --data-dir "$RUN_STATE" football backtest "$CENTER_MANIFEST" \
   --summary-output "$RESULT_DIR/summary.json" --details "$RESULT_DIR/matches.ndjson"
 ```
 
-默认读取既有英超协议的 `YYYY-YY/en.1.json`。按项目既有协议，`--league lal|bun|sea|fl1|epl` 选择相应的注册联赛。用 `--shared-seasons` 逐个指定输入赛季，包含全部评分赛季及需要的预热赛季。例如 `--shared-seasons 2022-23 2023-24` 配合 `--from-season 2023-24 --to-season 2023-24` 可用前一季训练、后一季评分。省略全部共享参数时，原有的普通本地历史目录和单文件用法照常。
+默认读取既有英超协议的 `YYYY-YY/en.1.json`。用 `--shared-seasons` 可另行指定预热赛季。例如 `--shared-seasons 2022-23 2023-24` 配合 `--from-season 2023-24 --to-season 2023-24` 可用前一季训练、后一季评分。显式提供本地位置参数的既有脚本继续读取该输入。
 
 中心清单包含 `format`、`dataset_id`、`version`、`files`。每条文件记录包含上游相对路径 `path`、`receipt_id`、`sha256`、`bytes`、可空的 `source_published_at`、`publisher_received_at` 和 `supersedes_receipt_id`。版本内路径唯一。数据集的版本由中心分配；来源的 Git 提交单独登记在可见性回执。后续更正使用固定的新版本，旧版本仍可复算。示例中的日期和收据仅说明字段形状。
 

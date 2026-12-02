@@ -14,9 +14,12 @@ from . import league_registry
 
 
 def add_backtest_options(parser):
-    group = parser.add_argument_group("read from a shared-history-v1 center export")
-    group.add_argument("--shared-public", action="store_true",
-                       help="query the pinned public OpenFootball release through the registered Alpha relay")
+    group = parser.add_argument_group("historical inputs")
+    sources = group.add_mutually_exclusive_group()
+    sources.add_argument("--shared-public", action="store_true",
+                         help="use the pinned public center (default when no input path is given)")
+    sources.add_argument("--original", metavar="PATH", type=Path,
+                         help="read the original local archive or season file, including local evidence")
     group.add_argument("--shared-history-sha256", metavar="SHA256", help="pin the positional center manifest file")
     group.add_argument("--shared-dataset", metavar="DATASET_ID")
     group.add_argument("--shared-version", metavar="VERSION")
@@ -97,18 +100,27 @@ def _copy_body(root, row, destination):
 
 
 def load_backtest_inputs(args, load_local):
-    if getattr(args, "shared_public", False):
+    original = getattr(args, "original", None)
+    export = any(getattr(args, k, None) is not None for k in (
+        "shared_history_sha256", "shared_dataset", "shared_version", "shared_visibility", "shared_visibility_sha256"))
+    selection = getattr(args, "shared_seasons", None) is not None or getattr(args, "shared_as_of", None) is not None
+    explicit_public = getattr(args, "shared_public", False)
+    if original is not None:
+        _require(args.path is None and not (export or selection or explicit_public),
+                 "--original PATH cannot be combined with a positional path or center options")
+        return load_local(Namespace(**{**vars(args), "path": original}))
+    if explicit_public or (args.path is None and not export):
         from . import shared_history_public
 
         return shared_history_public.load_inputs(args, _load_export, load_local)
-    _require(args.path is not None, "supply a local input path or --shared-public")
-    fields = ("shared_history_sha256", "shared_dataset", "shared_version", "shared_as_of",
-              "shared_visibility", "shared_visibility_sha256", "shared_seasons")
-    supplied = [getattr(args, field, None) is not None for field in fields]
-    if not any(supplied):
-        return load_local(args)
-    _require(all(supplied), "supply all shared-history options, including exact input seasons")
-    return _load_export(args, load_local)
+    if export:
+        fields = ("path", "shared_history_sha256", "shared_dataset", "shared_version", "shared_as_of",
+                  "shared_visibility", "shared_visibility_sha256", "shared_seasons")
+        _require(all(getattr(args, field, None) is not None for field in fields),
+                 "supply all shared-history export options, including a manifest and exact input seasons")
+        return _load_export(args, load_local)
+    _require(not selection, "center selection options cannot be combined with a local archive")
+    return load_local(args)
 
 
 def _load_export(args, load_local):

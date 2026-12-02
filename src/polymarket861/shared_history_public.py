@@ -237,6 +237,7 @@ def load_inputs(args, load_export, load_local):
         fixtures, provenance = load_export(Namespace(**{**vars(args), **options}), load_local)
         provenance["shared_history"]["public_query"] = {
             "transport": "registered Herdr relay to pm-history-public-read on stdin",
+            "selection": "explicit" if getattr(args, "shared_public", False) else "default",
             "audience": "shared", "calls": calls,
             "consumer_clock_scope": "earliest verified direct read recorded in this backtest state",
         }

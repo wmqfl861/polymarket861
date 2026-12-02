@@ -1607,14 +1607,17 @@ def _cli_backtest(args):
                          + (("league_registry.py",) if league is not None else ()))
         },
     }
+    if getattr(args, "original", None) is not None:
+        result["reproduce"]["input"] = "Supply the original local archive or season file as INPUT."
+        result["reproduce"]["command"] = result["reproduce"]["command"].replace("backtest INPUT", "backtest --original INPUT", 1)
     if "shared_history" in provenance:
         from shlex import join
 
         receipt = provenance["shared_history"]
-        if getattr(args, "shared_public", False):
+        if "public_query" in receipt:
             from . import shared_history_public
 
-            options = ["--shared-public"]
+            options = ["--shared-public"] if args.shared_public else []
             result["reproduce"]["input"] = "Use the registered public relay and the same consumer observation state."
             result["reproduce"]["command"] = result["reproduce"]["command"].replace("backtest INPUT", "backtest", 1)
             result["reproduce"]["source_code_sha256"]["shared_history_public.py"] = hashlib.sha256(
@@ -1750,7 +1753,7 @@ def register(subparsers):
             type=Path,
             nargs="?" if public_reader else None,
             help="directory with SEASON/<country>.1.json or one matching season file"
-                 + ("; omit when using --shared-public" if public_reader else ""),
+                 + ("; omit to use the pinned public center" if public_reader else ""),
         )
         p.add_argument(
             "--evidence",
