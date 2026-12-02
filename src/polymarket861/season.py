@@ -1,7 +1,6 @@
 """One durable EPL matchday coordinator for collection, forecasts and paper accounts."""
 
 import json
-import sqlite3
 import sys
 import time
 import uuid
