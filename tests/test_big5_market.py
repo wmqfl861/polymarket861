@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 
 from polymarket861 import (
     big5_market as big5,
+    contract_storage,
     market_archive as archive,
     market_provider as provider,
 )
@@ -358,6 +359,67 @@ class TestDomesticMarket(unittest.TestCase):
         self.assertEqual(week["by_league"]["sea"]["closing_slots_due"], 60)
         self.assertEqual(week["by_league"]["sea"]["closing_slots_complete"], 0)
         self.assertEqual(week["observed_http_status_errors"]["429"], 0)
+
+    def test_terminal_reconstructs_only_latest_receipt_for_each_contract(self):
+        fixture = BASE.replace(DAY, "2020-01-12")
+        root = big5.research_root(self.root)
+        open_db = big5._db
+        with closing(open_db(root)) as db:
+            with db:
+                db.execute(
+                    "INSERT INTO big5_events VALUES(?,?,?,?,?,?,?,?,?)",
+                    (fixture, fixture, "sea", "2020-01-12T14:00:00Z", "1", "2", "3", "t", "s"),
+                )
+                for event, condition, slug, second, digest in (
+                    (fixture, "one", "home", 2, "d"),
+                    (fixture, "one", "home", 2, "b"),  # Equal receipt times: larger SHA wins.
+                    (fixture, "one", "home", 1, "f"),
+                    (fixture, "delisted", "home", 0, "c"),  # Condition changed on the same slug.
+                    (fixture, "one", "away", 0, "a"),  # Same condition, different slug.
+                    (fixture, None, "legacy", 0, "e"),
+                    ("other-fixture", "one", "home", 3, "9"),
+                ):
+                    contract_storage.record(
+                        db, event, event, f"2020-01-12T14:00:0{second}Z", digest * 64,
+                        {"condition_id": condition, "slug": slug, "tokens": [digest + "2", digest + "1"]},
+                    )
+                # A sibling presentation can cite the exact same page receipt.
+                contract_storage.record(
+                    db, fixture, fixture + "-more-markets", "2020-01-12T14:00:02Z", "d" * 64,
+                    {"condition_id": "one", "slug": "home", "tokens": ["other"]},
+                )
+                # Older noncanonical payloads are returned byte-for-byte by the view.
+                db.execute("UPDATE ma_contracts SET payload=? WHERE market_slug='legacy'",
+                           ('{ "slug": "legacy" }',))
+
+            expected = [
+                json.loads(row[0]) for row in db.execute(
+                    "SELECT payload FROM (SELECT payload,row_number() OVER (PARTITION BY "
+                    "condition_id,market_slug ORDER BY received_at DESC,sha DESC) n "
+                    "FROM ma_contracts WHERE fixture=?) WHERE n=1", (fixture,),
+                )
+            ]
+            reconstructed = []
+
+            def render(*args):
+                reconstructed.append(args[-1])
+                return db.execute("SELECT json_replace(?,?,?,?,?)", args).fetchone()[0]
+
+            def measured_db(path):
+                conn = open_db(path)
+                conn.create_function("json_replace", 5, render)
+                return conn
+
+            with (
+                patch.object(big5, "_db", side_effect=measured_db),
+                patch.object(big5, "_refresh", return_value={"events": [fixture], "gaps": []}),
+                patch.object(big5, "_selection", return_value=({}, {})) as select,
+            ):
+                big5.terminal(self.root, fixture)
+        select.assert_called_once_with(expected, True, include_closed=True)
+        self.assertEqual(next(row["tokens"] for row in expected if row.get("source_sha256") == "d" * 64),
+                         ["d2", "d1"])
+        self.assertCountEqual(reconstructed, [digest * 64 for digest in ("a", "c", "d")])
 
     def test_real_token_pair_terminal_and_wrong_identity_remains_pending(self):
         past_day = "2020-01-12"

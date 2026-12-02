@@ -1016,12 +1016,17 @@ def terminal(data_dir, fixture):
     }
     if fixture not in sources["events"]:
         return _record_run(root, report, started)
-    # Delistings must not erase the obligation to follow the original token IDs.
+    # Follow delisted token IDs too. Reconstruct bodies only for the winning receipts.
     with closing(_db(root)) as db:
         rows = db.execute(
-            "SELECT payload FROM (SELECT payload,row_number() OVER (PARTITION BY condition_id,"
-            "market_slug ORDER BY received_at DESC,sha DESC) n FROM ma_contracts WHERE fixture=?) "
-            "WHERE n=1",
+            """WITH ranked AS (
+                SELECT id, row_number() OVER (
+                    PARTITION BY condition_id,market_slug ORDER BY received_at DESC,sha DESC,id ASC
+                ) AS n
+                FROM ma_contract_receipts WHERE fixture=?
+            )
+            SELECT c.payload FROM ranked JOIN ma_contracts c ON c.rowid=ranked.id
+            WHERE ranked.n=1 ORDER BY c.condition_id,c.market_slug""",
             (fixture,),
         )
         observed = [json.loads(r[0]) for r in rows]
