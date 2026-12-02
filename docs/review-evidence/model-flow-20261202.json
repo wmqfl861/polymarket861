@@ -1,0 +1,354 @@
+{
+  "format": "pm861-model-recommendation-health-v1",
+  "recorded_at": "2026-12-02T19:07:37.362325Z",
+  "time_zone": "UTC",
+  "scans": [
+    {
+      "invocation": "operator",
+      "at": "2026-12-02T17:11:54.224105+00:00",
+      "archive_sha256": "b4d3e4dfac3f019967d525edf804a17096c238ee3d3d7b16f6f99ebb73a4c534",
+      "commit": "ac3892d2f8147dbac9eceb1ba29172eb7d94bc05",
+      "research_picks": 0,
+      "evidence_holds": {
+        "football": 10,
+        "nba": 11
+      },
+      "football_directions": 64,
+      "football_fixtures": 8,
+      "invalid_football_observations": 0,
+      "nba_directions": 26,
+      "nba_fixtures": 11,
+      "odds_competitions": 17,
+      "odds_markets": 1338,
+      "odds_state": "ok",
+      "extra_leagues_with_schedule_and_market_ok": 11,
+      "stdout_matches_archive": true,
+      "stderr_bytes": 0,
+      "stdout_sha256": "c6de8293c317c2ed5a6a2f142871529c9a13241967aa47bd6fa64125ed7b03ff"
+    },
+    {
+      "invocation": "scheduled",
+      "at": "2026-12-02T17:20:49.617776+00:00",
+      "archive_sha256": "a1163b6a820e39a1f0fad3c5f1c8fb33a7a8a2ef764d9c21d8e26bd4c2790835",
+      "commit": "ac3892d2f8147dbac9eceb1ba29172eb7d94bc05",
+      "research_picks": 0,
+      "evidence_holds": {
+        "football": 10,
+        "nba": 11
+      },
+      "football_directions": 64,
+      "football_fixtures": 8,
+      "invalid_football_observations": 0,
+      "nba_directions": 18,
+      "nba_fixtures": 8,
+      "odds_competitions": 17,
+      "odds_markets": 1338,
+      "odds_state": "ok",
+      "extra_leagues_with_schedule_and_market_ok": 11
+    },
+    {
+      "invocation": "scheduled",
+      "at": "2026-12-02T18:05:25.966788+00:00",
+      "archive_sha256": "3d4fa66a0cff040b5c4cedaab32f130698e67c0ebe5e9a1de7a55bb26f62e1cd",
+      "commit": "667472abe0c09ddede74bde8ca61958cea2eb375",
+      "research_picks": 0,
+      "evidence_holds": {
+        "football": 9,
+        "nba": 11
+      },
+      "football_directions": 72,
+      "football_fixtures": 9,
+      "invalid_football_observations": 0,
+      "nba_directions": 26,
+      "nba_fixtures": 11,
+      "odds_competitions": 17,
+      "odds_markets": 1315,
+      "odds_state": "ok",
+      "extra_leagues_with_schedule_and_market_ok": 11
+    },
+    {
+      "invocation": "operator",
+      "at": "2026-12-02T18:26:40.083084+00:00",
+      "archive_sha256": "112fd7f9673971d3d5f49e584d54ed26e2aa69dfd705f384e23153fcefb317b6",
+      "commit": "667472abe0c09ddede74bde8ca61958cea2eb375",
+      "research_picks": 0,
+      "evidence_holds": {
+        "football": 9,
+        "nba": 11
+      },
+      "football_directions": 72,
+      "football_fixtures": 9,
+      "invalid_football_observations": 0,
+      "nba_directions": 26,
+      "nba_fixtures": 11,
+      "odds_competitions": 17,
+      "odds_markets": 1316,
+      "odds_state": "ok",
+      "extra_leagues_with_schedule_and_market_ok": 11,
+      "stdout_matches_archive": true,
+      "stderr_bytes": 0,
+      "stdout_sha256": "c335231edf578965665abd3a8a5ce8016b647f5f45ee1d2550cb6128d2b24d47"
+    }
+  ],
+  "paper_release": {
+    "commit": "667472abe0c09ddede74bde8ca61958cea2eb375",
+    "package_files": 170,
+    "local_code_files": 13,
+    "replays_before_and_after": [
+      {
+        "as_of": "2026-12-02T17:47:54.910969Z",
+        "positions": 6,
+        "redemptions": 6,
+        "position_differences": 0,
+        "account_differences": 0
+      },
+      {
+        "as_of": "2026-12-02T17:47:54.910969Z",
+        "positions": 6,
+        "redemptions": 6,
+        "position_differences": 0,
+        "account_differences": 0
+      }
+    ]
+  },
+  "collector_release": {
+    "base": "6844caf945491e26083c5112c3e677f5e2782e61",
+    "code_commit": "3f330bf8d4f7ab656d242839fec5474f5c7a3164",
+    "package_files": 122,
+    "changed_from_running": {
+      "big5_market.py": {
+        "old": "ab2d2999eaa006ad7bb991de5c10ea045da86a6e3536bc6be59e23d245cc5716",
+        "new": "74652ce44305c0fd0a8c0af5de7a738d5fa57a273e381669657da67bad262deb"
+      },
+      "cli.py": {
+        "old": "4f8b61740d61d426d6ce96a03b5cc9bd6b73498055c724641eef512b27f64d90",
+        "new": "f4603e73fdcb711e83af0ac7ad4fd876c5ee40d9579e23363a77bb67b69ddc1d"
+      },
+      "market_watch_health.py": {
+        "old": "29ce995db8a5d19c474c99518fc19eae8b540df5a8fc5af301f320990df9b32e",
+        "new": "f73ea31ab76a3a459c5de9b6bd4ebdce83f4bcd3036da15a6bf016d7fa154c10"
+      }
+    },
+    "dependency_versions_equal": true,
+    "wheel_sha256": "ed8f449bdbedbe0323ae5f1656040b7b65311e787ee783fe98cd596eb6897a3c",
+    "cli_registration_backport_sha256": "7e141077d48515237c5f9758de00316edff00098bb64354aaf4551cc1aeb612d"
+  },
+  "collector": {
+    "unit": "polymarket861-five-watch.service",
+    "watchdog_timer": "polymarket861-five-watchdog.timer",
+    "watch_started_at": "2026-12-02T18:20:04.494460Z",
+    "first_walk_status_at": "2026-12-02T18:22:22Z",
+    "first_walk_already_reported": [
+      "lal",
+      "bun",
+      "sea"
+    ],
+    "still_in_first_walk": [
+      "fl1"
+    ],
+    "all_four_fresh_at": "2026-12-02T18:24:28.779560Z",
+    "catalog_max_age_s": 600,
+    "catalog_by_league": {
+      "bun": {
+        "last_success_at": "2026-12-02T18:21:18.292593Z",
+        "age_seconds": 190.486967,
+        "state": "fresh"
+      },
+      "fl1": {
+        "last_success_at": "2026-12-02T18:22:44.374265Z",
+        "age_seconds": 104.405295,
+        "state": "fresh"
+      },
+      "lal": {
+        "last_success_at": "2026-12-02T18:20:45.993665Z",
+        "age_seconds": 222.785895,
+        "state": "fresh"
+      },
+      "sea": {
+        "last_success_at": "2026-12-02T18:22:17.687541Z",
+        "age_seconds": 131.092019,
+        "state": "fresh"
+      }
+    },
+    "bounded_capture_readback_at": "2026-12-02T18:29:54.701963Z",
+    "bounded_sample_captures": 42,
+    "token_observations": {
+      "requested_tokens": 444,
+      "received_tokens": 444,
+      "fresh_tokens": 444,
+      "two_sided_tokens": 444,
+      "event_gaps": 0
+    },
+    "batch_errors_in_sample": 0,
+    "focused_pair_http_age_s": [
+      1.014,
+      0.842
+    ],
+    "dropin_before_sha256": "3bf8647175adfb5d0f1026c42b2a926e33d4118518e40c3fefd9f980603c94ea",
+    "dropin_after_sha256": "14e2ae53af558950f7d0c1ab133edecb3220a0ef28de4ca8b593c92e1ad6bc6f"
+  },
+  "domestic_forecast_counts": {
+    "as_of": "2026-12-02T17:47:15.126604+00:00",
+    "leagues": {
+      "lal": {
+        "scored_editions": [
+          38,
+          "2026-11-30T22:14:25.219604Z"
+        ],
+        "sealed_job_rows": [
+          181,
+          "2026-12-02T16:55:59.842109Z"
+        ],
+        "states": {
+          "missed": 1,
+          "pending": 21,
+          "sealed": 181
+        }
+      },
+      "bun": {
+        "scored_editions": [
+          34,
+          "2026-11-29T21:08:00.880194Z"
+        ],
+        "sealed_job_rows": [
+          103,
+          "2026-11-29T21:08:08.850799Z"
+        ],
+        "states": {
+          "missed": 1,
+          "pending": 18,
+          "sealed": 103
+        }
+      },
+      "sea": {
+        "scored_editions": [
+          39,
+          "2026-11-30T22:09:23.233448Z"
+        ],
+        "sealed_job_rows": [
+          260,
+          "2026-12-02T10:22:45.755892Z"
+        ],
+        "states": {
+          "missed": 1,
+          "pending": 20,
+          "sealed": 260
+        }
+      },
+      "fl1": {
+        "scored_editions": [
+          38,
+          "2026-12-02T09:26:18.390909Z"
+        ],
+        "sealed_job_rows": [
+          108,
+          "2026-12-02T09:26:33.803843Z"
+        ],
+        "states": {
+          "missed": 1,
+          "pending": 18,
+          "sealed": 108
+        }
+      }
+    }
+  },
+  "nba": {
+    "at": "2026-12-02T17:46:26.825730+00:00",
+    "nba_scheduled_fixtures": 11,
+    "injuries": {
+      "bigballs": {
+        "state": "sample_received",
+        "ingested_at": "2026-12-01T23:40:12.160006Z",
+        "player_status_rows": 441
+      },
+      "dunkapi": {
+        "state": "sample_received",
+        "ingested_at": "2026-12-01T22:55:10.657181Z",
+        "player_status_rows": 111
+      }
+    },
+    "gdelt": {
+      "state": "ok",
+      "observed_at": "2026-12-02T17:32:34.831340Z",
+      "rows": 1607
+    },
+    "grade_versions": 306,
+    "latest_grade_at": "2026-12-02T07:01:36.365819Z"
+  },
+  "epl": {
+    "approved_model": "B1@2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f",
+    "forecast_window_utc": [
+      "2026-12-02T18:25:00Z",
+      "2026-12-02T18:30:00Z"
+    ],
+    "expected_fixtures": 4,
+    "observed_at": "2026-12-02T19:07:37.762849Z",
+    "recorded_seals": 0,
+    "dispatch_rows_by_state": {
+      "missed": 4
+    },
+    "collector_deadline_miss_alerts": 4,
+    "research_queue": {
+      "done": 601
+    },
+    "native_preflight_ms": 1376595.755,
+    "preflight_overlapping_this_window": [
+      "2026-12-02T18:23:17.179466Z",
+      "2026-12-02T18:38:19.800685Z"
+    ]
+  },
+  "tests": {
+    "initial_scan": {
+      "ci_run": 46930025024,
+      "test_counts_by_python": {
+        "3.12": 1157,
+        "3.13": 1157,
+        "3.11": 1157
+      },
+      "result": "success"
+    },
+    "continuous_watch": {
+      "ci_run": 46932959617,
+      "test_counts_by_python": {
+        "3.11": 1159,
+        "3.12": 1159,
+        "3.13": 1159
+      },
+      "result": "success"
+    },
+    "paper_and_market_cli": {
+      "ci_run": 46934393480,
+      "test_counts_by_python": {
+        "3.13": 1160,
+        "3.12": 1160,
+        "3.11": 1160
+      },
+      "result": "success"
+    },
+    "per_league_watch": {
+      "ci_run": 46935527492,
+      "test_counts_by_python": {
+        "3.12": 1161,
+        "3.11": 1161,
+        "3.13": 1161
+      },
+      "result": "success"
+    },
+    "local": {
+      "model_evidence_odds_strategy_ledger": 149,
+      "watch_regression": 41,
+      "installed_collector": 3,
+      "signal_readiness_before": "two failures at the original 15-second deadline",
+      "signal_readiness_after": "pass"
+    }
+  },
+  "storage": {
+    "as_of": "2026-12-02T19:07:37.842023Z",
+    "available_bytes": 12590481408,
+    "reserve_bytes": 12590681703,
+    "warnings": [
+      "disk_below_20gb",
+      "projected_full_retention_exceeds_headroom"
+    ]
+  }
+}
