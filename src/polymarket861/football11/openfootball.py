@@ -26,16 +26,29 @@ MONTHS = {
     )
 }
 
+_WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 _DATE = re.compile(
     r"^\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+([A-Z][a-z]{2})\s+(\d{1,2})(?:\s+(\d{4}))?\s*$"
 )
 _HEADER_RANGE = re.compile(
-    r"^#\s*Date\s+\w{3}\s+([A-Z][a-z]{2})\s+(\d{1,2})(?:\s+(\d{4}))?\s+-\s+\w{3}\s+([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{4})"
+    r"^#\s*Dates?\s+\w{3}\s+([A-Z][a-z]{2})\s+(\d{1,2})(?:\s+(\d{4}))?\s+-\s+\w{3}\s+([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{4})"
 )
 _STAGES = re.compile(r"^#\s*Stages\s+(.*)$")
 _ROUND = re.compile(r"^\s*[▪»]\s*(.+?)\s*$")
 _MATCH = re.compile(
-    r"^\s*(?:(\d{1,2}[:.]\d{2})\s+)?(?P<home>\S.*?)\s+v\s+(?P<away>\S.*?)(?:\s{2,}(?P<rest>\S.*))?\s*$"
+    r"^\s*(?:\d{1,2}[:.]\d{2}\s+)?(?P<home>\S.*?)\s+v\s+(?P<away>\S.*?)"
+    r"(?:(?:\s{2,}|\s+(?=\d{1,2}-\d{1,2}(?:\s|$)))(?P<rest>\S.*))?\s*$"
+)
+# Match-sheet exports place regulation and half-time scores between the two teams.
+# Scorers and officials are listed on separate, usually parenthesized lines.
+_MIDDLE_SCORE = re.compile(
+    r"^\s*(?:(?:\d{1,2}[:.]\d{2})\s+)?(?P<home>[^()#=\s].*?)\s+"
+    r"(?P<rest>\d{1,2}-\d{1,2}(?:\s+\(\d{1,2}-\d{1,2}\))?)\s+"
+    r"(?P<away>[^()#=\s][^();]*?)\s*$"
+)
+_SPECIAL = re.compile(
+    r"\b(?:a\.?e\.?t\.?|pen(?:\.|s|alties)?|awarded|abandoned|abd\.?|walkover|w/o)\b",
+    re.IGNORECASE,
 )
 _SCORE = re.compile(r"(\d+)-(\d+)")
 
@@ -73,14 +86,26 @@ def read_txt(text: str, league: str, season: str):
     start_year = end_year = start_month = None
     current_round = None
     current_date = None
+    # With no date-range header, require a written year before resolving short dates.
+    season_range = re.fullmatch(r"(\d{4})[-/](\d{2}|\d{4})", str(season))
+    season_years = ()
+    if season_range:
+        first = int(season_range[1])
+        if season_range[2] in (str(first + 1), str(first + 1)[-2:]):
+            season_years = (first, first + 1)
+    anchor_year = None
     for raw in text.splitlines():
         line = raw.rstrip("\n")
         if line.startswith("#"):
             m = _HEADER_RANGE.match(line)
             if m and end_year is None:
                 end_year = int(m.group(6))
-                start_year = int(m.group(3)) if m.group(3) else end_year
                 start_month = MONTHS.get(m.group(1))
+                final_month = MONTHS.get(m.group(4))
+                if m.group(3):
+                    start_year = int(m.group(3))
+                elif start_month and final_month:
+                    start_year = end_year - int(start_month > final_month)
             s = _STAGES.match(line)
             if s:
                 stage_names = [
@@ -95,26 +120,41 @@ def read_txt(text: str, league: str, season: str):
         r = _ROUND.match(line)
         if r:
             current_round = r.group(1)
+            current_date = None
             continue
         d = _DATE.match(line)
         if d:
             month = MONTHS.get(d.group(1))
             day = int(d.group(2))
             if d.group(3):
-                year = int(d.group(3))
-            elif start_year is not None and start_year != end_year:
-                # Cross-year season: months from the opening month onwards belong to the first year.
-                year = start_year if month >= start_month else end_year
-            else:
+                anchor_year = int(d.group(3))
+                years = (anchor_year,)
+            elif end_year is not None:
                 year = end_year
-            try:
-                current_date = (
-                    dt.date(year, month, day).isoformat() if (year and month) else None
-                )
-            except ValueError:
-                current_date = None
+                if start_year and start_month and month and month >= start_month:
+                    year = start_year
+                years = (year,)
+            elif anchor_year in season_years:
+                years = season_years
+            else:
+                years = (anchor_year,) if anchor_year else ()
+            current_date = None
+            for year in years:
+                if month is None:
+                    break
+                try:
+                    date = dt.date(year, month, day)
+                except ValueError:
+                    continue
+                # Headerless cross-year files supply a weekday that distinguishes
+                # the two candidate years, including rescheduled earlier rounds.
+                if len(years) == 1 or date.weekday() == _WEEKDAYS.index(line.strip()[:3]):
+                    current_date = date.isoformat()
+                    break
             continue
         m = _MATCH.match(line)
+        if not m and not _SPECIAL.search(line):
+            m = _MIDDLE_SCORE.match(line)
         if not m:
             continue
         has, h90, a90, display, decided = _parse_txt_score(m.group("rest"))
