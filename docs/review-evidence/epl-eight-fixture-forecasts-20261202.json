@@ -1,0 +1,535 @@
+{
+  "format": "pm861-epl-pregame-observations-20261202-v1",
+  "observation_archive": "20261202T182640.083084Z.json",
+  "observation_archive_sha256": "112fd7f9673971d3d5f49e584d54ed26e2aa69dfd705f384e23153fcefb317b6",
+  "archived_at": "2026-12-02T18:26:40.083084+00:00",
+  "price_screen_entered": 0,
+  "market_directions_for_eight": 64,
+  "method": "One pregame publication, three native Yes directions from the same fixture, seal and model evaluation. No match outcome or later input.",
+  "personnel_readback_sha256": "9e228bee0d5b1fb47c255430f114cc770d1587e376a72a0f38d78b141dc22b43",
+  "personnel_cutoffs": {
+    "article_revisions_t60": 138,
+    "both_reported_by_kickoff": 7,
+    "both_reported_by_t60": 0,
+    "fixtures_with_news_only_editions": 8,
+    "news_only_editions": 70,
+    "sheet_observations_before_kickoff": 8,
+    "sides_with_availability_article": 16,
+    "sides_with_availability_claim": 16,
+    "sides_with_news_check": 16,
+    "sides_with_usage": 16,
+    "team_sides": 16,
+    "unavailable_by_kickoff": 1
+  },
+  "news_only_changed_at_latest_pre_cutoff": 7,
+  "formal_personnel_registry": {
+    "ev_facts": 0,
+    "ev_source_checks": 0,
+    "ev_source_versions": 0
+  },
+  "evidence_holds_by_domain_fixture_count": {
+    "schedule": 8,
+    "player_form": 8,
+    "lineups": 8,
+    "team_news": 8,
+    "availability": 8
+  },
+  "fixtures": [
+    {
+      "sport": "football",
+      "league": "epl",
+      "game_id": "epl/2026-27/chelsea/crystal-palace",
+      "fixture": "epl-che-cry-2026-12-02",
+      "home": "Chelsea FC",
+      "away": "Crystal Palace FC",
+      "kickoff": "2026-12-02T19:30:00.000000Z",
+      "as_of": "2026-12-02T18:23:55.183002Z",
+      "seal": "7c11f3fb99faf95fbc9bfb8d4e79d8c2b396663b42c8acd63f74d4a3f3d3e494",
+      "probability_source": "archived_model_market_observation",
+      "forecast_status": "archived_research_observation",
+      "research_only": true,
+      "probabilities": {
+        "home": "0.573044868155753",
+        "draw": "0.2215849052717864",
+        "away": "0.20537022657246076"
+      },
+      "recommendation": "not_recommended",
+      "price_screen_entered": false,
+      "hold_reasons": [
+        "availability.home.latest_availability_differs_from_priced_facts",
+        "availability.away.latest_availability_differs_from_priced_facts",
+        "player_form.home.no_verified_team_player_form_review",
+        "player_form.away.affected_player_minutes_or_role_unreconciled",
+        "team_news.home.material_club_event_outside_forecast",
+        "team_news.away.no_verified_team_team_news_review",
+        "lineups.home.no_fixture_starting_eleven",
+        "lineups.away.no_fixture_starting_eleven",
+        "schedule.home.no_regular_forecast_seal",
+        "schedule.away.no_regular_forecast_seal"
+      ],
+      "source_model_horizon": "news_update",
+      "t60_cutoff": "2026-12-02T18:30:00.000000Z",
+      "regular_forecast_seals_before_kickoff": [],
+      "sheet_observations_before_kickoff": [
+        {
+          "body_received_utc": "2026-12-02T18:55:02.610052Z",
+          "both_XI_counts": {
+            "away": 11,
+            "home": 11
+          },
+          "index_received_utc": "2026-12-02T18:54:58.303292Z",
+          "native_index_sha256": "4c29771a46117b8756109a3474dae10ede8cbdc1d62cf711615faf0983e37ae0",
+          "native_report_sha256": "d57cb62164a5d7f855de9f230e92116f1ab4b6d5987ef752a27abd5fd35be80a",
+          "provider_snapshot_utc": "2026-12-02T18:55:02.320710Z",
+          "reason": null,
+          "received_utc": "2026-12-02T18:55:02.610240Z",
+          "recorded_utc": "2026-12-02T18:55:12.211561Z",
+          "registered_by_t60": false,
+          "research_only": true,
+          "source_record_fingerprint": "8f13e6c7b349490d90be0f1d394f2542372c1a3e119b9c988d4aa90eac5812c9",
+          "state": "reported"
+        }
+      ],
+      "news_only_t60": {
+        "applied": 3,
+        "changed": 1,
+        "created": "2026-12-02T01:14:05.249222Z",
+        "decision": "2026-12-02T00:56:53.330985Z"
+      }
+    },
+    {
+      "sport": "football",
+      "league": "epl",
+      "game_id": "epl/2026-27/hull-city/nottingham-forest",
+      "fixture": "epl-hul-not-2026-12-02",
+      "home": "Hull City AFC",
+      "away": "Nottingham Forest FC",
+      "kickoff": "2026-12-02T19:30:00.000000Z",
+      "as_of": "2026-12-02T18:23:55.183002Z",
+      "seal": "9075cbda064fa35989bf709233820310e4d8fa13cd0df37bde5bd59d09521245",
+      "probability_source": "archived_model_market_observation",
+      "forecast_status": "archived_research_observation",
+      "research_only": true,
+      "probabilities": {
+        "home": "0.4374150794752463",
+        "draw": "0.28857910150729654",
+        "away": "0.2740058190174569"
+      },
+      "recommendation": "not_recommended",
+      "price_screen_entered": false,
+      "hold_reasons": [
+        "availability.home.stale_or_future_receipt",
+        "availability.away.latest_availability_differs_from_priced_facts",
+        "player_form.home.no_verified_team_player_form_review",
+        "player_form.away.no_verified_team_player_form_review",
+        "team_news.home.no_verified_team_team_news_review",
+        "team_news.away.no_verified_team_team_news_review",
+        "lineups.home.no_fixture_starting_eleven",
+        "lineups.away.no_fixture_starting_eleven",
+        "schedule.home.no_regular_forecast_seal",
+        "schedule.away.no_regular_forecast_seal"
+      ],
+      "source_model_horizon": "news_update",
+      "t60_cutoff": "2026-12-02T18:30:00.000000Z",
+      "regular_forecast_seals_before_kickoff": [],
+      "sheet_observations_before_kickoff": [
+        {
+          "body_received_utc": "2026-12-02T18:55:19.017090Z",
+          "both_XI_counts": {
+            "away": 11,
+            "home": 11
+          },
+          "index_received_utc": "2026-12-02T18:54:58.303292Z",
+          "native_index_sha256": "4c29771a46117b8756109a3474dae10ede8cbdc1d62cf711615faf0983e37ae0",
+          "native_report_sha256": "023345b853fdd37e94ee36a99e9f531a5576aee337ab42c963afd3db15edd406",
+          "provider_snapshot_utc": "2026-12-02T18:55:17.436370Z",
+          "reason": null,
+          "received_utc": "2026-12-02T18:55:19.017299Z",
+          "recorded_utc": "2026-12-02T18:55:19.725565Z",
+          "registered_by_t60": false,
+          "research_only": true,
+          "source_record_fingerprint": "4872995dd5a47aafbdf68ce1558b853a86767b98d87ef9d34d9d7d1b664d1d6f",
+          "state": "reported"
+        }
+      ],
+      "news_only_t60": {
+        "applied": 7,
+        "changed": 1,
+        "created": "2026-12-02T01:24:45.642456Z",
+        "decision": "2026-12-02T01:14:16.458357Z"
+      }
+    },
+    {
+      "sport": "football",
+      "league": "epl",
+      "game_id": "epl/2026-27/liverpool/sunderland",
+      "fixture": "epl-liv-sun-2026-12-02",
+      "home": "Liverpool FC",
+      "away": "Sunderland AFC",
+      "kickoff": "2026-12-02T19:30:00.000000Z",
+      "as_of": "2026-12-02T18:23:55.183002Z",
+      "seal": "ba830eef9306231cd6631a52e758c18331f2c94a87d2a2f7ebec213e3c06c755",
+      "probability_source": "archived_model_market_observation",
+      "forecast_status": "archived_research_observation",
+      "research_only": true,
+      "probabilities": {
+        "home": "0.6216360953653748",
+        "draw": "0.2308506706213484",
+        "away": "0.14751323401327696"
+      },
+      "recommendation": "not_recommended",
+      "price_screen_entered": false,
+      "hold_reasons": [
+        "availability.home.stale_or_future_receipt",
+        "availability.away.latest_availability_differs_from_priced_facts",
+        "player_form.home.affected_player_minutes_or_role_unreconciled",
+        "player_form.away.no_verified_team_player_form_review",
+        "team_news.home.material_club_event_outside_forecast",
+        "team_news.away.no_verified_team_team_news_review",
+        "lineups.home.no_fixture_starting_eleven",
+        "lineups.away.no_fixture_starting_eleven",
+        "schedule.home.no_regular_forecast_seal",
+        "schedule.away.no_regular_forecast_seal"
+      ],
+      "source_model_horizon": "news_update",
+      "t60_cutoff": "2026-12-02T18:30:00.000000Z",
+      "regular_forecast_seals_before_kickoff": [],
+      "sheet_observations_before_kickoff": [
+        {
+          "body_received_utc": "2026-12-02T18:55:25.422418Z",
+          "both_XI_counts": {
+            "away": 11,
+            "home": 11
+          },
+          "index_received_utc": "2026-12-02T18:54:58.303292Z",
+          "native_index_sha256": "4c29771a46117b8756109a3474dae10ede8cbdc1d62cf711615faf0983e37ae0",
+          "native_report_sha256": "4a066e12682c1292c7ad81273f1e6b316d2d43981d98283ac8874d7459e78c3b",
+          "provider_snapshot_utc": "2026-12-02T18:55:25.276527Z",
+          "reason": null,
+          "received_utc": "2026-12-02T18:55:25.422596Z",
+          "recorded_utc": "2026-12-02T18:55:27.023990Z",
+          "registered_by_t60": false,
+          "research_only": true,
+          "source_record_fingerprint": "7d0a3c98023eb5fb3a5f007b77bad9df5f05cc8ce9a6857a097891d5b63af021",
+          "state": "reported"
+        }
+      ],
+      "news_only_t60": {
+        "applied": 12,
+        "changed": 1,
+        "created": "2026-12-02T16:29:36.542300Z",
+        "decision": "2026-12-02T16:17:06.654489Z"
+      }
+    },
+    {
+      "sport": "football",
+      "league": "epl",
+      "game_id": "epl/2026-27/manchester-city/leeds-united",
+      "fixture": "epl-mac-lee-2026-12-02",
+      "home": "Manchester City FC",
+      "away": "Leeds United FC",
+      "kickoff": "2026-12-02T19:30:00.000000Z",
+      "as_of": "2026-12-02T18:23:55.183002Z",
+      "seal": "cc831a9f1f5be5b5f7b85d45791e026304aaa20ac2bf38e776eb2332c586e847",
+      "probability_source": "archived_model_market_observation",
+      "forecast_status": "archived_research_observation",
+      "research_only": true,
+      "probabilities": {
+        "home": "0.5826992057145965",
+        "draw": "0.23669329680824527",
+        "away": "0.18060749747715824"
+      },
+      "recommendation": "not_recommended",
+      "price_screen_entered": false,
+      "hold_reasons": [
+        "availability.home.latest_availability_differs_from_priced_facts",
+        "availability.away.latest_availability_differs_from_priced_facts",
+        "player_form.home.no_verified_team_player_form_review",
+        "player_form.away.no_verified_team_player_form_review",
+        "team_news.home.no_verified_team_team_news_review",
+        "team_news.away.material_club_event_outside_forecast",
+        "lineups.home.no_fixture_starting_eleven",
+        "lineups.away.no_fixture_starting_eleven",
+        "schedule.home.no_regular_forecast_seal",
+        "schedule.away.no_regular_forecast_seal"
+      ],
+      "source_model_horizon": "news_update",
+      "t60_cutoff": "2026-12-02T18:30:00.000000Z",
+      "regular_forecast_seals_before_kickoff": [],
+      "sheet_observations_before_kickoff": [
+        {
+          "body_received_utc": null,
+          "both_XI_counts": {
+            "away": 0,
+            "home": 0
+          },
+          "index_received_utc": null,
+          "native_index_sha256": null,
+          "native_report_sha256": null,
+          "provider_snapshot_utc": null,
+          "reason": "match report identity or pregame state disagrees with the local fixture",
+          "received_utc": "2026-12-02T18:55:28.805963Z",
+          "recorded_utc": "2026-12-02T18:55:28.907681Z",
+          "registered_by_t60": false,
+          "research_only": true,
+          "source_record_fingerprint": "6a38b31d27ac9a84245b916db68f77cc3ba769be2e6fce9fe2736cb83a57ee62",
+          "state": "unavailable"
+        }
+      ],
+      "news_only_t60": {
+        "applied": 0,
+        "changed": 0,
+        "created": "2026-12-02T08:24:59.796877Z",
+        "decision": "2026-12-02T08:09:54.472886Z"
+      }
+    },
+    {
+      "sport": "football",
+      "league": "epl",
+      "game_id": "epl/2026-27/bournemouth/brighton-hove-albion",
+      "fixture": "epl-bou-bri-2026-12-02",
+      "home": "AFC Bournemouth",
+      "away": "Brighton & Hove Albion FC",
+      "kickoff": "2026-12-02T20:15:00.000000Z",
+      "as_of": "2026-12-02T18:23:55.183002Z",
+      "seal": "49e63d10291dff2a0cca44481b833b98f23508c20c8741c2c6b91fdf4a86f9e7",
+      "probability_source": "archived_model_market_observation",
+      "forecast_status": "archived_research_observation",
+      "research_only": true,
+      "probabilities": {
+        "home": "0.39972317856560646",
+        "draw": "0.26609618936622714",
+        "away": "0.3341806320681666"
+      },
+      "recommendation": "not_recommended",
+      "price_screen_entered": false,
+      "hold_reasons": [
+        "availability.home.latest_availability_differs_from_priced_facts",
+        "availability.away.latest_availability_differs_from_priced_facts",
+        "player_form.home.no_verified_team_player_form_review",
+        "player_form.away.no_verified_team_player_form_review",
+        "team_news.home.material_club_event_outside_forecast",
+        "team_news.away.material_club_event_outside_forecast",
+        "lineups.home.no_fixture_starting_eleven",
+        "lineups.away.no_fixture_starting_eleven",
+        "schedule.home.no_regular_forecast_seal",
+        "schedule.away.no_regular_forecast_seal"
+      ],
+      "source_model_horizon": "news_update",
+      "t60_cutoff": "2026-12-02T19:15:00.000000Z",
+      "regular_forecast_seals_before_kickoff": [],
+      "sheet_observations_before_kickoff": [
+        {
+          "body_received_utc": "2026-12-02T19:35:13.612217Z",
+          "both_XI_counts": {
+            "away": 11,
+            "home": 11
+          },
+          "index_received_utc": "2026-12-02T19:34:57.218861Z",
+          "native_index_sha256": "729b4537c318f4e5bac0511588f5a1b99b6df39557e462fdba2c09a32e630176",
+          "native_report_sha256": "dd3b804b22bdb17c4a21a6137c624528d28a4dd965f7fe69d621f43c7a1753c6",
+          "provider_snapshot_utc": "2026-12-02T19:35:13.373968Z",
+          "reason": null,
+          "received_utc": "2026-12-02T19:35:13.612453Z",
+          "recorded_utc": "2026-12-02T19:35:14.002816Z",
+          "registered_by_t60": false,
+          "research_only": true,
+          "source_record_fingerprint": "bce7d0233852a56b7b3bad8afe0295a8be8f0d1a9e2fd92fd294752e825707d4",
+          "state": "reported"
+        }
+      ],
+      "news_only_t60": {
+        "applied": 12,
+        "changed": 1,
+        "created": "2026-12-02T12:12:28.967723Z",
+        "decision": "2026-12-02T12:04:52.366616Z"
+      }
+    },
+    {
+      "sport": "football",
+      "league": "epl",
+      "game_id": "epl/2026-27/aston-villa/everton",
+      "fixture": "epl-ast-eve-2026-12-02",
+      "home": "Aston Villa FC",
+      "away": "Everton FC",
+      "kickoff": "2026-12-02T20:15:00.000000Z",
+      "as_of": "2026-12-02T18:23:55.183002Z",
+      "seal": "a3ccb9207a1fb2d528c32e79476cd36078acd81d6b557d2c78341372eee84aa4",
+      "probability_source": "archived_model_market_observation",
+      "forecast_status": "archived_research_observation",
+      "research_only": true,
+      "probabilities": {
+        "home": "0.46316622646085986",
+        "draw": "0.27551688793240553",
+        "away": "0.2613168856067347"
+      },
+      "recommendation": "not_recommended",
+      "price_screen_entered": false,
+      "hold_reasons": [
+        "availability.home.latest_availability_differs_from_priced_facts",
+        "availability.away.latest_availability_differs_from_priced_facts",
+        "player_form.home.no_verified_team_player_form_review",
+        "player_form.away.no_verified_team_player_form_review",
+        "team_news.home.material_club_event_outside_forecast",
+        "team_news.away.no_verified_team_team_news_review",
+        "lineups.home.no_fixture_starting_eleven",
+        "lineups.away.no_fixture_starting_eleven",
+        "schedule.home.no_regular_forecast_seal",
+        "schedule.away.no_regular_forecast_seal"
+      ],
+      "source_model_horizon": "news_update",
+      "t60_cutoff": "2026-12-02T19:15:00.000000Z",
+      "regular_forecast_seals_before_kickoff": [],
+      "sheet_observations_before_kickoff": [
+        {
+          "body_received_utc": "2026-12-02T19:34:58.815074Z",
+          "both_XI_counts": {
+            "away": 11,
+            "home": 11
+          },
+          "index_received_utc": "2026-12-02T19:34:57.218861Z",
+          "native_index_sha256": "729b4537c318f4e5bac0511588f5a1b99b6df39557e462fdba2c09a32e630176",
+          "native_report_sha256": "eb7b75b3509ef307faa34a41bb61a0d9d0217134b17ab612efef826c5c14ed12",
+          "provider_snapshot_utc": "2026-12-02T19:34:58.789408Z",
+          "reason": null,
+          "received_utc": "2026-12-02T19:34:58.815182Z",
+          "recorded_utc": "2026-12-02T19:35:08.321166Z",
+          "registered_by_t60": false,
+          "research_only": true,
+          "source_record_fingerprint": "ca1dddaaf575b8113bef5d171d29e8b0be2ec27772d2b9d5146df1fa7ba123b8",
+          "state": "reported"
+        }
+      ],
+      "news_only_t60": {
+        "applied": 1,
+        "changed": 1,
+        "created": "2026-12-02T01:49:15.641148Z",
+        "decision": "2026-12-02T01:43:51.047265Z"
+      }
+    },
+    {
+      "sport": "football",
+      "league": "epl",
+      "game_id": "epl/2026-27/brentford/arsenal",
+      "fixture": "epl-bre-ars-2026-12-02",
+      "home": "Brentford FC",
+      "away": "Arsenal FC",
+      "kickoff": "2026-12-02T20:15:00.000000Z",
+      "as_of": "2026-12-02T18:23:55.183002Z",
+      "seal": "33e10eadb1d4cdd9eb7174fbb4ec2de38d57b965761f56567c42c58b19015b29",
+      "probability_source": "archived_model_market_observation",
+      "forecast_status": "archived_research_observation",
+      "research_only": true,
+      "probabilities": {
+        "home": "0.2665949465894202",
+        "draw": "0.2765220636189594",
+        "away": "0.4568829897916204"
+      },
+      "recommendation": "not_recommended",
+      "price_screen_entered": false,
+      "hold_reasons": [
+        "availability.home.latest_availability_differs_from_priced_facts",
+        "availability.away.stale_or_future_receipt",
+        "player_form.home.no_verified_team_player_form_review",
+        "player_form.away.no_verified_team_player_form_review",
+        "team_news.home.material_club_event_outside_forecast",
+        "team_news.away.no_verified_team_team_news_review",
+        "lineups.home.no_fixture_starting_eleven",
+        "lineups.away.no_fixture_starting_eleven",
+        "schedule.home.no_regular_forecast_seal",
+        "schedule.away.no_regular_forecast_seal"
+      ],
+      "source_model_horizon": "news_update",
+      "t60_cutoff": "2026-12-02T19:15:00.000000Z",
+      "regular_forecast_seals_before_kickoff": [],
+      "sheet_observations_before_kickoff": [
+        {
+          "body_received_utc": "2026-12-02T19:35:18.211392Z",
+          "both_XI_counts": {
+            "away": 11,
+            "home": 11
+          },
+          "index_received_utc": "2026-12-02T19:34:57.218861Z",
+          "native_index_sha256": "729b4537c318f4e5bac0511588f5a1b99b6df39557e462fdba2c09a32e630176",
+          "native_report_sha256": "5f0980df09dfae70383caa37e5924472df581dfeabb2bef1b8d5e59340d041ca",
+          "provider_snapshot_utc": "2026-12-02T19:35:17.919316Z",
+          "reason": null,
+          "received_utc": "2026-12-02T19:35:18.211503Z",
+          "recorded_utc": "2026-12-02T19:35:24.213010Z",
+          "registered_by_t60": false,
+          "research_only": true,
+          "source_record_fingerprint": "77aafa45eeb5dedde74c0c248e6eb6869de84f29476ca58cf308df187e1007b7",
+          "state": "reported"
+        }
+      ],
+      "news_only_t60": {
+        "applied": 3,
+        "changed": 1,
+        "created": "2026-12-02T04:08:16.439086Z",
+        "decision": "2026-12-02T04:00:50.440303Z"
+      }
+    },
+    {
+      "sport": "football",
+      "league": "epl",
+      "game_id": "epl/2026-27/newcastle-united/manchester-united",
+      "fixture": "epl-new-mun-2026-12-02",
+      "home": "Newcastle United FC",
+      "away": "Manchester United FC",
+      "kickoff": "2026-12-02T20:15:00.000000Z",
+      "as_of": "2026-12-02T18:23:55.183002Z",
+      "seal": "8377b24e987d5a6d0c63fa291c5fdacc9e89f4561b6da5f1a1c7e90553647d21",
+      "probability_source": "archived_model_market_observation",
+      "forecast_status": "archived_research_observation",
+      "research_only": true,
+      "probabilities": {
+        "home": "0.49156435145981336",
+        "draw": "0.238412790347611",
+        "away": "0.27002285819257543"
+      },
+      "recommendation": "not_recommended",
+      "price_screen_entered": false,
+      "hold_reasons": [
+        "availability.home.latest_availability_differs_from_priced_facts",
+        "availability.away.latest_availability_differs_from_priced_facts",
+        "player_form.home.no_verified_team_player_form_review",
+        "player_form.away.no_verified_team_player_form_review",
+        "team_news.home.no_verified_team_team_news_review",
+        "team_news.away.material_club_event_outside_forecast",
+        "lineups.home.no_fixture_starting_eleven",
+        "lineups.away.no_fixture_starting_eleven",
+        "schedule.home.no_regular_forecast_seal",
+        "schedule.away.no_regular_forecast_seal"
+      ],
+      "source_model_horizon": "news_update",
+      "t60_cutoff": "2026-12-02T19:15:00.000000Z",
+      "regular_forecast_seals_before_kickoff": [],
+      "sheet_observations_before_kickoff": [
+        {
+          "body_received_utc": "2026-12-02T19:35:25.501251Z",
+          "both_XI_counts": {
+            "away": 11,
+            "home": 11
+          },
+          "index_received_utc": "2026-12-02T19:34:57.218861Z",
+          "native_index_sha256": "729b4537c318f4e5bac0511588f5a1b99b6df39557e462fdba2c09a32e630176",
+          "native_report_sha256": "94c8fd0aab0fb640ebb07c4c342d317bc28076a03819a1e3b2f2d0b7490e61c0",
+          "provider_snapshot_utc": "2026-12-02T19:35:25.398821Z",
+          "reason": null,
+          "received_utc": "2026-12-02T19:35:25.501367Z",
+          "recorded_utc": "2026-12-02T19:35:33.815109Z",
+          "registered_by_t60": false,
+          "research_only": true,
+          "source_record_fingerprint": "42ae3293436130481e6089dc8497c118de423aa7c92ba3963d5d2afe7cb68ded",
+          "state": "reported"
+        }
+      ],
+      "news_only_t60": {
+        "applied": 4,
+        "changed": 1,
+        "created": "2026-12-01T19:54:26.483293Z",
+        "decision": "2026-12-01T19:37:51.966118Z"
+      }
+    }
+  ]
+}

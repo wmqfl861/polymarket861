@@ -1,0 +1,1807 @@
+{
+  "format": "pm861-all-fixture-acceptance-v1",
+  "paper_release": {
+    "previous": "646f7da6f8ba04bf0b0ec28a69c7d22ad63df1cc",
+    "commit": "208d1f288b0e418c8f7138e6f4ed0877c6649541",
+    "started_at": "2026-12-02T23:55:20.423108+00:00",
+    "finished_at": "2026-12-03T00:02:29.919159+00:00",
+    "ci": {
+      "conclusion": "success",
+      "headSha": "208d1f288b0e418c8f7138e6f4ed0877c6649541",
+      "status": "completed"
+    },
+    "log_sha256": {
+      "stage-installed.log": "af49511e89c11fd2d2f3bb1cc78b29cc7922968db6cce3c5c036b64a5289676d",
+      "verify-stage-installed.log": "6d6fe3542e0dad550a1b33c44ff7d9d6197739434927e4d5f987b6464c9f36d0",
+      "activate.log": "15f89c2573c0e3f93160e1b68a8e71cf1675057ca4f448494efcacc285321e10",
+      "verify-live.log": "10a2d070085330b837d740d0f8c34ac6760f471e5c5d9b8a8b2009f75e970738"
+    }
+  },
+  "integration_tests": {
+    "conclusion": "success",
+    "headSha": "208d1f288b0e418c8f7138e6f4ed0877c6649541",
+    "startedAt": "2026-12-02T23:45:26Z",
+    "status": "completed",
+    "updatedAt": "2026-12-02T23:51:00Z",
+    "jobs": [
+      {
+        "name": "unittest (3.13)",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T23:45:28Z",
+        "completedAt": "2026-12-02T23:50:16Z",
+        "tests": 1202,
+        "duration_seconds": 248.518
+      },
+      {
+        "name": "unittest (3.11)",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T23:45:29Z",
+        "completedAt": "2026-12-02T23:50:43Z",
+        "tests": 1202,
+        "duration_seconds": 268.759
+      },
+      {
+        "name": "unittest (3.12)",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T23:45:29Z",
+        "completedAt": "2026-12-02T23:50:17Z",
+        "tests": 1202,
+        "duration_seconds": 235.993
+      },
+      {
+        "name": "systemd-deploy",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T23:45:28Z",
+        "completedAt": "2026-12-02T23:49:09Z"
+      },
+      {
+        "name": "recipe-identity",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T23:50:45Z",
+        "completedAt": "2026-12-02T23:50:59Z"
+      }
+    ],
+    "run_id": "46997475293"
+  },
+  "native_components": {
+    "checked_at": "2026-12-03T00:24:12.432464+00:00",
+    "six_original_inputs": 215,
+    "preflight": {
+      "state": "match",
+      "as_of": "2026-12-02T23:01:59.951483Z",
+      "positions_checked": 6,
+      "redemptions_checked": 6,
+      "deployed": {
+        "account_differences": 0,
+        "position_differences": 0
+      },
+      "candidate": {
+        "account_differences": 0,
+        "position_differences": 0
+      }
+    },
+    "activation_replays": [
+      {
+        "state": "match",
+        "as_of": "2026-12-02T23:48:01.531261Z",
+        "positions_checked": 6,
+        "redemptions_checked": 6,
+        "deployed": {
+          "account_differences": 0,
+          "position_differences": 0
+        },
+        "candidate": {
+          "account_differences": 0,
+          "position_differences": 0
+        }
+      },
+      {
+        "state": "match",
+        "as_of": "2026-12-02T23:48:01.531261Z",
+        "positions_checked": 6,
+        "redemptions_checked": 6,
+        "deployed": {
+          "account_differences": 0,
+          "position_differences": 0
+        },
+        "candidate": {
+          "account_differences": 0,
+          "position_differences": 0
+        }
+      }
+    ],
+    "existing_units": {
+      "pm861-recommendation-feed.timer": {
+        "NextElapseUSecRealtime": "Thu 2026-12-03 00:32:00 UTC",
+        "LastTriggerUSec": "Thu 2026-12-03 00:22:00 UTC",
+        "Result": "success",
+        "OnSuccess": "",
+        "OnFailure": "",
+        "ActiveState": "active"
+      },
+      "pm861-recommendation-feed.service": {
+        "Result": "success",
+        "ExecMainStatus": "0",
+        "OnSuccess": "pm861-decision-audit.service",
+        "OnFailure": "pm861-decision-audit.service",
+        "ActiveState": "inactive"
+      },
+      "pm861-decision-audit.service": {
+        "Result": "success",
+        "ExecMainStatus": "0",
+        "OnSuccess": "",
+        "OnFailure": "",
+        "ActiveState": "activating"
+      },
+      "pm861-sports-odds-watchdog.timer": {
+        "NextElapseUSecRealtime": "Thu 2026-12-03 00:32:00 UTC",
+        "LastTriggerUSec": "Thu 2026-12-03 00:17:00 UTC",
+        "Result": "success",
+        "OnSuccess": "",
+        "OnFailure": "",
+        "ActiveState": "active"
+      },
+      "pm861-football11-collect.timer": {
+        "NextElapseUSecRealtime": "Thu 2026-12-03 01:00:00 UTC",
+        "LastTriggerUSec": "Thu 2026-12-03 00:00:00 UTC",
+        "Result": "success",
+        "OnSuccess": "",
+        "OnFailure": "",
+        "ActiveState": "active"
+      },
+      "polymarket861-season.service": {
+        "Result": "success",
+        "ExecMainStatus": "0",
+        "OnSuccess": "",
+        "OnFailure": "",
+        "ActiveState": "active"
+      }
+    },
+    "storage": {
+      "measured_at": "2026-12-03T00:24:12.433346+00:00",
+      "free_bytes": 12401598464,
+      "total_bytes": 83937878016,
+      "operational_reserve_bytes": 12590681703,
+      "last_watch_at": "2026-12-03T00:17:02.843592Z",
+      "last_watch_reasons": [
+        "disk_below_reserve",
+        "projected_full_retention_exceeds_headroom",
+        "collector_reported_warning"
+      ]
+    },
+    "isolated_study_readback_sha256": "defa5d0bf4300d68ad0dd68c304096408e92839dde354b8a368006d8fb7c958e",
+    "study_market_parity_sha256": "398b4fc18132063b08aa087e6e15b859c54c316311e661dd90859a432eab68bd",
+    "epl_coordinator": {
+      "commit": "431522e32ebd14d5c00c749e5a73c50e30e60e3e",
+      "integrated_ci_revision": "208d1f288b0e418c8f7138e6f4ed0877c6649541",
+      "verified_utc": "2026-12-03T00:16:20.031121Z",
+      "successor_started_utc": "2026-12-03T00:15:17.000000Z",
+      "original_process_confirmed_exited": true,
+      "registered_unit_processes_matching_coordinator": 1,
+      "automatic_restarts": 0,
+      "natural_heartbeat_utc": "2026-12-03T00:16:18.540052Z",
+      "duplicate_service_lease_rows": 0,
+      "registered_natural_work": {
+        "match_sheets": {
+          "latest_completed_utc": "2026-12-03T00:15:43.425901Z",
+          "first_verified_after_handover": true,
+          "health": "ok",
+          "next_due_utc": "2026-12-03T00:16:43.425901Z",
+          "leased_at_read": false,
+          "checked": 0,
+          "observations": []
+        },
+        "forecast": {
+          "latest_completed_utc": "2026-12-03T00:16:13.143035Z",
+          "first_verified_after_handover": true,
+          "health": "ok",
+          "next_due_utc": "2026-12-03T00:16:43.143035Z",
+          "leased_at_read": false,
+          "approved_model": "B1@2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f",
+          "next_forecast_window": "2026-12-03T18:55:00.000000Z"
+        },
+        "news": {
+          "latest_completed_utc": "2026-12-03T00:15:10.837205Z",
+          "first_verified_after_handover": false,
+          "health": "degraded",
+          "next_due_utc": "2026-12-03T00:16:10.837205Z",
+          "leased_at_read": true,
+          "latest_completed_content_state": "partial",
+          "same_news_summary_exposes_independent_sheet_status": false
+        }
+      },
+      "next_registered_research_sheet_window": {
+        "public_fixture": "Tottenham Hotspur FC – Fulham FC",
+        "registered_kickoff_utc": "2026-12-03T20:00:00.000000Z",
+        "collector_opens_utc": "2026-12-03T18:45:00.000000Z"
+      },
+      "existing_eight_games": {
+        "research_sheet_fingerprints_preserved": 8,
+        "regular_forecast_seals": 0,
+        "retrospective_t60_seals_created": 0,
+        "diagnostic_snapshot": {
+          "article_revisions_t60": 138,
+          "both_reported_by_kickoff": 7,
+          "both_reported_by_t60": 0,
+          "fixtures_with_news_only_editions": 8,
+          "news_only_editions": 70,
+          "sheet_observations_before_kickoff": 8,
+          "sides_with_availability_article": 16,
+          "sides_with_availability_claim": 16,
+          "sides_with_news_check": 16,
+          "sides_with_usage": 16,
+          "team_sides": 16,
+          "unavailable_by_kickoff": 1
+        }
+      },
+      "signed_primary_and_paired_unchanged": [
+        "B0",
+        "B1",
+        "B2",
+        "B3"
+      ],
+      "natural_sha256": "b5f77bd6dbb802be11a3a74013030c1f08d6616b6752ab5ec828e05d4c5c5b14",
+      "installation_sha256": "5405aec06401ab42b1eacccd3e843b17d3aca6946bc75d5b135d119fb4244888",
+      "strict_offline_equivalent": {
+        "tests_run": 24,
+        "passed": 24,
+        "failures": 0,
+        "errors": 0,
+        "skips": 0,
+        "outbound_connects": 0,
+        "non_test_sqlite": 0,
+        "temporary_sqlite_connections": 1758
+      },
+      "direct_cold_checks": {
+        "attempts": [
+          {
+            "results": {
+              "tests_run": 24,
+              "passed": 23,
+              "failures": 1,
+              "errors": 0,
+              "skips": 0,
+              "outbound_connects": 0,
+              "non_test_sqlite": 0,
+              "temporary_sqlite_connections": 1751
+            },
+            "sha256": "ded8a96f74f702ac341410bf87bac3ec9b16ddb43b8a4d1cc073cbea4800a6ed"
+          },
+          {
+            "results": {
+              "tests_run": 24,
+              "passed": 23,
+              "failures": 1,
+              "errors": 0,
+              "skips": 0,
+              "outbound_connects": 0,
+              "non_test_sqlite": 0,
+              "temporary_sqlite_connections": 1757
+            },
+            "sha256": "de535311a9db207b53a0e2b221cb0b25376f659f3196779a169949436a442783"
+          },
+          {
+            "results": {
+              "tests_run": 1,
+              "passed": 0,
+              "failures": 1,
+              "errors": 0,
+              "skips": 0,
+              "outbound_connects": 0,
+              "non_test_sqlite": 0,
+              "temporary_sqlite_connections": 737
+            },
+            "sha256": "2c6d3c4c0196cc8ba434438d48ddd02ad704aa23d017802dbf0d9385f10d859b"
+          }
+        ],
+        "timed_out_case": "T-24h/open first synthetic forecast, 10-second Future wait",
+        "worker_stacks_at_timeout": [
+          "formal identity tree normalization, recipe_identity._tree",
+          "news_study_plan._symbol_digest via store.canonical"
+        ],
+        "dedicated_match_sheets_worker_in_pending_stack": false,
+        "test_deadlines_changed": false
+      }
+    },
+    "scheduled_coverage_watchdog": {
+      "timer_active": true,
+      "after_collector_pointer_unchanged": true,
+      "after_unit_and_dropin_hashes_unchanged": true,
+      "focused_source_tests": {
+        "exit_code": 0,
+        "failed": 0,
+        "modules": [
+          "test_collector_health",
+          "test_sports_odds_retention"
+        ],
+        "passed": 9
+      },
+      "natural_receipt": {
+        "checked_at": "2026-12-03T00:02:03.624153Z",
+        "collector_checked_through": "2026-12-03T00:02:03.624153Z",
+        "latest_natural_outcome": "2026-12-03T00:01:59.032965Z",
+        "reasons": [
+          "disk_below_reserve",
+          "projected_full_retention_exceeds_headroom",
+          "collector_reported_warning"
+        ],
+        "state": "warning"
+      },
+      "ordinary_service_role_journal_read": {
+        "interval": {
+          "end": "2026-12-03T00:02:03.624153Z",
+          "start": "2026-12-02T23:47:05.430729Z"
+        },
+        "interval_failures": 0,
+        "interval_successes": 1,
+        "interval_target_outcomes": 1,
+        "last_observed_in_lookup": {
+          "at": "2026-12-02T23:55:47.433095Z",
+          "success": true
+        },
+        "lookup_start": "2026-12-02T23:17:05.430729Z",
+        "registered": true,
+        "threshold_seconds": 1800.0
+      },
+      "external_messages_sent_by_this_check": 0,
+      "natural_sha256": "2d79819da7c2ea188f8a4c35c64bf3db6538c53a1c8e6d5eb2e15691903889db",
+      "installed": {
+        "activated_utc": "2026-12-02T23:52:16.027152+00:00",
+        "source_revision": "208d1f288b0e418c8f7138e6f4ed0877c6649541",
+        "installed_source_sha256": "44859e2dd56751564b7136f82f10d326e66f2acb2a2e5ab32c74791c0ad632a4",
+        "unchanged_members": 188,
+        "no_manual_watchdog_start": true,
+        "registered_unit": "pm861-decision-audit.service"
+      }
+    },
+    "extra_leagues_and_nba": {
+      "installed_boards_revision": "6eaabb4eed3ce52a3e94632e9acd08e69f4f7abe",
+      "checked_at_utc": "2026-12-02T23:55:46.127242+00:00",
+      "regression_cases_per_python": {
+        "3.11": 1201,
+        "3.12": 1201,
+        "3.13": 1201
+      },
+      "new_service_or_unit_actions": 0,
+      "acceptance_database_writes": 0,
+      "source_requests_started_for_acceptance": 0,
+      "switch_restarts": 0,
+      "source_selection": {
+        "football11": {
+          "application_revision": "6eaabb4eed3ce52a3e94632e9acd08e69f4f7abe",
+          "selected_at_utc": "2026-12-02T23:53:30.928734Z",
+          "actual_publication_checked_at": "2026-12-02T23:54:23.525220Z",
+          "natural_public_sha256": "3b6d8f9d5f0b5172c943265dbc54b94f861516fece3a4a58474e45cbeff87670",
+          "natural_publication_observed": true,
+          "current_public_schedule_rows": 13,
+          "current_public_probability_rows": 13,
+          "current_public_lookahead_rows": 0,
+          "per_league": {
+            "aus": {
+              "known_fixtures": 0,
+              "status": "observed",
+              "with_probability": 0
+            },
+            "bel1": {
+              "known_fixtures": 0,
+              "status": "observed",
+              "with_probability": 0
+            },
+            "bra": {
+              "known_fixtures": 10,
+              "status": "observed",
+              "with_probability": 10
+            },
+            "den": {
+              "known_fixtures": 0,
+              "status": "observed",
+              "with_probability": 0
+            },
+            "ere": {
+              "known_fixtures": 0,
+              "status": "observed",
+              "with_probability": 0
+            },
+            "jap": {
+              "known_fixtures": 0,
+              "status": "observed",
+              "with_probability": 0
+            },
+            "kor": {
+              "known_fixtures": 0,
+              "status": "observed",
+              "with_probability": 0
+            },
+            "mls": {
+              "known_fixtures": 3,
+              "status": "observed",
+              "with_probability": 3
+            },
+            "nor": {
+              "known_fixtures": 0,
+              "status": "observed",
+              "with_probability": 0
+            },
+            "por": {
+              "known_fixtures": 0,
+              "status": "observed",
+              "with_probability": 0
+            },
+            "scop": {
+              "known_fixtures": 0,
+              "status": "observed",
+              "with_probability": 0
+            }
+          },
+          "per_model": {
+            "M0": 1,
+            "M1": 12
+          },
+          "other_unmatched_venue_overlaps": 2
+        },
+        "nba": {
+          "application_revision": "6eaabb4eed3ce52a3e94632e9acd08e69f4f7abe",
+          "selected_at_utc": "2026-12-02T23:53:03.926055Z",
+          "actual_publication_checked_at": "2026-12-02T23:53:53.113029+00:00",
+          "natural_public_sha256": "87528279c140f1ec66abbbd986813e22767f6538d57d24b8b04d5e65e7f25fe4",
+          "natural_publication_observed": true,
+          "current_public_schedule_rows": 11,
+          "current_public_probability_rows": 11,
+          "current_public_lookahead_rows": 0,
+          "per_league": {
+            "nba": {
+              "known_fixtures": 11,
+              "status": "observed",
+              "with_probability": 11
+            }
+          },
+          "per_model": {
+            "N1": 11
+          },
+          "other_unmatched_venue_overlaps": 0
+        }
+      },
+      "natural_sha256": "9fda41985673356dcbeb59c87df8adc1edb2ccc30dd8342816ea364707c721cb"
+    }
+  },
+  "scheduled_readback": {
+    "kind": "timer-recovered",
+    "archive": "20261203T001418.720295Z.json",
+    "archive_sha256": "793795857dd1f1048a26f11efcb906d917e9c12a448f8970d5b456224860ef74",
+    "checked_at": "2026-12-03T00:14:18.720295+00:00",
+    "commit": "208d1f288b0e418c8f7138e6f4ed0877c6649541",
+    "complete": "complete",
+    "known": 22,
+    "with_probabilities": 22,
+    "recommended": 0,
+    "not_recommended": 22,
+    "leagues": {
+      "epl": {
+        "schedule_status": "ok",
+        "known_fixtures": 1,
+        "with_probability": 1,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "lal": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "bun": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "sea": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "fl1": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "nba": {
+        "schedule_status": "ok",
+        "known_fixtures": 9,
+        "with_probability": 9,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "por": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "mls": {
+        "schedule_status": "ok",
+        "known_fixtures": 2,
+        "with_probability": 2,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "bra": {
+        "schedule_status": "ok",
+        "known_fixtures": 10,
+        "with_probability": 10,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "ere": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "scop": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "bel1": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "nor": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "jap": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "den": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "aus": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "kor": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      }
+    },
+    "status_by_source": {
+      "five": {
+        "registered_model": 1
+      },
+      "eleven": {
+        "research_baseline": 12
+      },
+      "nba": {
+        "registered_model": 9
+      }
+    },
+    "source_publications": {
+      "five": {
+        "published_at": "2026-12-03T00:13:08.333853Z",
+        "published_sha256": "e535754a1ea6b86d12e68dd7616a8a4a3ee2a7e374e74f0c64349054b99bbd8a",
+        "seven_day": {
+          "registered_model": 46,
+          "research_baseline": 3
+        }
+      },
+      "eleven": {
+        "published_at": "2026-12-03T00:12:45.230461Z",
+        "published_sha256": "adcabf2c5782ca541cfa558a48e1c54956f41be2744637aeeef5322a8707d69c"
+      },
+      "nba": {
+        "published_at": "2026-12-03T00:14:09.122389+00:00",
+        "published_sha256": "cd9799175d5c65d5bf0b3dad8d138897e1e7adbdb4a47ce52ee9eb43ccea4820"
+      }
+    },
+    "missing_ids": 0,
+    "extra_ids": 0,
+    "probability_differences": 0,
+    "fixture_results_sha256": "950f672fa7da808386892198241b972758997447f41507fbdb64b4f410e0c255"
+  },
+  "operator_command": "pm861-research-scan",
+  "operator_readback": {
+    "kind": "manual-recovered",
+    "archive": "20261203T001833.525292Z.json",
+    "archive_sha256": "eb6646ad23e23a5c06bef3fa48c54ef2d720c30337b996875e4fbaf48827424b",
+    "checked_at": "2026-12-03T00:18:33.525292+00:00",
+    "commit": "208d1f288b0e418c8f7138e6f4ed0877c6649541",
+    "complete": "complete",
+    "known": 22,
+    "with_probabilities": 22,
+    "recommended": 0,
+    "not_recommended": 22,
+    "leagues": {
+      "epl": {
+        "schedule_status": "ok",
+        "known_fixtures": 1,
+        "with_probability": 1,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "lal": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "bun": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "sea": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "fl1": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "nba": {
+        "schedule_status": "ok",
+        "known_fixtures": 9,
+        "with_probability": 9,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "por": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "mls": {
+        "schedule_status": "ok",
+        "known_fixtures": 2,
+        "with_probability": 2,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "bra": {
+        "schedule_status": "ok",
+        "known_fixtures": 10,
+        "with_probability": 10,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "ere": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "scop": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "bel1": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "nor": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "jap": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "den": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "aus": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "kor": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      }
+    },
+    "status_by_source": {
+      "five": {
+        "registered_model": 1
+      },
+      "eleven": {
+        "research_baseline": 12
+      },
+      "nba": {
+        "registered_model": 9
+      }
+    },
+    "source_publications": {
+      "five": {
+        "published_at": "2026-12-03T00:13:08.333853Z",
+        "published_sha256": "e535754a1ea6b86d12e68dd7616a8a4a3ee2a7e374e74f0c64349054b99bbd8a",
+        "seven_day": {
+          "registered_model": 46,
+          "research_baseline": 3
+        }
+      },
+      "eleven": {
+        "published_at": "2026-12-03T00:16:38.639996Z",
+        "published_sha256": "3963dc9b4689cee5fbde5a3efb433567f7f332a2f98f01d4faa746c48a7e3c10"
+      },
+      "nba": {
+        "published_at": "2026-12-03T00:18:26.426144+00:00",
+        "published_sha256": "23dc8df3312c0b3753e9f616c4ea87bd5fc600eb98a5050f8d89097e9226e6f7"
+      }
+    },
+    "missing_ids": 0,
+    "extra_ids": 0,
+    "probability_differences": 0,
+    "by_fixture": [
+      {
+        "sport": "football",
+        "league": "bra",
+        "game_id": "bsd:7364",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Athletico",
+        "away": "São Paulo",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M0",
+        "forecast_status": "research_baseline",
+        "probability_source": "league_regulation_home_away_goal_rates",
+        "probabilities": {
+          "home": "0.4794804160313885",
+          "draw": "0.256440245393505",
+          "away": "0.26407933857510635"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-03T00:16:38.639996Z",
+        "evidence_sha256": "a600ee93c0d1c2a05069587e0c851b50bfd46befdf90099a65b407d09b9f875e",
+        "sample_matches": 657
+      },
+      {
+        "sport": "football",
+        "league": "bra",
+        "game_id": "bsd:7365",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Bahia",
+        "away": "Atlético Mineiro",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.47860972765265214",
+          "draw": "0.2724146762250286",
+          "away": "0.24897559612231954"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "6eb20558f2c3dea8b3ef22a90ef42b142cccd74de42e3b3dfc1793be07f04e40",
+        "sample_matches": 657
+      },
+      {
+        "sport": "football",
+        "league": "bra",
+        "game_id": "bsd:7366",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Cruzeiro",
+        "away": "Internacional",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.5941966923360494",
+          "draw": "0.2390535995405584",
+          "away": "0.16674970812339224"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "4eb221925881999f38c6f0548180e49ee320ddd4fc482edf2a36685dd1353117",
+        "sample_matches": 657
+      },
+      {
+        "sport": "football",
+        "league": "bra",
+        "game_id": "bsd:7367",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Flamengo",
+        "away": "Chapecoense",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.8470994229518688",
+          "draw": "0.10703972576474845",
+          "away": "0.04586085128338299"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "6d76a48489bddd9f5aa5cf5d64ef536193e68f2c8fb46f6bbb1f35d649e8538a",
+        "sample_matches": 657
+      },
+      {
+        "sport": "football",
+        "league": "bra",
+        "game_id": "bsd:7368",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Grêmio",
+        "away": "Mirassol",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.39997610723601973",
+          "draw": "0.282584766906939",
+          "away": "0.3174391258570412"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "d6345121601b7c9f22fd8cf181ebfcefd15157e23288fdf1b19f98c171392f44",
+        "sample_matches": 657
+      },
+      {
+        "sport": "football",
+        "league": "bra",
+        "game_id": "bsd:7369",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Palmeiras",
+        "away": "Coritiba",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.7140979967568121",
+          "draw": "0.18403035972776075",
+          "away": "0.10187164351542714"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "844ecbccf9849202565f95f7906bdb1a17fdda2cb9b278185a4cc79a61fa235c",
+        "sample_matches": 657
+      },
+      {
+        "sport": "football",
+        "league": "bra",
+        "game_id": "bsd:7370",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Red Bull Bragantino",
+        "away": "Fluminense",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.37911553991038693",
+          "draw": "0.2841523756379358",
+          "away": "0.3367320844516773"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "25096bf2e7597d2ba9e85a6a149a8c99a936efd70bcfe14c4310321b5dd1e3f1",
+        "sample_matches": 657
+      },
+      {
+        "sport": "football",
+        "league": "bra",
+        "game_id": "bsd:7371",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Remo",
+        "away": "Corinthians",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.3973806217846374",
+          "draw": "0.2912120777970455",
+          "away": "0.31140730041831705"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "07be8ac0f1b05a22249318020da47742c36f46a9a13d78686cfd5f6dff2fd0de",
+        "sample_matches": 657
+      },
+      {
+        "sport": "football",
+        "league": "bra",
+        "game_id": "bsd:7372",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Santos",
+        "away": "Botafogo",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.4510008439669334",
+          "draw": "0.2548125340285318",
+          "away": "0.2941866220045349"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "1754bba9319594772217ec31b85d3d44b1a99617195e895100bed0d860624cc1",
+        "sample_matches": 657
+      },
+      {
+        "sport": "football",
+        "league": "bra",
+        "game_id": "bsd:7373",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Vasco da Gama",
+        "away": "Vitória",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.5322791648539619",
+          "draw": "0.2544338311049716",
+          "away": "0.21328700404106654"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "bb3654da9b9669922200f59cd910826b211d310c12093ebd83c9164802548161",
+        "sample_matches": 657
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718236",
+        "kickoff": "2026-12-03T00:30:00.000000Z",
+        "home": "Boston Celtics",
+        "away": "Charlotte Hornets",
+        "as_of": "2026-12-03T00:18:26.426144Z",
+        "model": "N1",
+        "horizon": "T-15m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.7619047619047619",
+          "away": "0.23809523809523814"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.7619047619047619",
+            "away": "0.23809523809523814"
+          },
+          "N2": {
+            "home": "0.7604078164825828",
+            "away": "0.23959218351741718"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.gdelt_index_lead_requires_review",
+          "availability.home.gdelt_index_lead_requires_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.gdelt_index_lead_requires_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-03T00:11:03.431029Z",
+        "evidence_sha256": "7c0c9c6ba07191ab14c6dfca1421bcc869135087b51ef69055ec49f39dbd5a59",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718237",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "Dallas Mavericks",
+        "away": "Orlando Magic",
+        "as_of": "2026-12-03T00:18:26.426144Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.5264505119453925",
+          "away": "0.4735494880546075"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.5264505119453925",
+            "away": "0.4735494880546075"
+          },
+          "N2": {
+            "home": "0.5281090289608177",
+            "away": "0.4718909710391823"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.gdelt_index_lead_requires_review",
+          "availability.home.gdelt_index_lead_requires_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.gdelt_index_lead_requires_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "fd9e2591d7db0e80cdd2b38868780ed9571762980347b8c56a093c70cf79a7a4",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718238",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "Milwaukee Bucks",
+        "away": "New York Knicks",
+        "as_of": "2026-12-03T00:18:26.426144Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.28595744680851065",
+          "away": "0.7140425531914893"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.28595744680851065",
+            "away": "0.7140425531914893"
+          },
+          "N2": {
+            "home": "0.3213675213675214",
+            "away": "0.6786324786324787"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.gdelt_index_lead_requires_review",
+          "availability.home.no_match_specific_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.gdelt_index_lead_requires_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "a107df20f6e49b3e734c776dd1fc6d1a5af09ed0385fa4ee6e83f24a2185bfce",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718240",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "New Orleans Pelicans",
+        "away": "Los Angeles Lakers",
+        "as_of": "2026-12-03T00:18:26.426144Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.3250853242320819",
+          "away": "0.6749146757679181"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.3250853242320819",
+            "away": "0.6749146757679181"
+          },
+          "N2": {
+            "home": "0.32621690862510677",
+            "away": "0.6737830913748932"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.no_match_specific_review",
+          "availability.home.gdelt_index_lead_requires_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.no_match_specific_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "de94ab9fc59522a258e1676fc82af42ae167e4ee6dc5b9a892b23526cb73f52c",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718241",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "Oklahoma City Thunder",
+        "away": "Brooklyn Nets",
+        "as_of": "2026-12-03T00:18:26.426144Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.8250853242320819",
+          "away": "0.17491467576791808"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.8250853242320819",
+            "away": "0.17491467576791808"
+          },
+          "N2": {
+            "home": "0.823679727427598",
+            "away": "0.17632027257240201"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.no_match_specific_review",
+          "availability.home.gdelt_index_lead_requires_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.no_match_specific_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "03db950e345f002f0e366c1c95cd1fa73399005b714ebafd97f8493609e0f982",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718244",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "Atlanta Hawks",
+        "away": "Indiana Pacers",
+        "as_of": "2026-12-03T00:18:26.426144Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.7444633730834753",
+          "away": "0.2555366269165247"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.7444633730834753",
+            "away": "0.2555366269165247"
+          },
+          "N2": {
+            "home": "0.7465986394557823",
+            "away": "0.2534013605442177"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.no_match_specific_review",
+          "availability.home.no_match_specific_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.no_match_specific_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "7098a7cc671121f410ae90e38dbcfdedf543be90eacf113a1998c72ff4dfab26",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718247",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "San Antonio Spurs",
+        "away": "Toronto Raptors",
+        "as_of": "2026-12-03T00:18:26.426144Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.7152658662092625",
+          "away": "0.28473413379073753"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.7152658662092625",
+            "away": "0.28473413379073753"
+          },
+          "N2": {
+            "home": "0.7497879558948262",
+            "away": "0.25021204410517384"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.gdelt_index_lead_requires_review",
+          "availability.home.gdelt_index_lead_requires_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.gdelt_index_lead_requires_review",
+          "team_news.home.gdelt_index_lead_requires_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "0120de99820b4aa3982b6b82edcae6ad291b941ba3121c3461ec46baceee4d3c",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "football",
+        "league": "mls",
+        "game_id": "bsd:656548",
+        "kickoff": "2026-12-03T01:30:00.000000Z",
+        "home": "St.Louis City",
+        "away": "Los Angeles FC",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.3447297173591211",
+          "draw": "0.2682916860215272",
+          "away": "0.3869785966193518"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "38de4bc2a0143bfacbb8c915a626a7e8ee459a267851fd58a946722c5b5e2faa",
+        "sample_matches": 1626
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718242",
+        "kickoff": "2026-12-03T02:00:00.000000Z",
+        "home": "Phoenix Suns",
+        "away": "Sacramento Kings",
+        "as_of": "2026-12-03T00:18:26.426144Z",
+        "model": "N1",
+        "horizon": "T-24h",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.7722269263336156",
+          "away": "0.22777307366638444"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.7722269263336156",
+            "away": "0.22777307366638444"
+          },
+          "N2": {
+            "home": "0.7436332767402377",
+            "away": "0.2563667232597623"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.no_match_specific_review",
+          "availability.home.no_match_specific_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "schedule.away.league_training_scores_or_venues_changed_since_seal",
+          "schedule.home.prior_scores_rest_or_venue_changed_since_seal",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.no_match_specific_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T01:56:00.829085Z",
+        "evidence_sha256": "149fcb2e5c5c1a179b39dfc8f6e53beb6181b1510dc350b618e360bfd2a80ea0",
+        "sample_matches": 1533
+      },
+      {
+        "sport": "football",
+        "league": "mls",
+        "game_id": "bsd:656545",
+        "kickoff": "2026-12-03T03:00:00.000000Z",
+        "home": "San Jose Earthquakes",
+        "away": "Houston Dynamo",
+        "as_of": "2026-12-03T00:16:38.639996Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.36468636050597686",
+          "draw": "0.2696491121045156",
+          "away": "0.3656645273895077"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "6c80314ad94a9a571ca9a9030d976416cff5410a4abbb6086469a863fd224860",
+        "sample_matches": 1626
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718243",
+        "kickoff": "2026-12-03T03:30:00.000000Z",
+        "home": "LA Clippers",
+        "away": "Minnesota Timberwolves",
+        "as_of": "2026-12-03T00:18:26.426144Z",
+        "model": "N1",
+        "horizon": "T-24h",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.3330486763450043",
+          "away": "0.6669513236549958"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.3330486763450043",
+            "away": "0.6669513236549958"
+          },
+          "N2": {
+            "home": "0.3339041095890411",
+            "away": "0.6660958904109588"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.gdelt_index_lead_requires_review",
+          "availability.home.no_match_specific_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.gdelt_index_lead_requires_review",
+          "schedule.away.prior_scores_rest_or_venue_changed_since_seal",
+          "schedule.home.prior_scores_rest_or_venue_changed_since_seal",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.gdelt_index_lead_requires_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T03:26:09.544495Z",
+        "evidence_sha256": "b135b36fc98cf15bd7db36b06543b1f77b227b387f40e0e81afb14a93f3754d7",
+        "sample_matches": 1536
+      },
+      {
+        "sport": "football",
+        "league": "epl",
+        "game_id": "epl/2026-27/tottenham-hotspur/fulham",
+        "kickoff": "2026-12-03T20:00:00.000000Z",
+        "home": "Tottenham Hotspur FC",
+        "away": "Fulham FC",
+        "as_of": "2026-12-03T00:12:38.821548Z",
+        "model": "B1",
+        "horizon": "news_update",
+        "forecast_status": "registered_model",
+        "probability_source": "event_news_research",
+        "probabilities": {
+          "home": "0.4191809328941545",
+          "draw": "0.28156764785059285",
+          "away": "0.29925141925525284"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.latest_availability_differs_from_priced_facts",
+          "availability.home.latest_availability_differs_from_priced_facts",
+          "lineups.away.no_fixture_starting_eleven",
+          "lineups.home.no_fixture_starting_eleven",
+          "no_regular_forecast_seal",
+          "no_reviewed_free_ESPN_DraftKings_grant",
+          "player_form.away.no_verified_team_player_form_review",
+          "player_form.home.no_verified_team_player_form_review",
+          "schedule.away.no_regular_forecast_seal",
+          "schedule.home.no_regular_forecast_seal",
+          "team_news.away.no_verified_team_team_news_review",
+          "team_news.home.material_club_event_outside_forecast"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T22:26:50.885003Z",
+        "seal_sha256": "1ee69489b6ba28b6e0e6b23e2873d9ee8deb712bbc9301e28f194e2ed45259e0",
+        "training_matches": 1258,
+        "news_facts_applied": 0
+      }
+    ],
+    "fixture_results_sha256": "7045b31c77e300a52e784c6b1ba76ddbfcad721f447765daa3fe9875211e91b3"
+  },
+  "earlier_epl_file": "epl-eight-fixture-forecasts-20261202.json",
+  "earlier_epl_sha256": "bd7ae3d76cdb169ff95231d1e705e5b1be76756fc435395519e3f73b604ef790",
+  "partial_pre_recovery": [
+    {
+      "archive": "20261203T000522.833522Z.json",
+      "archive_sha256": "25d2c5d70bd5deef69e5af8abee766c96559d7bbc4274a4f2bbcde57b5f64734",
+      "checked_at": "2026-12-03T00:05:22.833522+00:00",
+      "known": 22,
+      "with_probabilities": 22,
+      "recommended": 0,
+      "complete": "partial",
+      "leagues": {
+        "epl": {
+          "schedule_status": "ok",
+          "known_fixtures": 1,
+          "with_probability": 1,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "lal": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "bun": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "sea": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "fl1": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "nba": {
+          "schedule_status": "ok",
+          "known_fixtures": 9,
+          "with_probability": 9,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "por": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "mls": {
+          "schedule_status": "ok",
+          "known_fixtures": 2,
+          "with_probability": 2,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "bra": {
+          "schedule_status": "ok",
+          "known_fixtures": 10,
+          "with_probability": 10,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "ere": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "scop": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "bel1": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "nor": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "jap": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "den": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "aus": {
+          "schedule_status": "partial",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "kor": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        }
+      }
+    },
+    {
+      "archive": "20261203T000616.912360Z.json",
+      "archive_sha256": "9ecad16aa8df5483df8a60e84d28e26dee7cec308f9e53ec95ecdf1fc08038c8",
+      "checked_at": "2026-12-03T00:06:16.912360+00:00",
+      "known": 22,
+      "with_probabilities": 22,
+      "recommended": 0,
+      "complete": "partial",
+      "leagues": {
+        "epl": {
+          "schedule_status": "ok",
+          "known_fixtures": 1,
+          "with_probability": 1,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "lal": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "bun": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "sea": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "fl1": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "nba": {
+          "schedule_status": "ok",
+          "known_fixtures": 9,
+          "with_probability": 9,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "por": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "mls": {
+          "schedule_status": "ok",
+          "known_fixtures": 2,
+          "with_probability": 2,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "bra": {
+          "schedule_status": "ok",
+          "known_fixtures": 10,
+          "with_probability": 10,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "ere": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "scop": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "bel1": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "nor": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "jap": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "den": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "aus": {
+          "schedule_status": "partial",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        },
+        "kor": {
+          "schedule_status": "ok",
+          "known_fixtures": 0,
+          "with_probability": 0,
+          "invalid_records": 0,
+          "date_only": 0
+        }
+      }
+    }
+  ]
+}
