@@ -1,0 +1,674 @@
+{
+  "format": "pm861-fixture-coverage-post-calendar-repair-v1",
+  "command": "pm861-research-scan",
+  "process_exit": 0,
+  "stdout_sha256": "6ce920dbdf3ecfd50f2cb6f02777cefc837b1320b087586614f253e02b4b89a5",
+  "stderr_bytes": 0,
+  "public_readback": {
+    "kind": "manual-final",
+    "archive": "20261203T003949.941567Z.json",
+    "archive_sha256": "9560c28e6d9efd353780712bf4f8bd2d6fa147322ad82550845b07be39659a2d",
+    "checked_at": "2026-12-03T00:39:49.941567+00:00",
+    "commit": "208d1f288b0e418c8f7138e6f4ed0877c6649541",
+    "complete": "complete",
+    "known": 12,
+    "with_probabilities": 12,
+    "recommended": 0,
+    "not_recommended": 12,
+    "leagues": {
+      "epl": {
+        "schedule_status": "ok",
+        "known_fixtures": 1,
+        "with_probability": 1,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "lal": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "bun": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "sea": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "fl1": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "nba": {
+        "schedule_status": "ok",
+        "known_fixtures": 9,
+        "with_probability": 9,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "por": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "mls": {
+        "schedule_status": "ok",
+        "known_fixtures": 2,
+        "with_probability": 2,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "bra": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "ere": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "scop": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "bel1": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "nor": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "jap": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "den": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "aus": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      },
+      "kor": {
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "with_probability": 0,
+        "invalid_records": 0,
+        "date_only": 0
+      }
+    },
+    "status_by_source": {
+      "five": {
+        "registered_model": 1
+      },
+      "eleven": {
+        "research_baseline": 2
+      },
+      "nba": {
+        "registered_model": 9
+      }
+    },
+    "source_publications": {
+      "five": {
+        "published_at": "2026-12-03T00:33:35.227340Z",
+        "published_sha256": "7a0fd4236a1605d02dc7037f3d74ac1e0444f5bba3b7ee33f07f826c1b90e17a",
+        "seven_day": {
+          "registered_model": 46,
+          "research_baseline": 3
+        }
+      },
+      "eleven": {
+        "published_at": "2026-12-03T00:38:50.015465Z",
+        "published_sha256": "6d9b332631c568a56fb0aa131b70a0717d7485e8a8badca0795ede688223f0fa"
+      },
+      "nba": {
+        "published_at": "2026-12-03T00:39:24.626477+00:00",
+        "published_sha256": "ea978522007fc7bc58f98a0d66b8325d91bea694865c886b031e500336d69641"
+      }
+    },
+    "missing_ids": 0,
+    "extra_ids": 0,
+    "probability_differences": 0,
+    "by_fixture": [
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718237",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "Dallas Mavericks",
+        "away": "Orlando Magic",
+        "as_of": "2026-12-03T00:39:24.626477Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.5264505119453925",
+          "away": "0.4735494880546075"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.5264505119453925",
+            "away": "0.4735494880546075"
+          },
+          "N2": {
+            "home": "0.5281090289608177",
+            "away": "0.4718909710391823"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.gdelt_index_lead_requires_review",
+          "availability.home.gdelt_index_lead_requires_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.gdelt_index_lead_requires_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "fd9e2591d7db0e80cdd2b38868780ed9571762980347b8c56a093c70cf79a7a4",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718238",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "Milwaukee Bucks",
+        "away": "New York Knicks",
+        "as_of": "2026-12-03T00:39:24.626477Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.28595744680851065",
+          "away": "0.7140425531914893"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.28595744680851065",
+            "away": "0.7140425531914893"
+          },
+          "N2": {
+            "home": "0.3213675213675214",
+            "away": "0.6786324786324787"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.gdelt_index_lead_requires_review",
+          "availability.home.no_match_specific_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.gdelt_index_lead_requires_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "a107df20f6e49b3e734c776dd1fc6d1a5af09ed0385fa4ee6e83f24a2185bfce",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718240",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "New Orleans Pelicans",
+        "away": "Los Angeles Lakers",
+        "as_of": "2026-12-03T00:39:24.626477Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.3250853242320819",
+          "away": "0.6749146757679181"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.3250853242320819",
+            "away": "0.6749146757679181"
+          },
+          "N2": {
+            "home": "0.32621690862510677",
+            "away": "0.6737830913748932"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.no_match_specific_review",
+          "availability.home.gdelt_index_lead_requires_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.no_match_specific_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "de94ab9fc59522a258e1676fc82af42ae167e4ee6dc5b9a892b23526cb73f52c",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718241",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "Oklahoma City Thunder",
+        "away": "Brooklyn Nets",
+        "as_of": "2026-12-03T00:39:24.626477Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.8250853242320819",
+          "away": "0.17491467576791808"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.8250853242320819",
+            "away": "0.17491467576791808"
+          },
+          "N2": {
+            "home": "0.823679727427598",
+            "away": "0.17632027257240201"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.no_match_specific_review",
+          "availability.home.gdelt_index_lead_requires_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.no_match_specific_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "03db950e345f002f0e366c1c95cd1fa73399005b714ebafd97f8493609e0f982",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718244",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "Atlanta Hawks",
+        "away": "Indiana Pacers",
+        "as_of": "2026-12-03T00:39:24.626477Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.7444633730834753",
+          "away": "0.2555366269165247"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.7444633730834753",
+            "away": "0.2555366269165247"
+          },
+          "N2": {
+            "home": "0.7465986394557823",
+            "away": "0.2534013605442177"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.no_match_specific_review",
+          "availability.home.no_match_specific_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.no_match_specific_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "7098a7cc671121f410ae90e38dbcfdedf543be90eacf113a1998c72ff4dfab26",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718247",
+        "kickoff": "2026-12-03T01:00:00.000000Z",
+        "home": "San Antonio Spurs",
+        "away": "Toronto Raptors",
+        "as_of": "2026-12-03T00:39:24.626477Z",
+        "model": "N1",
+        "horizon": "T-60m",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.7152658662092625",
+          "away": "0.28473413379073753"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.7152658662092625",
+            "away": "0.28473413379073753"
+          },
+          "N2": {
+            "home": "0.7497879558948262",
+            "away": "0.25021204410517384"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.gdelt_index_lead_requires_review",
+          "availability.home.gdelt_index_lead_requires_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "team_news.away.gdelt_index_lead_requires_review",
+          "team_news.home.gdelt_index_lead_requires_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T23:55:49.929215Z",
+        "evidence_sha256": "0120de99820b4aa3982b6b82edcae6ad291b941ba3121c3461ec46baceee4d3c",
+        "sample_matches": 1541
+      },
+      {
+        "sport": "football",
+        "league": "mls",
+        "game_id": "bsd:656548",
+        "kickoff": "2026-12-03T01:30:00.000000Z",
+        "home": "St.Louis City",
+        "away": "Los Angeles FC",
+        "as_of": "2026-12-03T00:38:50.015465Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.3447297173591211",
+          "draw": "0.2682916860215272",
+          "away": "0.3869785966193518"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "38de4bc2a0143bfacbb8c915a626a7e8ee459a267851fd58a946722c5b5e2faa",
+        "sample_matches": 1626
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718242",
+        "kickoff": "2026-12-03T02:00:00.000000Z",
+        "home": "Phoenix Suns",
+        "away": "Sacramento Kings",
+        "as_of": "2026-12-03T00:39:24.626477Z",
+        "model": "N1",
+        "horizon": "T-24h",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.7722269263336156",
+          "away": "0.22777307366638444"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.7722269263336156",
+            "away": "0.22777307366638444"
+          },
+          "N2": {
+            "home": "0.7436332767402377",
+            "away": "0.2563667232597623"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.no_match_specific_review",
+          "availability.home.no_match_specific_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.no_match_specific_review",
+          "schedule.away.league_training_scores_or_venues_changed_since_seal",
+          "schedule.home.prior_scores_rest_or_venue_changed_since_seal",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.no_match_specific_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T01:56:00.829085Z",
+        "evidence_sha256": "149fcb2e5c5c1a179b39dfc8f6e53beb6181b1510dc350b618e360bfd2a80ea0",
+        "sample_matches": 1533
+      },
+      {
+        "sport": "football",
+        "league": "mls",
+        "game_id": "bsd:656545",
+        "kickoff": "2026-12-03T03:00:00.000000Z",
+        "home": "San Jose Earthquakes",
+        "away": "Houston Dynamo",
+        "as_of": "2026-12-03T00:38:50.015465Z",
+        "model": "M1",
+        "forecast_status": "research_baseline",
+        "probability_source": "pinned_league_team_Dixon_Coles",
+        "probabilities": {
+          "home": "0.36468636050597686",
+          "draw": "0.2696491121045156",
+          "away": "0.3656645273895077"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "league_registered_for_research_only",
+          "research_baseline_only"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-11-30T06:42:28.619818Z",
+        "evidence_sha256": "6c80314ad94a9a571ca9a9030d976416cff5410a4abbb6086469a863fd224860",
+        "sample_matches": 1626
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718243",
+        "kickoff": "2026-12-03T03:30:00.000000Z",
+        "home": "LA Clippers",
+        "away": "Minnesota Timberwolves",
+        "as_of": "2026-12-03T00:39:24.626477Z",
+        "model": "N1",
+        "horizon": "T-24h",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.3330486763450043",
+          "away": "0.6669513236549958"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.3330486763450043",
+            "away": "0.6669513236549958"
+          },
+          "N2": {
+            "home": "0.3339041095890411",
+            "away": "0.6660958904109588"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.gdelt_index_lead_requires_review",
+          "availability.home.no_match_specific_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.gdelt_index_lead_requires_review",
+          "schedule.away.prior_scores_rest_or_venue_changed_since_seal",
+          "schedule.home.prior_scores_rest_or_venue_changed_since_seal",
+          "team_news.away.no_match_specific_review",
+          "team_news.home.gdelt_index_lead_requires_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T03:26:09.544495Z",
+        "evidence_sha256": "b135b36fc98cf15bd7db36b06543b1f77b227b387f40e0e81afb14a93f3754d7",
+        "sample_matches": 1536
+      },
+      {
+        "sport": "football",
+        "league": "epl",
+        "game_id": "epl/2026-27/tottenham-hotspur/fulham",
+        "kickoff": "2026-12-03T20:00:00.000000Z",
+        "home": "Tottenham Hotspur FC",
+        "away": "Fulham FC",
+        "as_of": "2026-12-03T00:32:48.228207Z",
+        "model": "B1",
+        "horizon": "news_update",
+        "forecast_status": "registered_model",
+        "probability_source": "event_news_research",
+        "probabilities": {
+          "home": "0.4191809328941545",
+          "draw": "0.28156764785059285",
+          "away": "0.29925141925525284"
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.latest_availability_differs_from_priced_facts",
+          "availability.home.latest_availability_differs_from_priced_facts",
+          "lineups.away.no_fixture_starting_eleven",
+          "lineups.home.no_fixture_starting_eleven",
+          "no_regular_forecast_seal",
+          "no_reviewed_free_ESPN_DraftKings_grant",
+          "player_form.away.no_verified_team_player_form_review",
+          "player_form.home.no_verified_team_player_form_review",
+          "schedule.away.no_regular_forecast_seal",
+          "schedule.home.no_regular_forecast_seal",
+          "team_news.away.no_verified_team_team_news_review",
+          "team_news.home.material_club_event_outside_forecast"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-02T22:26:50.885003Z",
+        "seal_sha256": "1ee69489b6ba28b6e0e6b23e2873d9ee8deb712bbc9301e28f194e2ed45259e0",
+        "training_matches": 1258,
+        "news_facts_applied": 0
+      },
+      {
+        "sport": "nba",
+        "league": "nba",
+        "game_id": "bdl:21718245",
+        "kickoff": "2026-12-04T00:30:00.000000Z",
+        "home": "Miami Heat",
+        "away": "Washington Wizards",
+        "as_of": "2026-12-03T00:39:24.626477Z",
+        "model": "N1",
+        "horizon": "T-24h",
+        "forecast_status": "registered_model",
+        "probability_source": "sha256_verified_N1_N2_seal",
+        "probabilities": {
+          "home": "0.7790008467400508",
+          "away": "0.22099915325994923"
+        },
+        "model_probabilities": {
+          "N1": {
+            "home": "0.7790008467400508",
+            "away": "0.22099915325994923"
+          },
+          "N2": {
+            "home": "0.7788135593220339",
+            "away": "0.2211864406779661"
+          }
+        },
+        "recommendation": "not_recommended",
+        "reasons": [
+          "availability.away.no_match_specific_review",
+          "availability.home.no_match_specific_review",
+          "lineups.away.no_match_specific_review",
+          "lineups.home.no_match_specific_review",
+          "nba_team_models_without_player_adjustment",
+          "player_form.away.no_match_specific_review",
+          "player_form.home.gdelt_index_lead_requires_review",
+          "team_news.away.gdelt_index_lead_requires_review",
+          "team_news.home.gdelt_index_lead_requires_review"
+        ],
+        "research_only": true,
+        "input_cutoff": "2026-12-03T00:26:20.620669Z",
+        "evidence_sha256": "f622763047807a6260349b6e77068300baeb09bb944ddbd5c16bcf18ace08657",
+        "sample_matches": 1541
+      }
+    ],
+    "fixture_results_sha256": "14b9f562ee15434641f0a09cbe6e98838547144dd068f0c16f5c0762ef183f84"
+  },
+  "compared_to_previous_complete_command": {
+    "checked_at": "2026-12-03T00:18:33.525292+00:00",
+    "scheduled_kickoff_passed": {
+      "bra": 10,
+      "nba": 1
+    },
+    "entered_window_or_new_schedule": [
+      {
+        "league": "nba",
+        "game_id": "bdl:21718245",
+        "kickoff": "2026-12-04T00:30:00.000000Z",
+        "home": "Miami Heat",
+        "away": "Washington Wizards"
+      }
+    ]
+  },
+  "football11_calendar_revision": "0b71afb85dcc89e57ac78cb57537ac2ee692f63e",
+  "installed_paper_revision": "208d1f288b0e418c8f7138e6f4ed0877c6649541"
+}

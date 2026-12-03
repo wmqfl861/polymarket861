@@ -1,0 +1,257 @@
+{
+  "format": "pm861-fixture-coverage-calendar-lock-recovery-v1",
+  "incident_and_recovery": {
+    "database_evidence": {
+      "journal_mode": "delete",
+      "slices": {
+        "failed": {
+          "aus_completed": null,
+          "aus_receipts": [],
+          "league_count": 10,
+          "other_leagues_completed": 10
+        },
+        "preceding": {
+          "aus_completed": {
+            "finished": "2026-12-02T23:00:46.259101Z",
+            "league": "aus",
+            "state": "ok"
+          },
+          "aus_receipts": [
+            {
+              "http": 200,
+              "received_at": "2026-12-02T23:00:41.951611Z",
+              "requested_at": "2026-12-02T23:00:41.354717Z",
+              "state": "ok"
+            }
+          ],
+          "league_count": 11,
+          "other_leagues_completed": 10
+        },
+        "recovery": {
+          "aus_completed": {
+            "finished": "2026-12-03T00:12:44.924012Z",
+            "league": "aus",
+            "state": "ok"
+          },
+          "aus_receipts": [
+            {
+              "http": 200,
+              "received_at": "2026-12-03T00:12:44.914377Z",
+              "requested_at": "2026-12-03T00:12:44.533793Z",
+              "state": "ok"
+            }
+          ],
+          "league_count": 11,
+          "other_leagues_completed": 10
+        }
+      }
+    },
+    "failure": {
+      "classification": "SQLite database is locked",
+      "exact_failing_statement": "not retained; worker setup, quota reservation and receipt persistence precede the first durable provider receipt",
+      "exit": 2,
+      "logged_at_utc": "2026-12-03T00:01:22.628117+00:00",
+      "provider_refusal_status": null,
+      "service_ended_utc": "2026-12-03T00:01:25Z",
+      "service_start_utc": "2026-12-03T00:00:00Z"
+    },
+    "followup_code_source": "5b2ab133d8148738edf94428928231f06f79d222",
+    "format": "pm861-football11-aus-schedule-contention-v1",
+    "measured_utc": "2026-12-03T00:27:46.517819+00:00",
+    "single_existing_collect_service_retry": {
+      "exit": 0,
+      "extra_market_collections": 0,
+      "finished_utc": "2026-12-03T00:13:23Z",
+      "included": "normal eleven-league schedule-only action",
+      "other_accepted_leagues_refetched": 10,
+      "started_utc": "2026-12-03T00:12:30Z",
+      "timer_or_service_edits": 0
+    },
+    "subsequent_natural_publication": {
+      "aus": {
+        "known_fixtures": 0,
+        "schedule_sources": {
+          "bsd": {
+            "checked_at": "2026-12-03T00:12:44.924012Z",
+            "fresh": true,
+            "state": "ok"
+          },
+          "gamma": {
+            "checked_at": "2026-12-03T00:07:36.828565Z",
+            "fresh": true,
+            "state": "ok"
+          },
+          "official": {
+            "registered": false
+          }
+        },
+        "status": "observed",
+        "unmatched_venue_overlaps": [],
+        "with_probability": 0
+      },
+      "aus_schedule": {
+        "checked_at": "2026-12-03T00:12:44.924012Z",
+        "events": 3,
+        "invalid": 0,
+        "state": "ok"
+      },
+      "checked_at": "2026-12-03T00:27:11.130303Z",
+      "sha256": "db0580aee88fa4fc65bee281c9a1f9c86c5f8c0bc6c336d12aab35e1991f180f"
+    }
+  },
+  "incident_receipt_sha256": "7cc7cc10c6fdd710874bebb7d4a3f8efe8efbba0ba8e1e89433be467080339a6",
+  "isolated_installed_cases": {
+    "changed_code_files": [
+      "__init__.py",
+      "http.py",
+      "sports.py",
+      "storage.py"
+    ],
+    "checked_utc": "2026-12-03T00:31:32.223501+00:00",
+    "existing_consumer_adapter_preserved": [
+      "__init__.py"
+    ],
+    "existing_distribution_members_verified": 214,
+    "format": "pm861-football11-collect-lock-installation-test-v1",
+    "local_regression_cases": 38,
+    "revision": "0b71afb85dcc89e57ac78cb57537ac2ee692f63e",
+    "staged_installation_digest": "f669cb44032ef60fc5ac0afadfd4318d3f25d96ee574db9e20cd46c90132e72a",
+    "synthetic_service_role_results": {
+      "external_requests": 0,
+      "installed_package_path_verified": true,
+      "locked_attempts_until_terminal_error": 3,
+      "per_response_preserved_request_and_receipt_clocks": true,
+      "production_db_writes": 0,
+      "receipts_after_success_and_failure": 1,
+      "schema_open_without_writer_lock": true,
+      "successful_retry_count": 1,
+      "synthetic_gets_to_recover_one_response": 1,
+      "unsuppressed_terminal_error": true
+    }
+  },
+  "isolated_receipt_sha256": "974d445322f6c22ac79f2612e5b12631d11685e6e2b7ccb237c148896830b36a",
+  "live_selection_readback": {
+    "actual_publication_checked_at": "2026-12-03T00:37:17.444771Z",
+    "all_registered_producer_units_idle_before_selection": true,
+    "application_revision": "0b71afb85dcc89e57ac78cb57537ac2ee692f63e",
+    "checks": [
+      {
+        "conclusion": "success",
+        "run": 47003356485,
+        "workflow": "Football and NBA regression"
+      },
+      {
+        "conclusion": "not triggered on integration branch",
+        "evidence": "workflow branch filter and existing service-role offline readback",
+        "workflow": "Eleven-league live observation check"
+      }
+    ],
+    "ci_commit": "0b71afb85dcc89e57ac78cb57537ac2ee692f63e",
+    "connections_or_queries_to_upstream_for_acceptance": 0,
+    "current_public_lookahead_rows": 0,
+    "current_public_probability_rows": 2,
+    "current_public_schedule_rows": 2,
+    "domain": "football11",
+    "export_clock_lookahead_minutes": 45,
+    "final_checked_utc": "2026-12-03T00:37:52.038691Z",
+    "first_observed_aus_schedule": {
+      "known_fixtures": 0,
+      "schedule_sources": {
+        "bsd": {
+          "checked_at": "2026-12-03T00:12:44.924012Z",
+          "fresh": true,
+          "state": "ok"
+        },
+        "gamma": {
+          "checked_at": "2026-12-03T00:07:36.828565Z",
+          "fresh": true,
+          "state": "ok"
+        },
+        "official": {
+          "registered": false
+        }
+      },
+      "status": "observed",
+      "unmatched_venue_overlaps": [],
+      "with_probability": 0
+    },
+    "format": "pm861-football11-collect-lock-fix-selection-v1",
+    "natural_public_sha256": "64b850ec978212703b12bda6547b4ee1e9dd08f7613df414d428cd0dfd949b21",
+    "natural_publication_observed": true,
+    "other_unmatched_venue_overlaps": 1,
+    "per_league": {
+      "aus": {
+        "known_fixtures": 0,
+        "status": "observed",
+        "with_probability": 0
+      },
+      "bel1": {
+        "known_fixtures": 0,
+        "status": "observed",
+        "with_probability": 0
+      },
+      "bra": {
+        "known_fixtures": 0,
+        "status": "observed",
+        "with_probability": 0
+      },
+      "den": {
+        "known_fixtures": 0,
+        "status": "observed",
+        "with_probability": 0
+      },
+      "ere": {
+        "known_fixtures": 0,
+        "status": "observed",
+        "with_probability": 0
+      },
+      "jap": {
+        "known_fixtures": 0,
+        "status": "observed",
+        "with_probability": 0
+      },
+      "kor": {
+        "known_fixtures": 0,
+        "status": "observed",
+        "with_probability": 0
+      },
+      "mls": {
+        "known_fixtures": 2,
+        "status": "observed",
+        "with_probability": 2
+      },
+      "nor": {
+        "known_fixtures": 0,
+        "status": "observed",
+        "with_probability": 0
+      },
+      "por": {
+        "known_fixtures": 0,
+        "status": "observed",
+        "with_probability": 0
+      },
+      "scop": {
+        "known_fixtures": 0,
+        "status": "observed",
+        "with_probability": 0
+      }
+    },
+    "per_model": {
+      "M1": 2
+    },
+    "previous_normal_units_completed_since_switch": [
+      "pm861-football11@lineups.service",
+      "pm861-football11@pilot-markets.service"
+    ],
+    "previous_public_sha256": "cf9a1e0ef855d29c625f4c233bda03a67d656a6c94f3b9888495ada66a6966c1",
+    "previous_release": "6eaabb4eed3ce52a3e94632e9acd08e69f4f7abe",
+    "selected_at_utc": "2026-12-03T00:36:55.619981Z",
+    "selected_completed_utc": "2026-12-03T00:36:55.921989Z",
+    "selected_release": "0b71afb85dcc89e57ac78cb57537ac2ee692f63e",
+    "service_starts_or_restarts": 0,
+    "timer_or_unit_edits": 0
+  },
+  "live_selection_sha256": "677d94d8408d603484e8de3c9f7662d5bbe9af6060f5a61156e11be12708be6d",
+  "ci_run_id": "47003356485",
+  "application_revision": "0b71afb85dcc89e57ac78cb57537ac2ee692f63e"
+}

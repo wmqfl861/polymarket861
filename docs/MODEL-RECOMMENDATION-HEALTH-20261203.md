@@ -21,3 +21,28 @@
 08:05、08:06 两次读回均将澳超标为赛历覆盖不足。Gamma 仍有新收件，BSD 赛历最后一次更新已超过一小时。午夜的原采集服务报本地 SQLite 锁并以非零状态结束。08:13 沿同一采集任务重试，澳超三条赛历记录全部通过，当轮回到正常，未来 24 小时零场。
 
 六个原纸面仓位和六笔兑付在更新时两次复算，账户与逐仓差异均为零。综合扫描安装修订 `208d1f288b0e418c8f7138e6f4ed0877c6649541` 的 Python 3.11、3.12、3.13 各通过 1,202 项，systemd 和配方核对通过。[持续集成](https://github.com/wmqfl861/polymarket861/actions/runs/46997475293)
+
+## 赛历写锁修复后的生产读回
+
+十二月三日北京时间 08:14 的定时归档和 08:18 的普通扫描都核到 17 项赛事赛历正常、已知 22 场全部有预测。澳超的那次人工恢复重取了全部十一联赛的赛历。此后的正式修订只对 SQLite 的 BUSY 或 LOCKED 就地最多尝试三次，复用同一已收到的响应和原始时钟。真实双连接安装测试中，只发出一次 HTTP 请求，收件与比赛版本各留一条。锁持续占用时正常上报失败。修订 0b71afb 的三个 Python 版本各通过 1,204 项，原采集服务的首次新版自然发布于 08:37 完成。
+
+08:39 的普通命令再次与三个生产来源逐场比对。17 项赛事赛历均有效，英超 1 场、MLS 2 场、NBA 9 场，12 场都有预测，12 场不推荐。08:18 一批中的 10 场巴甲和 1 场 NBA 已过登记开球时刻，另有 1 场 NBA 进入新的滚动窗口。
+
+| 北京时间开球 | 联赛 | 主队 – 客队 | 主胜 | 平 | 客胜 | 模型 |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| 12-03 09:00 | NBA | Dallas Mavericks – Orlando Magic | 52.6% | — | 47.4% | N1 |
+| 12-03 09:00 | NBA | Milwaukee Bucks – New York Knicks | 28.6% | — | 71.4% | N1 |
+| 12-03 09:00 | NBA | New Orleans Pelicans – Los Angeles Lakers | 32.5% | — | 67.5% | N1 |
+| 12-03 09:00 | NBA | Oklahoma City Thunder – Brooklyn Nets | 82.5% | — | 17.5% | N1 |
+| 12-03 09:00 | NBA | Atlanta Hawks – Indiana Pacers | 74.4% | — | 25.6% | N1 |
+| 12-03 09:00 | NBA | San Antonio Spurs – Toronto Raptors | 71.5% | — | 28.5% | N1 |
+| 12-03 09:30 | MLS | St.Louis City – Los Angeles FC | 34.5% | 26.8% | 38.7% | M1 |
+| 12-03 10:00 | NBA | Phoenix Suns – Sacramento Kings | 77.2% | — | 22.8% | N1 |
+| 12-03 11:00 | MLS | San Jose Earthquakes – Houston Dynamo | 36.5% | 27.0% | 36.6% | M1 |
+| 12-03 11:30 | NBA | LA Clippers – Minnesota Timberwolves | 33.3% | — | 66.7% | N1 |
+| 12-04 04:00 | 英超 | Tottenham Hotspur FC – Fulham FC | 41.9% | 28.2% | 29.9% | B1 |
+| 12-04 08:30 | NBA | Miami Heat – Washington Wizards | 77.9% | — | 22.1% | N1 |
+
+NBA 表中为含加时球队模型 N1，逐场回执另列 N2。名单轮询在原协调服务内独立运行。换版后的第一轮实际窗口内零场，名单检查、预测周期和心跳已自然通过。新装英超环境的冷测曾在 10 秒等待处超时，堆栈位于既有配方指纹运算。字节相同的执行模块和依赖在隔离环境通过 24/24，同一综合发行的持续集成也已通过，真实英超 T−60 准时性仍待下一场到窗。
+
+[08:39 逐场结果](review-evidence/all-fixture-forecasts-post-repair-20261203.json) · [08:18 及先前英超八场明细](review-evidence/all-fixture-forecasts-20261203.md) · [写锁恢复前后](review-evidence/football11-calendar-recovery-20261203.json) · [十一联赛修复 CI](https://github.com/wmqfl861/polymarket861/actions/runs/47003356485)
