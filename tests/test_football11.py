@@ -4,7 +4,7 @@ import socket
 import sqlite3
 import tempfile
 import unittest
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -234,6 +234,45 @@ class FootballElevenTests(unittest.TestCase):
             row = upgraded.execute("SELECT state,http,sha FROM receipts WHERE id=?", (old,)).fetchone()
             self.assertEqual(tuple(row), ("network_error", None, None))
             self.assertEqual(upgraded.execute("SELECT COUNT(*) FROM receipt_transport_errors").fetchone()[0], 0)
+
+    def test_existing_schema_and_permanent_errors_do_not_retry(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        with storage.database(self.data, write=True) as another:
+            self.assertFalse(another.in_transaction)
+            self.assertEqual(another.execute("PRAGMA application_id").fetchone()[0], storage.APP_ID)
+        self.db.rollback()
+        with patch.object(storage.time, "sleep") as retry:
+            with self.assertRaisesRegex(sqlite3.OperationalError, "no such table"):
+                storage.store_rows(self.db, "test", "INSERT INTO missing_table VALUES(?)", [(1,)])
+            retry.assert_not_called()
+
+    def test_receipt_lock_retries_original_body_once_and_propagates_exhaustion(self):
+        self.db.execute("PRAGMA busy_timeout=0")
+        with closing(sqlite3.connect(self.data / storage.DATABASE)) as blocker:
+            calls = []
+
+            def reply(_):
+                calls.append(1)
+                blocker.execute("BEGIN IMMEDIATE")
+                return httpx.Response(200, json={"count": 1, "next": None, "results": [match()]})
+
+            reader = self.reader(reply)
+            with patch.object(storage.time, "sleep", side_effect=lambda _: blocker.rollback()) as retry:
+                summary = sports.schedule(reader, LEAGUE, NOW, NOW + timedelta(days=7))
+                self.assertEqual(retry.call_count, 1)
+            self.assertEqual((len(calls), summary), (1, {"state": "ok", "events": 1, "invalid": 0}))
+            row = self.db.execute("SELECT count(*),requested_at,received_at FROM receipts").fetchone()
+            self.assertEqual(tuple(row), (1, store.iso(NOW), store.iso(NOW)))
+            self.assertEqual(self.db.execute("SELECT count(*) FROM fixtures").fetchone()[0], 1)
+            self.assertFalse(self.db.in_transaction)
+
+            with patch.object(storage.time, "sleep") as retry:
+                with self.assertRaisesRegex(sqlite3.OperationalError, "por:schedule receipt: local SQLite lock persisted for 3 attempts"):
+                    sports.schedule(reader, LEAGUE, NOW, NOW + timedelta(days=7))
+                self.assertEqual(retry.call_count, 2)
+            blocker.rollback()
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(self.db.execute("SELECT count(*) FROM receipts").fetchone()[0], 1)
 
     def test_results_are_regulation_candidates_with_separate_decision(self):
         r = match(

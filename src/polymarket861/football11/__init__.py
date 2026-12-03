@@ -146,11 +146,9 @@ def run(args):
                     }
                 if args.action == "collect":
                     result = sports.schedule(reader, profile, now, end)
-                    with db:
-                        db.execute(
-                            "INSERT INTO collections(league,finished,report) VALUES(?,?,?)",
-                            (profile.code, iso(reader.clock()), json.dumps(result)),
-                        )
+                    storage.store_rows(db, f"{profile.code}:schedule collection report",
+                                       "INSERT INTO collections(league,finished,report) VALUES(?,?,?)",
+                                       [(profile.code, iso(reader.clock()), json.dumps(result))])
                 elif args.action == "scan":
                     result = markets.scan(
                         reader, profile, now, end, probe_books=profile == CONTROL and not args.catalog_only

@@ -110,7 +110,7 @@ class Reader:
         transport_error = None
         if source == "bsd":
             state = (
-                (storage.budget(self.db, start) or "ok")
+                (storage.retry_local(f"{subject} quota", storage.budget, self.db, start) or "ok")
                 if self.key
                 else "missing_credentials"
             )
@@ -137,7 +137,7 @@ class Reader:
                                 )
                             except (ValueError, OverflowError, TypeError):
                                 delay = 60
-                            storage.pause(self.db, start, delay)
+                            storage.retry_local(f"{subject} rate-limit pause", storage.pause, self.db, start, delay)
                     elif status != 200:
                         state = {
                             401: "unauthorized",
@@ -161,8 +161,9 @@ class Reader:
                 state = "network_error"
                 transport_error = _transport_error(exc)
         end = iso(self.clock())
-        rid = storage.receipt(
-            self.db, source, subject, url, start, end, status, state, date, body,
+        # Hold on to this response and its clocks until its local transaction completes.
+        rid = storage.retry_local(
+            f"{subject} receipt", storage.receipt, self.db, source, subject, url, start, end, status, state, date, body,
             http_headers={"age": age}, transport_error=transport_error,
         )
         return Sample(rid, state, end, parsed, date, start, age, transport_error)

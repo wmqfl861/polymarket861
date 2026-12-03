@@ -145,23 +145,17 @@ def schedule(reader, league, now, end):
                 "invalid": rejects,
             }
         previous = len(seen)
-        with reader.db:
-            for raw in page["results"]:
-                try:
-                    item = fixture(raw, league, as_of=sample.at)
-                except (KeyError, ValueError, TypeError):
-                    rejects += 1
-                    continue
-                seen.add(item["event"])
-                reader.db.execute(
-                    "INSERT OR IGNORE INTO fixtures VALUES(?,?,?,?)",
-                    (
-                        league.code,
-                        item["event"],
-                        sample.id,
-                        json.dumps(item, ensure_ascii=False),
-                    ),
-                )
+        versions = []
+        for raw in page["results"]:
+            try:
+                item = fixture(raw, league, as_of=sample.at)
+            except (KeyError, ValueError, TypeError):
+                rejects += 1
+                continue
+            seen.add(item["event"])
+            versions.append((league.code, item["event"], sample.id, json.dumps(item, ensure_ascii=False)))
+        storage.store_rows(reader.db, f"{league.code}:schedule fixture versions",
+                           "INSERT OR IGNORE INTO fixtures VALUES(?,?,?,?)", versions)
         offset += len(page["results"])
         if not page.get("next"):
             complete = (

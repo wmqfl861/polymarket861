@@ -4,8 +4,10 @@ import hashlib
 from contextlib import closing, contextmanager
 from datetime import timedelta
 from pathlib import Path
+import re
 import sqlite3
 import stat
+import time
 import zlib
 
 from ..nba import storage as domains
@@ -14,6 +16,24 @@ from ..store import iso, instant
 DOMAIN = "football11"
 DATABASE = "football11.sqlite3"
 APP_ID = 0x46313131
+
+# Each operation already gets SQLite's 30-second busy timeout per attempt.
+_LOCK_RETRY_DELAYS = (0.25, 1.0)
+
+
+def retry_local(stage, operation, *args, **kwargs):
+    """Only retry SQLite's BUSY/LOCKED after the operation has released its transaction."""
+    for attempt in range(len(_LOCK_RETRY_DELAYS) + 1):
+        try:
+            return operation(*args, **kwargs)
+        except sqlite3.OperationalError as exc:
+            code = getattr(exc, "sqlite_errorcode", 0) & 0xFF
+            if code not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise
+            if attempt == len(_LOCK_RETRY_DELAYS):
+                raise sqlite3.OperationalError(f"{stage}: local SQLite lock persisted for {attempt + 1} attempts") from exc
+            time.sleep(_LOCK_RETRY_DELAYS[attempt])
+
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bodies(sha TEXT PRIMARY KEY, data BLOB NOT NULL);
@@ -65,6 +85,38 @@ CREATE INDEX IF NOT EXISTS pilot_window ON pilot_attempts(fixture,window,finishe
 """
 
 
+_SCHEMA_OBJECTS = {(kind.lower(), name) for kind, name in re.findall(
+    r"CREATE (?:UNIQUE )?(TABLE|INDEX) IF NOT EXISTS (\w+)", SCHEMA)}
+
+
+def _prepare(db):
+    app = db.execute("PRAGMA application_id").fetchone()[0]
+    if app == APP_ID:
+        objects = {tuple(r) for r in db.execute("SELECT type,name FROM sqlite_master WHERE type IN ('table','index')")}
+        if _SCHEMA_OBJECTS <= objects:
+            return
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        app = db.execute("PRAGMA application_id").fetchone()[0]
+        if app not in (0, APP_ID):
+            raise ValueError("foreign database application ID")
+        if not app:
+            if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
+                raise ValueError("unrecognized football11 database contents")
+            db.execute(f"PRAGMA application_id={APP_ID}")
+        for statement in SCHEMA.split(";"):
+            if statement.strip():
+                db.execute(statement)
+
+
+def store_rows(db, stage, statement, rows):
+    def write():
+        with db:
+            db.executemany(statement, rows)
+
+    retry_local(stage, write)
+
+
 def check_root(path):
     root = Path(path).expanduser().resolve()
     for base in (root, *root.parents):
@@ -112,23 +164,10 @@ def database(path, *, write=False):
     with closing(sqlite3.connect(uri, uri=True, timeout=30)) as db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
-        app = db.execute("PRAGMA application_id").fetchone()[0]
-        if not write and app != APP_ID:
-            raise ValueError("unrecognized football11 database")
         if write:
-            # Claim and schema creation are serialized across simultaneous first writers.
-            db.execute("BEGIN IMMEDIATE")
-            app = db.execute("PRAGMA application_id").fetchone()[0]
-            if app not in (0, APP_ID):
-                raise ValueError("foreign database application ID")
-            if not app:
-                if db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
-                    raise ValueError("unrecognized football11 database contents")
-                db.execute(f"PRAGMA application_id={APP_ID}")
-            for statement in SCHEMA.split(";"):
-                if statement.strip():
-                    db.execute(statement)
-            db.commit()
+            retry_local("open football11 schema", _prepare, db)
+        elif db.execute("PRAGMA application_id").fetchone()[0] != APP_ID:
+            raise ValueError("unrecognized football11 database")
         yield db
 
 
