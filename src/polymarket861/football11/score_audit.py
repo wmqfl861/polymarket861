@@ -2,15 +2,32 @@
 
 import hashlib
 import json
+import re
 import zlib
 from collections import Counter
+from urllib.parse import parse_qs, urlsplit
 
 from . import registry, sports
 
 
+def _schedule_receipt(row, code):
+    if row["subject"] == code + ":schedule":
+        return True
+    pattern = re.escape(code) + r":current-season-gap:([1-9][0-9]*):(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2}):(\d+)"
+    match = re.fullmatch(pattern, row["subject"])
+    if not match:
+        return False
+    season, start, end, offset = match.groups()
+    url = urlsplit(row["url"])
+    expected = {"league_id": [str(registry.LEAGUES[code].bsd)], "season_id": [season], "date_from": [start],
+                "date_to": [end], "limit": ["100"], "offset": [offset]}
+    return (url.scheme == "https" and url.netloc == "sports.bzzoiro.com" and url.path == "/api/v2/events/"
+            and parse_qs(url.query, keep_blank_values=True) == expected and not url.fragment)
+
+
 def _originals(db, receipt, code):
     row = db.execute(
-        "SELECT r.sha,r.source,r.subject,r.state,b.data FROM receipts r "
+        "SELECT r.sha,r.source,r.subject,r.url,r.state,b.data FROM receipts r "
         "LEFT JOIN bodies b ON b.sha=r.sha WHERE r.id=?",
         (receipt,),
     ).fetchone()
@@ -19,7 +36,7 @@ def _originals(db, receipt, code):
         or not row["data"]
         or row["source"] != "bsd"
         or row["state"] != "ok"
-        or row["subject"] != code + ":schedule"
+        or not _schedule_receipt(row, code)
     ):
         raise ValueError("invalid schedule original")
     raw = zlib.decompress(row["data"])

@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from polymarket861.football11 import fixture_forecasts, regulation_fits, storage
+from polymarket861.football11 import fixture_forecasts, regulation_fits, score_audit, storage
 
 
 class RegulationEditionTests(unittest.TestCase):
@@ -31,6 +31,13 @@ class RegulationEditionTests(unittest.TestCase):
             self.assertEqual(forecast["training_edition_sha256"], first["sha256"])
             self.assertEqual(forecast["sample_matches"], 50)
             self.assertAlmostEqual(sum(forecast["probabilities"].values()), 1)
+
+    def test_backfilled_page_must_match_the_exact_league_season_and_date_query(self):
+        row = {"subject": "jap:current-season-gap:1518:2026-08-01:2026-11-27:0",
+               "url": "https://sports.bzzoiro.com/api/v2/events/?league_id=49&season_id=1518&date_from=2026-08-01&date_to=2026-11-27&limit=100&offset=0"}
+        self.assertTrue(score_audit._schedule_receipt(row, "jap"))
+        self.assertFalse(score_audit._schedule_receipt({**row, "url": row["url"].replace("1518", "1519")}, "jap"))
+        self.assertFalse(score_audit._schedule_receipt(row, "mls"))
 
     def test_rejects_duplicates_future_receipts_and_extra_time(self):
         for mutation in ("duplicate", "future", "extra-time"):
