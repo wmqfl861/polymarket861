@@ -65,6 +65,9 @@ CREATE TABLE IF NOT EXISTS club_rights(
  league TEXT NOT NULL, season TEXT NOT NULL, club TEXT NOT NULL, domain TEXT NOT NULL,
  received_at TEXT NOT NULL, sha TEXT NOT NULL, document TEXT NOT NULL,
  UNIQUE(league,season,club,domain,received_at,sha));
+CREATE TABLE IF NOT EXISTS regulation_fits(
+ league TEXT NOT NULL, known_at TEXT NOT NULL, sha TEXT NOT NULL, document TEXT NOT NULL,
+ PRIMARY KEY(league,known_at), UNIQUE(league,sha));
 CREATE TABLE IF NOT EXISTS collections(
  id INTEGER PRIMARY KEY, league TEXT NOT NULL, finished TEXT NOT NULL, report TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS collections_by_league ON collections(league,finished);

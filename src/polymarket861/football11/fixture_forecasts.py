@@ -5,7 +5,7 @@ import re
 import unicodedata
 
 from ..store import digest, instant
-from . import pilot, storage
+from . import pilot, regulation_fits, storage
 from .forecast_priors import HISTORICAL_GOALS, INPUTS_KNOWN_AT, VERIFICATION_SHA256
 
 
@@ -92,16 +92,23 @@ def _club_key(value):
     return "".join(words)
 
 
-def _team_forecast(code, meta, listing, checked):
-    if instant(checked) < instant(INPUTS_KNOWN_AT):
-        return None
-    from .forecast_team_fits import FITS
-
-    if code not in FITS:
-        return None
+def _team_forecast(code, meta, listing, checked, edition=None):
     from .history import ALIASES
 
-    intercept, advantage, rho, teams = FITS[code]
+    if edition:
+        intercept, advantage, rho, teams = edition["parameters"]
+        sample, last = edition["sample_matches"], edition["training_last_match_date"]
+        fingerprint, known, cutoff = edition["sha256"], edition["available_at"], edition["input_cutoff"]
+    else:
+        if instant(checked) < instant(INPUTS_KNOWN_AT):
+            return None
+        from .forecast_team_fits import FITS
+
+        if code not in FITS:
+            return None
+        intercept, advantage, rho, teams = FITS[code]
+        sample, last = HISTORICAL_GOALS[code][0], HISTORICAL_GOALS[code][4]
+        fingerprint, known, cutoff = VERIFICATION_SHA256, INPUTS_KNOWN_AT, INPUTS_KNOWN_AT
     matched = []
     for side in ("home", "away"):
         names = {meta[side]}
@@ -119,12 +126,13 @@ def _team_forecast(code, meta, listing, checked):
     ha, hd = teams[home]
     aa, ad = teams[away]
     rates = math.exp(intercept + advantage + ha - ad), math.exp(intercept + aa - hd), rho
-    return {"model": "M1", "probability_source": "pinned_league_team_Dixon_Coles",
-            "forecast_status": "research_baseline", "sample_matches": HISTORICAL_GOALS[code][0],
-            "local_final_matches": 0, "input_cutoff": INPUTS_KNOWN_AT, "pinned_inputs_known_at": INPUTS_KNOWN_AT,
-            "training_last_match_date": HISTORICAL_GOALS[code][4],
+    return {"model": "M1", "probability_source": "verified_regulation_team_Dixon_Coles" if edition else "pinned_league_team_Dixon_Coles",
+            "forecast_status": "research_baseline", "sample_matches": sample,
+            "local_final_matches": 0, "input_cutoff": cutoff, "pinned_inputs_known_at": known,
+            "training_last_match_date": last,
+            **({"training_edition_sha256": fingerprint} if edition else {}),
             "probabilities": _probabilities(*rates),
-            "evidence_sha256": digest([VERIFICATION_SHA256, code, matched, intercept, advantage, rho, ha, hd, aa, ad])}
+            "evidence_sha256": digest([fingerprint, code, matched, intercept, advantage, rho, ha, hd, aa, ad])}
 
 
 def _overlaps_schedule(meta, listing, known):
@@ -143,7 +151,16 @@ def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
     games = [(m, listing) for m, listing in pilot._games(db, code, now, bsd_rows=bsd)
              if now < instant(m["kickoff"]) <= now + horizon and m["binding_state"] != "bsd_schedule_withdrawn"]
     known = [m for m, _ in games if m["source"] != "venue_observed"]
-    base = _baseline(code, checked, bsd) if games else None
+    edition = regulation_fits.latest(db, code, checked) if games else None
+    if edition:
+        n = edition["sample_matches"]
+        base = {"forecast_status": "research_baseline", "model": "M0", "probability_source": "verified_regulation_goal_rates",
+                "sample_matches": n, "local_final_matches": 0, "training_last_match_date": edition["training_last_match_date"],
+                "training_edition_sha256": edition["sha256"], "evidence_sha256": edition["sha256"],
+                "pinned_inputs_known_at": edition["available_at"], "input_cutoff": edition["input_cutoff"],
+                "probabilities": _probabilities(max(edition["home_goals"]/n, .001), max(edition["away_goals"]/n, .001), 0.0)}
+    else:
+        base = _baseline(code, checked, bsd) if games else None
     result, overlaps = [], []
     for meta, listing in games:
         clock, known_at, sha, source = _source_clock(db, meta, listing, checked)
@@ -155,7 +172,7 @@ def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
         if collisions:
             overlaps.append({**row, "possible_schedule_ids": collisions, "reason": "unbound_venue_same_club_and_kickoff"})
             continue
-        forecast = _team_forecast(code, meta, listing, checked) or base
+        forecast = _team_forecast(code, meta, listing, checked, edition) or base
         if forecast is None or source == "missing_source_receipt":
             row.update(model=None, probabilities=None, forecast_status="unavailable", probability_source=None,
                        unavailable_reason="no_as_of_regulation_training_sample" if forecast is None else "missing_schedule_receipt")

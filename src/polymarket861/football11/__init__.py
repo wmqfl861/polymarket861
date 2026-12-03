@@ -207,6 +207,11 @@ def register(commands):
     )
     replay.add_argument("--league", dest="leagues", choices=LEAGUES, nargs="+")
     replay.set_defaults(func=_backtest)
+    from . import regulation_fits
+
+    fit = actions.add_parser("fit-results", help="从核准的定日常规比分发布本联赛研究拟合")
+    fit.add_argument("--file", required=True, type=Path)
+    fit.set_defaults(func=regulation_fits.command)
     for name, title in (
         ("calendar-import", "导入官方完整阶段赛程"),
         ("rights-import", "登记逐队来源许可"),
