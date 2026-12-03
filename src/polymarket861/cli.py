@@ -31,6 +31,7 @@ def main(argv=None):
         opportunity,
         pipeline,
         result_feed,
+        public_results,
         runner,
         season,
         settlement,
@@ -72,6 +73,7 @@ def main(argv=None):
         sports_odds,
         strategy,
         result_feed,
+        public_results,
         dashboard,
         operations,
         opportunity,
@@ -81,6 +83,11 @@ def main(argv=None):
     try:
         from .nba import storage
 
+        if args.command == "public-results":
+            result = args.func(args)
+            if result is not None:
+                print(json.dumps(result, ensure_ascii=False, allow_nan=False))
+            return 0
         if args.command == "sports-odds":
             if args.data_dir is None:
                 args.data_dir = Path(os.environ.get("PM861_SPORTS_ODDS_DATA_DIR", Path.home() / ".polymarket861-sports-odds"))
