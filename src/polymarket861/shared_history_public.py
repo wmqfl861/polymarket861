@@ -15,7 +15,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import league_registry
-from .shared_history import _by_path, _digest, _instant, _object, _require
+from .shared_history import _by_path, _digest, _instant, _object, _require, season_source_filename
 
 
 DATASET = "peer-openfootball-history"
@@ -75,7 +75,7 @@ def _json(raw):
     return data
 
 
-def _machine():
+def _registered_machines():
     terminals = _json(_run(["hc", "ls", "--json"])).get("terminals")
     _require(isinstance(terminals, list), "unrecognized terminal registry")
     machines = set()
@@ -89,6 +89,15 @@ def _machine():
         _require(bool(terminal) and bool(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*", machine)),
                  "invalid project machine binding")
         machines.add(machine)
+    return machines
+
+
+def _machine():
+    machines = _registered_machines()
+    if not machines:
+        # The relay registry can return an empty view during a reconnect.
+        time.sleep(1)
+        machines = _registered_machines()
     _require(len(machines) == 1, "expected one registered Alpha project machine")
     return machines.pop()
 
@@ -216,7 +225,7 @@ def load_inputs(args, load_export, load_local):
     machine, calls = _machine(), []
     raw, files, published = _release(machine, calls, DATASET, VERSION, MANIFEST_SHA256)
     _require(cutoff is None or published <= cutoff, "public release outside as-of cutoff")
-    filename = league_registry.profile(args.league or "epl").source_file
+    filename = season_source_filename(args.league)
     paths = [f"{s}/{filename}" for s in sorted(seasons)]
     _require(all(p in files for p in paths), "season unavailable in pinned public release")
     with TemporaryDirectory(prefix="pm861-public-history-") as tmp:

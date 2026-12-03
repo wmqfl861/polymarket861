@@ -239,6 +239,13 @@ class PublicBacktestTest(unittest.TestCase):
         self.ingested = "2025-08-04T00:00:00Z"
         self.reject("--shared-as-of", self.received)
 
+    def test_temporarily_empty_registry_reuses_the_same_discovery_command(self):
+        terminal = {"agent": "codex", "address": self.route + "/term", "where": "/example/polymarket-alpha-lab"}
+        replies = [encode({"terminals": []}), encode({"terminals": [terminal]})]
+        with patch.object(public, "_run", side_effect=replies) as run, patch("time.sleep"):
+            self.assertEqual(public._machine(), self.route)
+        self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+
     def test_unregistered_and_ambiguous_routes_redact_registry_details(self):
         machines = [self.route, self.route + "-other"]
         sets = [

@@ -123,6 +123,11 @@ def load_backtest_inputs(args, load_local):
     return load_local(args)
 
 
+def season_source_filename(league):
+    """Resolve the registered source file used by both football center readers."""
+    return league_registry.profile(league or "epl").source_file
+
+
 def _load_export(args, load_local):
     _require(not args.evidence, "external timing sidecars are outside this pinned export")
     manifest_file, visibility_file = args.path, args.shared_visibility
@@ -153,7 +158,7 @@ def _load_export(args, load_local):
     lo, hi = map(league_registry.season_start_year, (args.from_season, args.to_season))
     _require(lo <= hi and set(range(lo, hi + 1)) <= {league_registry.season_start_year(s) for s in seasons},
              "select every scoring season explicitly")
-    filename = league_registry.profile(args.league or "epl").source_file
+    filename = season_source_filename(args.league)
     selected = []
     with TemporaryDirectory(prefix="pm861-shared-history-") as staging:
         for season in sorted(seasons):
