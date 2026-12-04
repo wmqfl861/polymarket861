@@ -37,6 +37,10 @@
 
 报价每场六个方向，沿用供应商观测分母。48 个收盘方向均记录为没有经过核实的赛事与盘口映射。官方赛程页面和赛季公告可访问，本次取得的页面尚未核实出带官方比赛与球队标识、轮次、分阶段场数及带时区开球的完整底本。新闻稿的公开可读性与保存、提取、外发的许可分别登记。两联赛继续积累先导，按原计划每联赛四个可比轮次、至少 20 场后提出窗口，再用独立轮次验证。当前数据只支持评分研究。[SPFL 赛程](https://spfl.co.uk/league/premiership/fixtures) · [葡萄牙联盟赛季公告](https://www.ligaportugal.pt/news/27682/definido-o-arranque-das-competicoes-profissionais-2026-27) · [先导登记](PILOT.md)
 
+## 回归验证
+
+2026 年 12 月 4 日，用已安装的 Python 3.12.3 对研究提交 `6dd8aa1127b3da7a5f4d3abfafb9ff62c84e5975` 执行 `PYTHONPATH=src python -m unittest discover -s tests -v`。全项目 1,256 项中 1,253 项通过，3 项可选 Chromium 浏览器测试跳过，0 失败、0 错误，耗时 4,115.742 秒。十一联赛的 49 项全部通过，包括本次新增的 9 项。另核对了足球模拟部署依赖的 160 个导入和属性，检查通过。
+
 ## 复跑
 
 在本研究分支的仓库根目录使用包含项目依赖的 Python。`football11_root` 指向现有研究数据根，`fixed_git_archives` 指向固定 Git 档案的父目录，`europe_center_manifest` 指向此前普通公共读口传回的欧洲数据集 manifest 响应。首发命令由已有的研究库读取角色执行。
