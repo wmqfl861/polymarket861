@@ -38,6 +38,12 @@
   "football11/__init__.py": [
     "CONTROL = League(\"epl\", \"英超盘口对照\", 0, public.SPORT_MARKETS[\"epl\"][0], \"\")"
   ],
+  "football11/handicap_paper.py": [
+    "K1_REPLAY_VERIFIED_AT = \"2026-12-04T16:38:22.057627Z\""
+  ],
+  "football11/k1_handicap.py": [
+    "if (body.get(\"stage_scope\") != \"K League 1, rounds 1–38 (promotion/relegation excluded)\""
+  ],
   "football11/lineup_scores.py": [
     "\"scop\": (\"sco\", \"2026-27\", 1355, \"regular-season\", \"Europe/London\"),"
   ],
