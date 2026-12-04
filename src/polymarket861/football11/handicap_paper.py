@@ -114,7 +114,9 @@ def seal(db, meta, listing, at, *, prepared=False):
             or instant(forecast["input_cutoff"]) > instant(checked)
             or instant(forecast["pinned_inputs_known_at"]) > instant(checked)):
         return {"state": "invalid_team_margin_evidence"}
-    margins = [(int(m), rules.unit(v)) for m, v in evidence["margins"]["M1"].items()]
+    # Canonical JSON sorts string keys lexically. Preserve the direct model's
+    # numeric score-margin order for the finite-precision Decimal sums.
+    margins = sorted((int(m), rules.unit(v)) for m, v in evidence["margins"]["M1"].items())
     mass = sum(p for _, p in margins)
     if abs(mass - 1) > Decimal(".000001"):
         return {"state": "invalid_team_margin_evidence"}

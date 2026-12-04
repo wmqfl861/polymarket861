@@ -86,6 +86,24 @@ class ForwardPaper(unittest.TestCase):
                 self.db.execute("INSERT INTO handicap_grid_confirmations VALUES('another',?)", (iso(NOW),))
             self.assertEqual(cached()["state"], "conflicting_prepared_team_grids")
 
+    def test_persisted_lexical_margin_keys_preserve_the_direct_decimal_cover_and_seal(self):
+        from polymarket861.football11 import fixture_forecasts
+
+        row = fixture_forecasts._team_forecast("por", self.meta, self.listing, iso(NOW), include_margins=True)
+        row["probabilities"] = {"home": 1.0, "draw": 0.0, "away": 0.0}
+        row["handicap_model"]["margins"]["M1"] = {"1": 4e-28, "2": 4e-28, "10": 1.0}
+        projection = {k: row[k] for k in ("probabilities", "handicap_model")}
+        row.update(league="por", as_of=iso(NOW), research_only=True)
+        report = dict(checked_at=iso(NOW), fixture_forecasts=[row], fixture_forecasts_lookahead=[])
+        fixture_forecasts.register_grids(self.db, report, lambda: NOW)
+        stored = fixture_forecasts._registered_grid(self.db, "por", row["evidence_sha256"], NOW)
+        self.assertEqual(list(stored["handicap_model"]["margins"]["M1"]), ["1", "10", "2"])
+        with patch.object(fixture_forecasts, "_score_forecast", return_value=projection):
+            direct = paper.seal(self.db, self.meta, self.listing, NOW)
+        restored = paper.seal(self.db, self.meta, self.listing, NOW, prepared=True)
+        self.assertEqual(direct["home_cover"]["-1.5"], "0.9999999999999999999999999990")
+        self.assertEqual(restored, direct)
+
     def test_fast_publication_requires_a_current_committed_position_and_active_fixture(self):
         self.assertEqual(self.apply([self.quote()]), "research_paper_fill_recorded")
         live_at = NOW + timedelta(seconds=4)
