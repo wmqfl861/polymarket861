@@ -32,7 +32,8 @@ def _margin_distributions(row):
         if data["period"] != ("including_overtime" if nba else "regulation"):
             raise ValueError
         expected = row["model_probabilities"] if nba else {row["model"]: row["probabilities"]}
-        if set(data["margins"]) != set(expected) or nba and set(expected) != {"N1", "N2"}:
+        if (row["model"] not in expected or set(data["margins"]) != set(expected)
+                or nba and set(expected) != {"N1", "N2"}):
             raise ValueError
         distributions = {}
         for arm, weights in data["margins"].items():

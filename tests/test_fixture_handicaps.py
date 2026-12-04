@@ -145,6 +145,16 @@ class FixtureHandicaps(unittest.TestCase):
                 self.assertEqual(r["handicap"]["priced_model_lines"],0)
                 self.assertEqual(r["handicap"]["state"],"fixture_binding_unverified" if case=="nba_home" else "invalid_contract")
 
+    def test_unidentified_primary_arm_leaves_the_rest_of_the_scan_available(self):
+        nba, basketball_venue = game("nba")
+        nba["model"] = "unknown"
+        soccer, soccer_venue = game("bun")
+        scan([nba, soccer], [basketball_venue, soccer_venue], [market(basketball_venue), market(soccer_venue)])
+        self.assertEqual(nba["handicap"]["state"], "model_unavailable")
+        self.assertIn("invalid_score_margin_evidence", nba["handicap"]["reasons"])
+        self.assertIsNone(nba["handicap"]["model_reference"])
+        self.assertIsNotNone(soccer["handicap"]["model_reference"])
+
     def test_duplicate_market_identity_excludes_only_affected_lines(self):
         r,v=game()
         first, second, third=market(v),market(v,2,"-2.5"),market(v,3,"1.5")

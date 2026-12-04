@@ -38,7 +38,7 @@ class FixtureForecasts(unittest.TestCase):
         invalid = research.registered_forecast(model, START, KICK)
         self.assertEqual(invalid["probabilities"], row["probabilities"])
         self.assertNotIn("handicap_model", invalid)
-        self.assertEqual(invalid["handicap_model_gap"], "invalid_sealed_score_distribution")
+        self.assertEqual(invalid["handicap_model_gap"], "invalid_score_distribution")
         del model["with"]["matrix"]
         rates = {"home": 1.4, "away": 1.1, "rho": -.03}
         grid, _ = football._goals_matrix(rates["home"], rates["away"], rates["rho"])

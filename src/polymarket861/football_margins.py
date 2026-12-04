@@ -29,6 +29,6 @@ def handicap_fields(matrix, probabilities, model, evidence_sha256):
     try:
         weights = score_margin_pmf(matrix, probabilities)
     except (KeyError, ValueError, TypeError, ArithmeticError):
-        return {"handicap_model_gap": "invalid_sealed_score_distribution"}
+        return {"handicap_model_gap": "invalid_score_distribution"}
     return {"handicap_model": {"period": "regulation", "evidence_sha256": evidence_sha256,
                                "margins": {model: weights}}}
