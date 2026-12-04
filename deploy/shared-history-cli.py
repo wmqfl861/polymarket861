@@ -15,9 +15,11 @@ def main():
             i += 1
         else:
             break
-    if args[i:i + 2] == ["football11", "backtest"]:
+    if len(args) > i + 1 and args[i] == "football11" and args[i + 1] in (
+        "backtest", "form-replay", "lineup-replay", "lineup-score",
+    ):
         # The deployment binds this companion link to the dedicated eleven-league
-        # CLI. Other football11 services keep their existing launcher.
+        # CLI for the registered archive and point-in-time research replays.
         here = Path(__file__).resolve()
         eleven = here.with_name("football11-pm861")
         if not eleven.is_file() or not os.access(eleven, os.X_OK) or eleven.samefile(here):
