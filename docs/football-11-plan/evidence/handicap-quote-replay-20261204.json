@@ -1,0 +1,1293 @@
+{
+  "format": "football11-registered-handicap-quote-audit-v1",
+  "registration": "864076f34ffffbd79782d5da6c245caf29c52323",
+  "cutoff": "2026-12-04T14:50:00.000000Z",
+  "first_completed_snapshot_started_at": "2026-11-30T09:25:24.360618Z",
+  "last_completed_snapshot_started_at": "2026-12-04T14:45:58.749537Z",
+  "snapshots": 1218,
+  "started_but_checked_after_cutoff": 0,
+  "ordered_snapshot_index_sha256": "466974c2a68586349d5a97bcb01194405123f12fa81547747f429602cf4c4fa5",
+  "method": {
+    "population": "Unique Gamma league, native game, kickoff version and directed teams in completed sports-odds snapshots.",
+    "contracts": "Four registered home half-goal lines. Snapshot-per-market listing from the archive's native identity and collision screen. Count full binding versions.",
+    "same_batch": "HTTP request, receipt, Date, Age and body SHA identical on the two tokens. Rehash both linked originals, reparse native full-match contracts, ladders, freshness and maximum 0.04 spread.",
+    "windows": "All Gamma and CLOB request and receipt clocks inside one registered window. Select last qualified same-batch line by CLOB receipt. Costs require 20 gross shares and validated projected taker terms for both sides.",
+    "selection": "Summaries group venue fixture versions and contract versions. Whole-league coverage requires a registered official calendar.",
+    "nearest": "Minimum positive maximum boundary overrun in seconds, across ordered source requests with a common CLOB batch. This diagnostic does not imply fee or quote eligibility.",
+    "snapshot_index": "SHA-256 of sorted started_at, one ASCII space, uncompressed snapshot SHA-256, and newline per completed report.",
+    "reproduce": "PYTHONPATH=src python scripts/audit_football11_handicap_quotes.py --data-dir <sports-odds-root>",
+    "checked_observation_rejections": "All at-window book verifications are attempted. Outside those windows rechecks stop after the first verified observation for each contract. The rejection tally only describes these attempted verifications."
+  },
+  "leagues": {
+    "por": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1216,
+        "unavailable": 2
+      },
+      "observed_fixture_versions": 3,
+      "kicked_off_by_cutoff": 2,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 6,
+      "registered_contracts_by_home_line": {
+        "-1.5": 3,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 3
+      },
+      "contracts_with_verified_same_batch_two_sides": 6,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {
+        "T-180m": {
+          "seconds_beyond_boundary": 58.428322,
+          "kickoff": "2026-11-30T20:15:00.000000Z",
+          "gamma_requested_at": "2026-11-30T17:15:43.834017Z",
+          "gamma_received_at": "2026-11-30T17:15:44.525643Z",
+          "clob_requested_at": "2026-11-30T17:15:58.242842Z",
+          "clob_received_at": "2026-11-30T17:15:58.428322Z"
+        },
+        "T-30m": {
+          "seconds_beyond_boundary": 61.73854,
+          "kickoff": "2026-11-30T20:15:00.000000Z",
+          "gamma_requested_at": "2026-11-30T19:45:47.828965Z",
+          "gamma_received_at": "2026-11-30T19:45:48.740833Z",
+          "clob_requested_at": "2026-11-30T19:46:01.242536Z",
+          "clob_received_at": "2026-11-30T19:46:01.738540Z"
+        },
+        "close": {
+          "seconds_beyond_boundary": 136.040913,
+          "kickoff": "2026-11-30T20:15:00.000000Z",
+          "gamma_requested_at": "2026-11-30T20:10:43.959087Z",
+          "gamma_received_at": "2026-11-30T20:10:44.443451Z",
+          "clob_requested_at": "2026-11-30T20:10:50.562751Z",
+          "clob_received_at": "2026-11-30T20:10:51.141535Z"
+        }
+      },
+      "first_verified_example_any_time": {
+        "binding_sha256": "758344a623342fca06ac0043d12ed9d9961956624ead518275e1b32a3b3ab082",
+        "snapshot": "2026-11-30T09:25:24.360618Z",
+        "line": "-1.5",
+        "gamma_body_sha256": "06abf225e467e068cb825e66edffe76424d496d5ec8e51a2ec0b76a90a17e24b",
+        "gamma_requested_at": "2026-11-30T09:25:25.475417Z",
+        "gamma_received_at": "2026-11-30T09:25:25.771210Z",
+        "clob_body_sha256": "a13e39c791ab75435d39ebe53a8a83b2e8c663ddf468d4b4a8b72f0a7f503352",
+        "clob_requested_at": "2026-11-30T09:25:30.449731Z",
+        "clob_received_at": "2026-11-30T09:25:31.167944Z",
+        "sides": {
+          "home": {
+            "exchange_at": "2026-11-30T09:25:28.235000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.612903",
+            "cost_minus_mid": "0.0172368493843058317272052995",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          },
+          "away": {
+            "exchange_at": "2026-11-30T09:25:28.235000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.384615",
+            "cost_minus_mid": "0.0173809603647015945377300504",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          }
+        }
+      },
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 2,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    },
+    "mls": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1216,
+        "unavailable": 2
+      },
+      "observed_fixture_versions": 3,
+      "kicked_off_by_cutoff": 3,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 6,
+      "registered_contracts_by_home_line": {
+        "-1.5": 3,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 3
+      },
+      "contracts_with_verified_same_batch_two_sides": 6,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {
+        "T-180m": {
+          "seconds_beyond_boundary": 83.759271,
+          "kickoff": "2026-12-03T01:30:00.000000Z",
+          "gamma_requested_at": "2026-12-02T22:30:54.958202Z",
+          "gamma_received_at": "2026-12-02T22:30:55.475892Z",
+          "clob_requested_at": "2026-12-02T22:31:23.269595Z",
+          "clob_received_at": "2026-12-02T22:31:23.759271Z"
+        },
+        "T-30m": {
+          "seconds_beyond_boundary": 63.768397,
+          "kickoff": "2026-12-03T01:30:00.000000Z",
+          "gamma_requested_at": "2026-12-03T01:00:58.855917Z",
+          "gamma_received_at": "2026-12-03T01:00:59.267579Z",
+          "clob_requested_at": "2026-12-03T01:01:03.159374Z",
+          "clob_received_at": "2026-12-03T01:01:03.768397Z"
+        },
+        "close": {
+          "seconds_beyond_boundary": 105.462426,
+          "kickoff": "2026-12-03T00:00:00.000000Z",
+          "gamma_requested_at": "2026-12-02T23:56:14.537574Z",
+          "gamma_received_at": "2026-12-02T23:56:15.525216Z",
+          "clob_requested_at": "2026-12-02T23:56:34.517351Z",
+          "clob_received_at": "2026-12-02T23:56:35.015647Z"
+        }
+      },
+      "first_verified_example_any_time": {
+        "binding_sha256": "a2241b2221da1d97d7eb42621ee4ceb257ad0a693d99ed0ab6c0c5467955a350",
+        "snapshot": "2026-12-02T00:20:51.128123Z",
+        "line": "-1.5",
+        "gamma_body_sha256": "47b5995ff32d8d5e0555471c95e21637317b296c930a8bcd4782fd7ae3302531",
+        "gamma_requested_at": "2026-12-02T00:20:54.526460Z",
+        "gamma_received_at": "2026-12-02T00:20:55.023693Z",
+        "clob_body_sha256": "8c3f12816e87aebee636d109a06b6ff201806a4574c01084646055d16627790d",
+        "clob_requested_at": "2026-12-02T00:21:18.420902Z",
+        "clob_received_at": "2026-12-02T00:21:18.730550Z",
+        "sides": {
+          "home": {
+            "exchange_at": "2026-12-02T00:19:53.414000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.078430",
+            "cost_minus_mid": "0.0268807941743634041165861132",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          },
+          "away": {
+            "exchange_at": "2026-12-02T00:19:53.414000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.848837",
+            "cost_minus_mid": "0.0215495111879854723982065045",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          }
+        }
+      },
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 0,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    },
+    "bra": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1216,
+        "unavailable": 2
+      },
+      "observed_fixture_versions": 10,
+      "kicked_off_by_cutoff": 10,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 20,
+      "registered_contracts_by_home_line": {
+        "-1.5": 10,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 10
+      },
+      "contracts_with_verified_same_batch_two_sides": 20,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {
+        "T-180m": {
+          "seconds_beyond_boundary": 95.728758,
+          "kickoff": "2026-12-03T00:30:00.000000Z",
+          "gamma_requested_at": "2026-12-02T21:31:03.243416Z",
+          "gamma_received_at": "2026-12-02T21:31:05.617248Z",
+          "clob_requested_at": "2026-12-02T21:31:35.429351Z",
+          "clob_received_at": "2026-12-02T21:31:35.728758Z"
+        },
+        "T-30m": {
+          "seconds_beyond_boundary": 105.384155,
+          "kickoff": "2026-12-03T00:30:00.000000Z",
+          "gamma_requested_at": "2026-12-02T23:56:14.615845Z",
+          "gamma_received_at": "2026-12-02T23:56:16.136475Z",
+          "clob_requested_at": "2026-12-02T23:56:35.421228Z",
+          "clob_received_at": "2026-12-02T23:56:35.733264Z"
+        },
+        "close": {
+          "seconds_beyond_boundary": 129.881467,
+          "kickoff": "2026-12-03T00:30:00.000000Z",
+          "gamma_requested_at": "2026-12-03T00:25:50.118533Z",
+          "gamma_received_at": "2026-12-03T00:25:50.818534Z",
+          "clob_requested_at": "2026-12-03T00:26:02.522267Z",
+          "clob_received_at": "2026-12-03T00:26:03.724343Z"
+        }
+      },
+      "first_verified_example_any_time": {
+        "binding_sha256": "285f7aa14bfcfedc5068e96d8631e79c5d3d720c0964db2e7e073999159b0180",
+        "snapshot": "2026-12-02T00:30:53.516651Z",
+        "line": "-1.5",
+        "gamma_body_sha256": "3e627b87902db4d406d1b145bee2c87448d155353d47e89a42048dfd1a5e410a",
+        "gamma_requested_at": "2026-12-02T00:31:01.613845Z",
+        "gamma_received_at": "2026-12-02T00:31:06.728775Z",
+        "clob_body_sha256": "68e27bbb3bb75e79999bab21a0196ef295a8ca49155023367aed5a6e345e7940",
+        "clob_requested_at": "2026-12-02T00:31:32.018697Z",
+        "clob_received_at": "2026-12-02T00:31:32.317060Z",
+        "sides": {
+          "home": {
+            "exchange_at": "2026-12-02T00:31:17.517000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.250000",
+            "cost_minus_mid": "0.0209090909090909090909090909",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          },
+          "away": {
+            "exchange_at": "2026-12-02T00:31:17.517000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.729729",
+            "cost_minus_mid": "0.0201370140461635332142676668",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          }
+        }
+      },
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 0,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    },
+    "ere": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1216,
+        "unavailable": 2
+      },
+      "observed_fixture_versions": 1,
+      "kicked_off_by_cutoff": 0,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 2,
+      "registered_contracts_by_home_line": {
+        "-1.5": 1,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 1
+      },
+      "contracts_with_verified_same_batch_two_sides": 2,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {
+        "T-180m": {
+          "seconds_beyond_boundary": 4304.454625,
+          "kickoff": "2026-12-04T19:00:00.000000Z",
+          "gamma_requested_at": "2026-12-04T14:46:15.545375Z",
+          "gamma_received_at": "2026-12-04T14:46:15.748688Z",
+          "clob_requested_at": "2026-12-04T14:46:25.441024Z",
+          "clob_received_at": "2026-12-04T14:46:26.051643Z"
+        },
+        "T-30m": {
+          "seconds_beyond_boundary": 13304.454625,
+          "kickoff": "2026-12-04T19:00:00.000000Z",
+          "gamma_requested_at": "2026-12-04T14:46:15.545375Z",
+          "gamma_received_at": "2026-12-04T14:46:15.748688Z",
+          "clob_requested_at": "2026-12-04T14:46:25.441024Z",
+          "clob_received_at": "2026-12-04T14:46:26.051643Z"
+        },
+        "close": {
+          "seconds_beyond_boundary": 15104.454625,
+          "kickoff": "2026-12-04T19:00:00.000000Z",
+          "gamma_requested_at": "2026-12-04T14:46:15.545375Z",
+          "gamma_received_at": "2026-12-04T14:46:15.748688Z",
+          "clob_requested_at": "2026-12-04T14:46:25.441024Z",
+          "clob_received_at": "2026-12-04T14:46:26.051643Z"
+        }
+      },
+      "first_verified_example_any_time": {
+        "binding_sha256": "5329a5d5a7bf58b9a8290911cf249121fabdeed227fd61cfe928a2c27259ba8a",
+        "snapshot": "2026-12-03T19:15:58.230136Z",
+        "line": "-1.5",
+        "gamma_body_sha256": "e05f9488ba842c3d0185d9188d872fbaa16ae3c2e94e404a7ca012419b53050e",
+        "gamma_requested_at": "2026-12-03T19:16:02.316240Z",
+        "gamma_received_at": "2026-12-03T19:16:02.723559Z",
+        "clob_body_sha256": "58c145d62e8b5e0570dce1ccd7c1f11c46f9981d03131a19f0f7b39e15045f8a",
+        "clob_requested_at": "2026-12-03T19:16:12.837752Z",
+        "clob_received_at": "2026-12-03T19:16:13.314711Z",
+        "sides": {
+          "home": {
+            "exchange_at": "2026-12-03T19:15:54.294000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.078430",
+            "cost_minus_mid": "0.0268807941743634041165861132",
+            "fee_policy": "8ae52b7dfb23ed77c9887282d221f2450b319e718647dc1e3bde393ceff201f8",
+            "research_fee_assumption": true
+          },
+          "away": {
+            "exchange_at": "2026-12-03T19:15:54.294000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.848837",
+            "cost_minus_mid": "0.0215495111879854723982065045",
+            "fee_policy": "8ae52b7dfb23ed77c9887282d221f2450b319e718647dc1e3bde393ceff201f8",
+            "research_fee_assumption": true
+          }
+        }
+      },
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 0,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    },
+    "scop": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1216,
+        "unavailable": 2
+      },
+      "observed_fixture_versions": 6,
+      "kicked_off_by_cutoff": 6,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 12,
+      "registered_contracts_by_home_line": {
+        "-1.5": 6,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 6
+      },
+      "contracts_with_verified_same_batch_two_sides": 12,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {
+        "T-180m": {
+          "seconds_beyond_boundary": 81.362504,
+          "kickoff": "2026-12-02T19:45:00.000000Z",
+          "gamma_requested_at": "2026-12-02T16:41:38.637496Z",
+          "gamma_received_at": "2026-12-02T16:41:40.639186Z",
+          "clob_requested_at": "2026-12-02T16:42:06.246989Z",
+          "clob_received_at": "2026-12-02T16:42:06.747651Z"
+        },
+        "T-30m": {
+          "seconds_beyond_boundary": 121.159116,
+          "kickoff": "2026-12-02T19:45:00.000000Z",
+          "gamma_requested_at": "2026-12-02T19:10:58.840884Z",
+          "gamma_received_at": "2026-12-02T19:10:59.751686Z",
+          "clob_requested_at": "2026-12-02T19:11:27.649766Z",
+          "clob_received_at": "2026-12-02T19:11:28.155398Z"
+        },
+        "close": {
+          "seconds_beyond_boundary": 124.592501,
+          "kickoff": "2026-12-02T19:45:00.000000Z",
+          "gamma_requested_at": "2026-12-02T19:40:55.407499Z",
+          "gamma_received_at": "2026-12-02T19:40:56.107036Z",
+          "clob_requested_at": "2026-12-02T19:41:21.412290Z",
+          "clob_received_at": "2026-12-02T19:41:22.104121Z"
+        }
+      },
+      "first_verified_example_any_time": {
+        "binding_sha256": "947a48d0098fd1dacd60082439a0f72fa75dad83afbf7debebd3625f342d4d6a",
+        "snapshot": "2026-12-01T19:45:59.671128Z",
+        "line": "-1.5",
+        "gamma_body_sha256": "d5960d2069f666280d9789bb55ab31d2d749dac0901b00d89c712e56535d4961",
+        "gamma_requested_at": "2026-12-01T19:46:05.277374Z",
+        "gamma_received_at": "2026-12-01T19:46:06.466779Z",
+        "clob_body_sha256": "c346fbd0483b7885566f0655ad7aa742ba5af58ab687d5c866a4542b7b8218cd",
+        "clob_requested_at": "2026-12-01T19:46:22.679686Z",
+        "clob_received_at": "2026-12-01T19:46:22.986691Z",
+        "sides": {
+          "home": {
+            "exchange_at": "2026-12-01T19:46:14.777000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "18.561647",
+            "cost_minus_mid": "0.01129335012674252451843308948",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          },
+          "away": {
+            "exchange_at": "2026-12-01T19:46:14.777000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20.0",
+            "net_shares": "19.969114",
+            "cost_minus_mid": "0.0074825769936512956959432452",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          }
+        }
+      },
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 5,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    },
+    "bel1": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1216,
+        "unavailable": 2
+      },
+      "observed_fixture_versions": 0,
+      "kicked_off_by_cutoff": 0,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 0,
+      "registered_contracts_by_home_line": {
+        "-1.5": 0,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 0
+      },
+      "contracts_with_verified_same_batch_two_sides": 0,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {},
+      "first_verified_example_any_time": null,
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 0,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    },
+    "nor": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1216,
+        "unavailable": 2
+      },
+      "observed_fixture_versions": 2,
+      "kicked_off_by_cutoff": 1,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 4,
+      "registered_contracts_by_home_line": {
+        "-1.5": 2,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 2
+      },
+      "contracts_with_verified_same_batch_two_sides": 4,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {
+        "T-180m": {
+          "seconds_beyond_boundary": 58.074793,
+          "kickoff": "2026-11-30T18:00:00.000000Z",
+          "gamma_requested_at": "2026-11-30T15:00:46.782280Z",
+          "gamma_received_at": "2026-11-30T15:00:47.381101Z",
+          "clob_requested_at": "2026-11-30T15:00:57.577148Z",
+          "clob_received_at": "2026-11-30T15:00:58.074793Z"
+        },
+        "T-30m": {
+          "seconds_beyond_boundary": 56.074164,
+          "kickoff": "2026-11-30T18:00:00.000000Z",
+          "gamma_requested_at": "2026-11-30T17:30:44.864082Z",
+          "gamma_received_at": "2026-11-30T17:30:45.254398Z",
+          "clob_requested_at": "2026-11-30T17:30:55.179400Z",
+          "clob_received_at": "2026-11-30T17:30:56.074164Z"
+        },
+        "close": {
+          "seconds_beyond_boundary": 140.541977,
+          "kickoff": "2026-11-30T18:00:00.000000Z",
+          "gamma_requested_at": "2026-11-30T17:55:39.458023Z",
+          "gamma_received_at": "2026-11-30T17:55:39.678704Z",
+          "clob_requested_at": "2026-11-30T17:55:43.469455Z",
+          "clob_received_at": "2026-11-30T17:55:43.763847Z"
+        }
+      },
+      "first_verified_example_any_time": {
+        "binding_sha256": "9d68a0a0a982ffd77af67a9c81352438b85f26ddbe9c68b9f6746105a8dfbaf7",
+        "snapshot": "2026-11-30T09:25:24.360618Z",
+        "line": "-1.5",
+        "gamma_body_sha256": "ce98bb0bc8131c4d4f529e2b5acc4a13f8f0064a9ac414c94c230275ee07acc7",
+        "gamma_requested_at": "2026-11-30T09:25:26.575021Z",
+        "gamma_received_at": "2026-11-30T09:25:26.860081Z",
+        "clob_body_sha256": "409d76a63cefa93f185a59e8c49f5505276b5ab1c697a6a123c882cc7e22e402",
+        "clob_requested_at": "2026-11-30T09:25:29.877380Z",
+        "clob_received_at": "2026-11-30T09:25:30.262547Z",
+        "sides": {
+          "home": {
+            "exchange_at": "2026-11-30T09:25:27.134000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.368421",
+            "cost_minus_mid": "0.0223913054141068081905076310",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          },
+          "away": {
+            "exchange_at": "2026-11-30T09:25:27.134000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.625000",
+            "cost_minus_mid": "0.0222292993630573248407643312",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          }
+        }
+      },
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 0,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    },
+    "jap": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1217,
+        "unavailable": 1
+      },
+      "observed_fixture_versions": 6,
+      "kicked_off_by_cutoff": 1,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 12,
+      "registered_contracts_by_home_line": {
+        "-1.5": 6,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 6
+      },
+      "contracts_with_verified_same_batch_two_sides": 12,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {
+        "T-180m": {
+          "seconds_beyond_boundary": 70.935578,
+          "kickoff": "2026-12-04T09:30:00.000000Z",
+          "gamma_requested_at": "2026-12-04T06:31:00.335067Z",
+          "gamma_received_at": "2026-12-04T06:31:01.126039Z",
+          "clob_requested_at": "2026-12-04T06:31:10.144482Z",
+          "clob_received_at": "2026-12-04T06:31:10.935578Z"
+        },
+        "T-30m": {
+          "seconds_beyond_boundary": 79.666915,
+          "kickoff": "2026-12-04T09:30:00.000000Z",
+          "gamma_requested_at": "2026-12-04T09:01:11.272744Z",
+          "gamma_received_at": "2026-12-04T09:01:12.257595Z",
+          "clob_requested_at": "2026-12-04T09:01:18.958772Z",
+          "clob_received_at": "2026-12-04T09:01:19.666915Z"
+        },
+        "close": {
+          "seconds_beyond_boundary": 100.237183,
+          "kickoff": "2026-12-04T09:30:00.000000Z",
+          "gamma_requested_at": "2026-12-04T09:26:19.762817Z",
+          "gamma_received_at": "2026-12-04T09:26:20.466002Z",
+          "clob_requested_at": "2026-12-04T09:26:26.653306Z",
+          "clob_received_at": "2026-12-04T09:26:27.362574Z"
+        }
+      },
+      "first_verified_example_any_time": {
+        "binding_sha256": "a1f306d9cccceb9887811a1417e951c9f33774e30c2c5a59bc5676dcc75ff3b6",
+        "snapshot": "2026-12-03T09:31:19.439431Z",
+        "line": "-1.5",
+        "gamma_body_sha256": "e6445efb839fee7e57d71dd3f3af306e47431670014590c18da0fe6bf25e615e",
+        "gamma_requested_at": "2026-12-03T09:31:23.137261Z",
+        "gamma_received_at": "2026-12-03T09:31:23.526832Z",
+        "clob_body_sha256": "0a2a7059f984e108e99645b099a480a65c59b1916eb75ab3109772d01f8ed2b1",
+        "clob_requested_at": "2026-12-03T09:31:27.224531Z",
+        "clob_received_at": "2026-12-03T09:31:27.634282Z",
+        "sides": {
+          "home": {
+            "exchange_at": "2026-12-03T09:30:52.270000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.342857",
+            "cost_minus_mid": "0.0218906969120435517876185509",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          },
+          "away": {
+            "exchange_at": "2026-12-03T09:30:52.270000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.656716",
+            "cost_minus_mid": "0.0217008497248472226998650232",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          }
+        }
+      },
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 0,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    },
+    "den": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1217,
+        "unavailable": 1
+      },
+      "observed_fixture_versions": 1,
+      "kicked_off_by_cutoff": 1,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 2,
+      "registered_contracts_by_home_line": {
+        "-1.5": 1,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 1
+      },
+      "contracts_with_verified_same_batch_two_sides": 2,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {
+        "T-180m": {
+          "seconds_beyond_boundary": 58.075335,
+          "kickoff": "2026-11-30T18:00:00.000000Z",
+          "gamma_requested_at": "2026-11-30T15:00:47.287463Z",
+          "gamma_received_at": "2026-11-30T15:00:47.785653Z",
+          "clob_requested_at": "2026-11-30T15:00:57.573865Z",
+          "clob_received_at": "2026-11-30T15:00:58.075335Z"
+        },
+        "T-30m": {
+          "seconds_beyond_boundary": 56.074164,
+          "kickoff": "2026-11-30T18:00:00.000000Z",
+          "gamma_requested_at": "2026-11-30T17:30:45.264464Z",
+          "gamma_received_at": "2026-11-30T17:30:45.679527Z",
+          "clob_requested_at": "2026-11-30T17:30:55.179400Z",
+          "clob_received_at": "2026-11-30T17:30:56.074164Z"
+        },
+        "close": {
+          "seconds_beyond_boundary": 140.339171,
+          "kickoff": "2026-11-30T18:00:00.000000Z",
+          "gamma_requested_at": "2026-11-30T17:55:39.660829Z",
+          "gamma_received_at": "2026-11-30T17:55:39.873219Z",
+          "clob_requested_at": "2026-11-30T17:55:43.469455Z",
+          "clob_received_at": "2026-11-30T17:55:43.763847Z"
+        }
+      },
+      "first_verified_example_any_time": {
+        "binding_sha256": "b7909b4ee10809a160e6e588cd1816019c142b9313c8d5909d53b07dc5f4df46",
+        "snapshot": "2026-11-30T09:25:24.360618Z",
+        "line": "-1.5",
+        "gamma_body_sha256": "4f529bf9417332e77cc87e8c9dd3e95be93546270eea3aa7dc880edfd0cccfcd",
+        "gamma_requested_at": "2026-11-30T09:25:26.756063Z",
+        "gamma_received_at": "2026-11-30T09:25:26.973232Z",
+        "clob_body_sha256": "dab1e735ab6d6d682ed9c5bdcfef6361e6a5a995fabf7c73366d0859942ded50",
+        "clob_requested_at": "2026-11-30T09:25:29.876396Z",
+        "clob_received_at": "2026-11-30T09:25:30.449148Z",
+        "sides": {
+          "home": {
+            "exchange_at": "2026-11-30T09:25:27.712000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.076923",
+            "cost_minus_mid": "0.0262903231302029158475924026",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          },
+          "away": {
+            "exchange_at": "2026-11-30T09:25:27.712000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.901098",
+            "cost_minus_mid": "0.0245224047436980612828498206",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          }
+        }
+      },
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 0,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    },
+    "aus": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1217,
+        "unavailable": 1
+      },
+      "observed_fixture_versions": 1,
+      "kicked_off_by_cutoff": 0,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 2,
+      "registered_contracts_by_home_line": {
+        "-1.5": 1,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 1
+      },
+      "contracts_with_verified_same_batch_two_sides": 2,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {
+        "T-180m": {
+          "seconds_beyond_boundary": 53502.942906,
+          "kickoff": "2026-12-05T08:40:00.000000Z",
+          "gamma_requested_at": "2026-12-04T14:46:17.057094Z",
+          "gamma_received_at": "2026-12-04T14:46:17.632982Z",
+          "clob_requested_at": "2026-12-04T14:46:29.044348Z",
+          "clob_received_at": "2026-12-04T14:46:29.454590Z"
+        },
+        "T-30m": {
+          "seconds_beyond_boundary": 62502.942906,
+          "kickoff": "2026-12-05T08:40:00.000000Z",
+          "gamma_requested_at": "2026-12-04T14:46:17.057094Z",
+          "gamma_received_at": "2026-12-04T14:46:17.632982Z",
+          "clob_requested_at": "2026-12-04T14:46:29.044348Z",
+          "clob_received_at": "2026-12-04T14:46:29.454590Z"
+        },
+        "close": {
+          "seconds_beyond_boundary": 64302.942906,
+          "kickoff": "2026-12-05T08:40:00.000000Z",
+          "gamma_requested_at": "2026-12-04T14:46:17.057094Z",
+          "gamma_received_at": "2026-12-04T14:46:17.632982Z",
+          "clob_requested_at": "2026-12-04T14:46:29.044348Z",
+          "clob_received_at": "2026-12-04T14:46:29.454590Z"
+        }
+      },
+      "first_verified_example_any_time": {
+        "binding_sha256": "2fe66a33b41a72cc7110d2cdcb41fc04a9902e26bb88868608729d0a87949b83",
+        "snapshot": "2026-12-04T08:40:47.891085Z",
+        "line": "-1.5",
+        "gamma_body_sha256": "16d849d774361f58f2320bb11ceadac2aa20ea5a8fd1e229b4bffc8c68c5ffdb",
+        "gamma_requested_at": "2026-12-04T08:40:52.779825Z",
+        "gamma_received_at": "2026-12-04T08:40:53.078271Z",
+        "clob_body_sha256": "a053eccb23b56f1458b6733995b3cdd83415c3f8935fecfd53c42e0ef687c026",
+        "clob_requested_at": "2026-12-04T08:40:58.472916Z",
+        "clob_received_at": "2026-12-04T08:40:58.675436Z",
+        "sides": {
+          "home": {
+            "exchange_at": "2026-12-04T08:40:53.043000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.400000",
+            "cost_minus_mid": "0.0223711340206185567010309278",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          },
+          "away": {
+            "exchange_at": "2026-12-04T08:40:53.043000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.612903",
+            "cost_minus_mid": "0.0222368493843058317272052995",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          }
+        }
+      },
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 0,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    },
+    "kor": {
+      "scope": "venue_observed_fixture_versions",
+      "catalogue_snapshot_states": {
+        "ok": 1217,
+        "unavailable": 1
+      },
+      "observed_fixture_versions": 3,
+      "kicked_off_by_cutoff": 0,
+      "official_complete_calendar_denominator": null,
+      "registered_contracts_in_index": 6,
+      "registered_contracts_by_home_line": {
+        "-1.5": 3,
+        "-0.5": 0,
+        "0.5": 0,
+        "1.5": 3
+      },
+      "contracts_with_verified_same_batch_two_sides": 6,
+      "unavailable_receipt_observations": {},
+      "clob_request_and_receipt_in_window_without_gamma_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "gamma_request_and_receipt_in_window_without_clob_filter": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "confirmed_finished_venue_fixture_count": null,
+      "finish_status_reason": "Pregame listing archive measures the kickoff clock. This archive has no post-match result feed.",
+      "fixed_window_raw_receipt_candidates": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "fixed_window_selected": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "both_sides_20_share_cost_available": {
+        "T-180m": 0,
+        "T-30m": 0,
+        "close": 0
+      },
+      "paired_executable_close": {
+        "T-180m": 0,
+        "T-30m": 0
+      },
+      "checked_observation_rejections": {},
+      "nearest_same_batch_request_envelope_to_window": {
+        "T-180m": {
+          "seconds_beyond_boundary": 40302.550864,
+          "kickoff": "2026-12-05T05:00:00.000000Z",
+          "gamma_requested_at": "2026-12-04T14:46:17.449136Z",
+          "gamma_received_at": "2026-12-04T14:46:17.856684Z",
+          "clob_requested_at": "2026-12-04T14:46:28.357961Z",
+          "clob_received_at": "2026-12-04T14:46:28.751683Z"
+        },
+        "T-30m": {
+          "seconds_beyond_boundary": 49302.550864,
+          "kickoff": "2026-12-05T05:00:00.000000Z",
+          "gamma_requested_at": "2026-12-04T14:46:17.449136Z",
+          "gamma_received_at": "2026-12-04T14:46:17.856684Z",
+          "clob_requested_at": "2026-12-04T14:46:28.357961Z",
+          "clob_received_at": "2026-12-04T14:46:28.751683Z"
+        },
+        "close": {
+          "seconds_beyond_boundary": 51102.550864,
+          "kickoff": "2026-12-05T05:00:00.000000Z",
+          "gamma_requested_at": "2026-12-04T14:46:17.449136Z",
+          "gamma_received_at": "2026-12-04T14:46:17.856684Z",
+          "clob_requested_at": "2026-12-04T14:46:28.357961Z",
+          "clob_received_at": "2026-12-04T14:46:28.751683Z"
+        }
+      },
+      "first_verified_example_any_time": {
+        "binding_sha256": "2bc792743261b6b6e33c03358ef68a034ce1444846e21204fd3b8897c1a85960",
+        "snapshot": "2026-12-04T05:00:53.965285Z",
+        "line": "-1.5",
+        "gamma_body_sha256": "d717fb56952ee1b0e072a297be1e0f8ec89e91507f4d2789adae46b1edab00c6",
+        "gamma_requested_at": "2026-12-04T05:01:05.082180Z",
+        "gamma_received_at": "2026-12-04T05:01:05.779754Z",
+        "clob_body_sha256": "e097a56d682a73c0f03f90729c6ce7b5738bf6803114e49eea1a33f5df7403d7",
+        "clob_requested_at": "2026-12-04T05:01:17.860843Z",
+        "clob_received_at": "2026-12-04T05:01:18.265259Z",
+        "sides": {
+          "home": {
+            "exchange_at": "2026-12-04T05:01:04.942000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.233989",
+            "cost_minus_mid": "0.0239499474082053389965024936",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          },
+          "away": {
+            "exchange_at": "2026-12-04T05:01:04.942000Z",
+            "cost_state": "ok",
+            "cost_reason": null,
+            "gross_shares": "20",
+            "net_shares": "19.726027",
+            "cost_minus_mid": "0.0151389037944640347496229220",
+            "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+            "research_fee_assumption": true
+          }
+        }
+      },
+      "selected_receipts": [],
+      "settlement": {
+        "previously_published_independent_90m_fixtures_in_lineup_study": 0,
+        "eligible_decision_close_pairs": 0,
+        "eligible_pairs_with_independent_90m_and_native_payout": 0,
+        "eligible_pair_independent_goal_check": "not_applicable_no_pair",
+        "eligible_pair_payout_check": "not_applicable_no_pair",
+        "native_payout_status": "no_eligible_quote_pair",
+        "net_return": null
+      }
+    }
+  },
+  "label_scope": {
+    "source": "phase2-eleven-20261204.json",
+    "file_sha256": "1f1a396e63bff49fcdacc8e1ea8abcf0f1261f68b9e9a5d1beb9495a37ff92c7",
+    "registered_label_cli_sha256": "9e022f6b23d5864e61f974ccbfef1172004ddfa914029857e9f49f0a2d3ba096",
+    "label_cutoff": "2026-12-04T06:25:00.000000Z",
+    "meaning": "Separate descriptive count of previously verified independent regulation labels. These are not implied to cover the same exchange events. The sports-odds snapshot records Gamma pregame catalogues and CLOB books. It has no token resolution-receipt operation. Actual payout is required in addition to a matched regulation result."
+  }
+}

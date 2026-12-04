@@ -1,0 +1,138 @@
+{
+  "format": "football11-official-calendar-check-v1",
+  "registration_commit": "864076f34ffffbd79782d5da6c245caf29c52323",
+  "historical_research_cutoff_utc": "2026-12-04T14:50:00.000000Z",
+  "calendar_registry_readback": {
+    "checked_at": "2026-12-04T15:06:37.534564Z",
+    "table": "calendars",
+    "registered_versions": {
+      "por": 0,
+      "jap": 0
+    },
+    "imports_this_check": 0
+  },
+  "sources": {
+    "j1_schedule_announcement": {
+      "url": "https://www.jleague.jp/news/article/34183/",
+      "requested_at": "2026-12-04T14:58:47.642525Z",
+      "received_at": "2026-12-04T14:58:50.143802Z",
+      "status": 200,
+      "bytes": 747977,
+      "sha256": "ea4e185bd8756dce131391ce1d746e3f1fb83ffe47576084fbad7def9e1907ba"
+    },
+    "j1_rounds_1_38_pdf": {
+      "url": "https://www.jleague.jp/img/pdf/20260616_j1.pdf",
+      "requested_at": "2026-12-04T15:02:41.060050Z",
+      "received_at": "2026-12-04T15:02:43.438590Z",
+      "status": 200,
+      "bytes": 286695,
+      "sha256": "cb238d4c89e186f5dee44e16be9d2876eb0f64861017a6c09bf6d4b3196cf1a2"
+    },
+    "j1_current_week": {
+      "url": "https://www.jleague.jp/j1/match/",
+      "requested_at": "2026-12-04T14:59:49.254816Z",
+      "received_at": "2026-12-04T14:59:51.742737Z",
+      "status": 200,
+      "bytes": 1266361,
+      "sha256": "f9a774ef45fa43687a54b023816c7bb6056f858d0e450227a21419185a387d59"
+    },
+    "j1_site_copyright": {
+      "url": "https://www.jleague.jp/sp/general/copyright.html?mode=pc",
+      "requested_at": "2026-12-04T14:58:48.050370Z",
+      "received_at": "2026-12-04T14:58:49.837392Z",
+      "status": 200,
+      "bytes": 70360,
+      "sha256": "5dba60195b0a683b42ad9ac06d800e328a9b99ce0df3986d1688c2787eb783b0"
+    },
+    "portugal_season_start_announcement": {
+      "url": "https://www.ligaportugal.pt/news/27682/definido-o-arranque-das-competicoes-profissionais-2026-27",
+      "requested_at": "2026-12-04T15:10:02.559672Z",
+      "received_at": "2026-12-04T15:10:08.736076Z",
+      "status": 200,
+      "bytes": 1276130,
+      "sha256": "8572aadc9568ac5261e9076e99ebe46ee2a1855305858c579d9d5edf58c9cfd8"
+    },
+    "portugal_navigation": {
+      "url": "https://www.ligaportugal.pt/",
+      "requested_at": "2026-12-04T15:12:17.754579Z",
+      "received_at": "2026-12-04T15:12:25.248336Z",
+      "status": 200,
+      "bytes": 1354971,
+      "sha256": "700e4e99d16d06e28b7728af2f6e93a75f6f55a632442a465ab0cb06a9fbc2ad"
+    },
+    "portugal_calendar": {
+      "url": "https://www.ligaportugal.pt/calendar",
+      "requested_at": "2026-12-04T15:14:39.248973Z",
+      "received_at": "2026-12-04T15:14:43.936745Z",
+      "status": 200,
+      "bytes": 1278438,
+      "sha256": "bb49a1dd6a2770385e64e1fa1e05d75cf76bd6a2eb51e71c3da22becfe5c1270"
+    }
+  },
+  "leagues": {
+    "por": {
+      "season": "2026-27",
+      "competition": "Liga Portugal Betclic",
+      "stage": "regular league",
+      "state": "official_calendar_found_complete_fixture_export_unverified",
+      "fixture_rows_verified_for_complete_import": 0,
+      "official_stage_fixture_count": null,
+      "evidence": {
+        "season_announcement": "portugal_season_start_announcement",
+        "official_navigation": "portugal_navigation",
+        "calendar": "portugal_calendar",
+        "official_public_link": "/calendar",
+        "embedded_catalog_objects_with_rounds_and_season_id": 183,
+        "embedded_objects_with_home_team_away_team_stadium_or_match_date_fields_in_the_checked_calendar_html": 0,
+        "calendar_access": "HTTP 200 for the cited calendar response. Later requests to inspect linked calendar feed values ended before an HTTP response.",
+        "subsequent_feed_read_failed_at": "2026-12-04T15:20:18.834190Z"
+      },
+      "missing": [
+        "complete named official stage with its published fixture count",
+        "one verified official fixture ID, directed team IDs, round, offset-aware kickoff and venue timezone per match",
+        "validated source and scope of any calendarWeb or calendarIos feed for this edition"
+      ]
+    },
+    "jap": {
+      "season": "2026-27",
+      "competition": "J1 League",
+      "stage": "regular league, rounds 1–38",
+      "state": "official_pairings_verified_precise_kickoffs_incomplete",
+      "official_pairing_cards_in_pdf": 380,
+      "fixture_rows_verified_for_complete_import": 0,
+      "evidence": {
+        "announcement": "j1_schedule_announcement",
+        "pairings": "j1_rounds_1_38_pdf",
+        "current_week": "j1_current_week",
+        "rights": "j1_site_copyright",
+        "pages": 8,
+        "card_markers_per_page": [
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          50,
+          30
+        ],
+        "clock_strings_in_pdf_text": 4,
+        "count_method": "Count vs. pairing markers and HH:MM strings in NFKC-normalized extractable PDF text. Pagination gives 50 rows on each of the first seven pages and 30 on the last.",
+        "pdf_link_annotations": 0,
+        "repeat_body_sha256": "cb238d4c89e186f5dee44e16be9d2876eb0f64861017a6c09bf6d4b3196cf1a2",
+        "repeat_body_received_at": "2026-12-04T15:06:30.956350Z",
+        "unique_official_j1_fixture_links_on_current_week_page": 10,
+        "source_rights": "The J.League copyright notice reserves reproduction of website documents, images and videos to the permission of the respective copyright holders. Evidence here contains only aggregate checks and source references."
+      },
+      "missing": [
+        "authoritative exact kickoff for every fixture in the 38-round stage",
+        "complete official fixture and team identity mapping from the sources checked",
+        "verified stadium and venue timezone for every fixture"
+      ]
+    }
+  },
+  "next_evidence": {
+    "por": "Check the calendar feed linked for the 2026/27 Liga Portugal Betclic competition against an official fixture total and required fixture fields.",
+    "jap": "Check an authorized updated official complete fixture list with stable identifiers, exact kickoff and venue for all rounds."
+  }
+}

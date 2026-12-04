@@ -1,0 +1,246 @@
+{
+  "format": "football11-handicap-replay-install-v1",
+  "activated": {
+    "operation": "activate",
+    "previous": "12ef1ff23232c96bfdd6f0cc3c10c4b6f0a11235",
+    "current": "33e7d23b2c51b8e4215bf85f390013959a63648e",
+    "checked_utc": "2026-12-04T15:15:28.550486+00:00"
+  },
+  "operator_cli": {
+    "operation": "install",
+    "installed_revision": "33e7d23b2c51b8e4215bf85f390013959a63648e",
+    "project_cli_action": "football11 handicap-replay",
+    "completed_at": "2026-12-04T15:15:29.843270+00:00",
+    "before_sha256": "46229bf94f825fa391a183bf3a0d946eb6150bce3b4cd9f13d8d13598c09e8c2",
+    "after_sha256": "489103a01a0a08c92ae1ce73f8d1058ed6a1640a20a930f579a227ee8e656f77"
+  },
+  "changed_research_modules": [
+    "polymarket861/football11/__init__.py",
+    "polymarket861/football11/handicap_replay.py",
+    "polymarket861/football11/history.py"
+  ],
+  "package_record_sha256": "4273ab4660b855029d6eac69922ba104fb930278823c6ecf18ad7df9593d51f7",
+  "verified_modules_count": 25,
+  "pre_switch": {
+    "replay": {
+      "phase": "stage",
+      "task": "handicap",
+      "source_revision": "33e7d23b2c51b8e4215bf85f390013959a63648e",
+      "started_at": "2026-12-04T15:10:51.754713+00:00",
+      "finished_at": "2026-12-04T15:13:29.848103+00:00",
+      "exit": 0,
+      "attempts": 1,
+      "stdout_sha256": "57121bfc0e9a38b2552c7317bd299411e3a684040abf08208649b6ebdc1a195c",
+      "recipe": "football11-home-handicap-v1",
+      "registered_home_lines": [
+        -1.5,
+        -0.5,
+        0.5,
+        1.5
+      ],
+      "route": "registered_public_retrospective_scores",
+      "dataset_id": "peer-openfootball-eleven-europe",
+      "version": "source-a50a53548ac23adc675d",
+      "manifest_sha256": "d08c3f525156815f89c6e960a04285419cba51a2dd0e01014c52fa9753926055",
+      "members": [
+        {
+          "path": "denmark/2023-24_dk1.txt",
+          "sha256": "ef5561c5f43aeb35c5222316eb0590fc24449fb2b0575af52b4776195cd6fb78",
+          "bytes": 16940,
+          "source_published_at": null,
+          "publisher_received_at": null
+        },
+        {
+          "path": "denmark/2024-25_dk1.txt",
+          "sha256": "e3f7eb3b8e9288523aa857cea829c5a508477eaaa9176539504bd879d0d5be53",
+          "bytes": 16949,
+          "source_published_at": null,
+          "publisher_received_at": null
+        }
+      ],
+      "identical_league_and_season_scores_and_all_bins": true,
+      "paired_rows_sha256": "cf63cf97d93c26cba1028045955e4d620b1f7356bbc74ecf5535bb0829259f7a",
+      "season_rows": 192,
+      "source_rows": 384,
+      "K1": "no_pinned_history"
+    },
+    "status": {
+      "phase": "stage",
+      "task": "status",
+      "source_revision": "33e7d23b2c51b8e4215bf85f390013959a63648e",
+      "started_at": "2026-12-04T15:11:11.842887+00:00",
+      "finished_at": "2026-12-04T15:13:48.853732+00:00",
+      "exit": 0,
+      "attempts": 1,
+      "stdout_sha256": "2fc545fec17e22b74c95cd5b0148f397413bbadb848c8b557e68438a470dfd48",
+      "registered_leagues": 11,
+      "checked_at": "2026-12-04T15:12:55.959392Z",
+      "forecast_rows": 18,
+      "with_handicap_model": 18,
+      "research_only_leagues": 11
+    }
+  },
+  "post_switch": {
+    "ordinary_command": {
+      "phase": "operator",
+      "task": "handicap",
+      "source_revision": "33e7d23b2c51b8e4215bf85f390013959a63648e",
+      "started_at": "2026-12-04T15:16:07.552430+00:00",
+      "finished_at": "2026-12-04T15:18:54.352967+00:00",
+      "exit": 0,
+      "attempts": 1,
+      "stdout_sha256": "cf89efeb34ea46e8d056540c6af1058d141c5f6539525d62b9fd3a97a0c5375e",
+      "recipe": "football11-home-handicap-v1",
+      "registered_home_lines": [
+        -1.5,
+        -0.5,
+        0.5,
+        1.5
+      ],
+      "route": "registered_public_retrospective_scores",
+      "dataset_id": "peer-openfootball-eleven-europe",
+      "version": "source-a50a53548ac23adc675d",
+      "manifest_sha256": "d08c3f525156815f89c6e960a04285419cba51a2dd0e01014c52fa9753926055",
+      "members": [
+        {
+          "path": "denmark/2023-24_dk1.txt",
+          "sha256": "ef5561c5f43aeb35c5222316eb0590fc24449fb2b0575af52b4776195cd6fb78",
+          "bytes": 16940,
+          "source_published_at": null,
+          "publisher_received_at": null
+        },
+        {
+          "path": "denmark/2024-25_dk1.txt",
+          "sha256": "e3f7eb3b8e9288523aa857cea829c5a508477eaaa9176539504bd879d0d5be53",
+          "bytes": 16949,
+          "source_published_at": null,
+          "publisher_received_at": null
+        }
+      ],
+      "identical_league_and_season_scores_and_all_bins": true,
+      "paired_rows_sha256": "cf63cf97d93c26cba1028045955e4d620b1f7356bbc74ecf5535bb0829259f7a",
+      "season_rows": 192,
+      "source_rows": 384,
+      "K1": "no_pinned_history"
+    },
+    "status": {
+      "phase": "current",
+      "task": "status",
+      "source_revision": "33e7d23b2c51b8e4215bf85f390013959a63648e",
+      "started_at": "2026-12-04T15:16:10.336954+00:00",
+      "finished_at": "2026-12-04T15:18:56.857575+00:00",
+      "exit": 0,
+      "attempts": 1,
+      "stdout_sha256": "c809b8b97dbe751516ca11c019757599a4bc3476b06b77beca115ad0c0550ed5",
+      "registered_leagues": 11,
+      "checked_at": "2026-12-04T15:17:46.262998Z",
+      "forecast_rows": 18,
+      "with_handicap_model": 18,
+      "research_only_leagues": 11
+    }
+  },
+  "unit_state_readback": {
+    "collect": {
+      "measured_at": "2026-12-04T15:18:51.548029+00:00",
+      "timer": {
+        "NextElapseUSecRealtime": "Fri 2026-12-04 16:00:00 UTC",
+        "LastTriggerUSec": "Fri 2026-12-04 15:00:00 UTC",
+        "ActiveState": "active"
+      },
+      "service": {
+        "Result": "success",
+        "ExecMainStatus": "0",
+        "ActiveState": "inactive"
+      }
+    },
+    "scan": {
+      "measured_at": "2026-12-04T15:18:52.144555+00:00",
+      "timer": {
+        "NextElapseUSecRealtime": "Fri 2026-12-04 15:37:00 UTC",
+        "LastTriggerUSec": "Fri 2026-12-04 15:07:00 UTC",
+        "ActiveState": "active"
+      },
+      "service": {
+        "Result": "success",
+        "ExecMainStatus": "0",
+        "ActiveState": "inactive"
+      }
+    },
+    "lineups": {
+      "measured_at": "2026-12-04T15:18:52.658670+00:00",
+      "timer": {
+        "NextElapseUSecRealtime": "",
+        "LastTriggerUSec": "Fri 2026-12-04 15:16:55 UTC",
+        "ActiveState": "active"
+      },
+      "service": {
+        "Result": "success",
+        "ExecMainStatus": "0",
+        "ActiveState": "inactive"
+      }
+    },
+    "pilot-markets": {
+      "measured_at": "2026-12-04T15:18:53.357088+00:00",
+      "timer": {
+        "NextElapseUSecRealtime": "",
+        "LastTriggerUSec": "Fri 2026-12-04 15:18:20 UTC",
+        "ActiveState": "active"
+      },
+      "service": {
+        "Result": "success",
+        "ExecMainStatus": "0",
+        "ActiveState": "inactive"
+      }
+    }
+  },
+  "regression": {
+    "revision": "33e7d23b2c51b8e4215bf85f390013959a63648e",
+    "run_id": "47361165859",
+    "url": "https://github.com/wmqfl861/polymarket861/actions/runs/47361165859",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "systemd-deploy",
+        "startedAt": "2026-12-04T15:06:46Z",
+        "completedAt": "2026-12-04T15:10:36Z",
+        "conclusion": "success"
+      },
+      {
+        "name": "unittest (3.12)",
+        "startedAt": "2026-12-04T15:06:46Z",
+        "completedAt": "2026-12-04T15:11:58Z",
+        "conclusion": "success",
+        "tests": 1294,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0
+      },
+      {
+        "name": "unittest (3.11)",
+        "startedAt": "2026-12-04T15:06:46Z",
+        "completedAt": "2026-12-04T15:11:26Z",
+        "conclusion": "success",
+        "tests": 1294,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0
+      },
+      {
+        "name": "unittest (3.13)",
+        "startedAt": "2026-12-04T15:06:46Z",
+        "completedAt": "2026-12-04T15:13:19Z",
+        "conclusion": "success",
+        "tests": 1294,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0
+      },
+      {
+        "name": "recipe-identity",
+        "startedAt": "2026-12-04T15:13:21Z",
+        "completedAt": "2026-12-04T15:13:40Z",
+        "conclusion": "success"
+      }
+    ]
+  }
+}
