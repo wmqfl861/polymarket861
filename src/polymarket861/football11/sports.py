@@ -173,6 +173,19 @@ def schedule(reader, league, now, end):
     return {"state": "partial_pagination", "events": len(seen), "invalid": rejects}
 
 
+def starting_players(lineup):
+    if not isinstance(lineup, dict):
+        return []
+    players = lineup.get("starters", lineup.get("players"))
+    if not isinstance(players, list) or not all(isinstance(p, dict) for p in players):
+        return []
+    if any("starter" in p for p in players):
+        if not all(type(p.get("starter")) is bool for p in players):
+            return []
+        return [p for p in players if p["starter"]]
+    return players
+
+
 def lineup_state(data, game):
     if not isinstance(data, dict) or data.get("event_id") != game["event"]:
         return "wrong_lineup_identity", False, False
@@ -188,23 +201,7 @@ def lineup_state(data, game):
     identities = []
     for side in ("home", "away"):
         lineup = data["lineups"].get(side)
-        players = lineup.get("players") if isinstance(lineup, dict) else None
-        if isinstance(lineup, dict) and "starters" in lineup:
-            players = lineup["starters"]
-        if isinstance(players, list) and any(
-            isinstance(p, dict) and "starter" in p for p in players
-        ):
-            if all(
-                isinstance(p, dict) and type(p.get("starter")) is bool for p in players
-            ):
-                players = [p for p in players if p["starter"]]
-            else:
-                players = []
-        ids = (
-            [p.get("id") for p in players]
-            if isinstance(players, list) and all(isinstance(p, dict) for p in players)
-            else []
-        )
+        ids = [p.get("id") for p in starting_players(lineup)]
         valid = (
             isinstance(lineup, dict)
             and lineup.get("team_id") == game[side + "_id"]

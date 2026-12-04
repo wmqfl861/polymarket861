@@ -92,7 +92,7 @@ def _club_key(value):
     return "".join(words)
 
 
-def _team_forecast(code, meta, listing, checked, edition=None):
+def _team_forecast(code, meta, listing, checked, edition=None, *, include_rates=False):
     from .history import ALIASES
 
     if edition:
@@ -131,6 +131,7 @@ def _team_forecast(code, meta, listing, checked, edition=None):
             "local_final_matches": 0, "input_cutoff": cutoff, "pinned_inputs_known_at": known,
             "training_last_match_date": last,
             **({"training_edition_sha256": fingerprint} if edition else {}),
+            **({"rates": rates} if include_rates else {}),
             "probabilities": _probabilities(*rates),
             "evidence_sha256": digest([fingerprint, code, matched, intercept, advantage, rho, ha, hd, aa, ad])}
 
@@ -145,6 +146,17 @@ def _overlaps_schedule(meta, listing, known):
         for side in ("home", "away") if _club_key(r[side]))]
 
 
+def _league_forecast(code, checked, bsd, edition):
+    if edition is None:
+        return _baseline(code, checked, bsd)
+    n = edition["sample_matches"]
+    return {"forecast_status": "research_baseline", "model": "M0", "probability_source": "verified_regulation_goal_rates",
+            "sample_matches": n, "local_final_matches": 0, "training_last_match_date": edition["training_last_match_date"],
+            "training_edition_sha256": edition["sha256"], "evidence_sha256": edition["sha256"],
+            "pinned_inputs_known_at": edition["available_at"], "input_cutoff": edition["input_cutoff"],
+            "probabilities": _probabilities(max(edition["home_goals"]/n, .001), max(edition["away_goals"]/n, .001), 0.0)}
+
+
 def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
     now = instant(checked)
     bsd = storage.latest_fixtures(db, code, checked)
@@ -152,15 +164,7 @@ def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
              if now < instant(m["kickoff"]) <= now + horizon and m["binding_state"] != "bsd_schedule_withdrawn"]
     known = [m for m, _ in games if m["source"] != "venue_observed"]
     edition = regulation_fits.latest(db, code, checked) if games else None
-    if edition:
-        n = edition["sample_matches"]
-        base = {"forecast_status": "research_baseline", "model": "M0", "probability_source": "verified_regulation_goal_rates",
-                "sample_matches": n, "local_final_matches": 0, "training_last_match_date": edition["training_last_match_date"],
-                "training_edition_sha256": edition["sha256"], "evidence_sha256": edition["sha256"],
-                "pinned_inputs_known_at": edition["available_at"], "input_cutoff": edition["input_cutoff"],
-                "probabilities": _probabilities(max(edition["home_goals"]/n, .001), max(edition["away_goals"]/n, .001), 0.0)}
-    else:
-        base = _baseline(code, checked, bsd) if games else None
+    base = _league_forecast(code, checked, bsd, edition) if games else None
     result, overlaps = [], []
     for meta, listing in games:
         clock, known_at, sha, source = _source_clock(db, meta, listing, checked)

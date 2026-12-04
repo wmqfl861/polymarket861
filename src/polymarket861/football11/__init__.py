@@ -188,6 +188,18 @@ def _backtest(args):
     return backtest(args)
 
 
+def _form_replay(args):
+    from .history import backtest
+
+    return backtest(args, team_form=True)
+
+
+def _lineup_replay(args):
+    from .lineup_replay import command
+
+    return command(args)
+
+
 def register(commands):
     parser = commands.add_parser("football11", help="十一联赛赛程、首发与只读盘口观测")
     actions = parser.add_subparsers(dest="action", required=True)
@@ -208,6 +220,17 @@ def register(commands):
     sources.add_argument("--shared-public", action="store_true", help="从固定公共中心版本读取（默认）")
     replay.add_argument("--league", dest="leagues", choices=LEAGUES, nargs="+")
     replay.set_defaults(func=_backtest)
+    form = actions.add_parser("form-replay", help="从固定公共历史同场回放苏超、葡超 M0/M1/M2")
+    form.add_argument("--league", dest="leagues", choices=("scop", "por"), nargs="+", default=["scop", "por"])
+    form.add_argument("--archives", type=Path, help="显式选择本地固定 Git 原件，须配中心清单")
+    form.add_argument("--center-manifest", type=Path, help="已有正式中心 manifest 回应")
+    form.set_defaults(func=_form_replay)
+    sheets = actions.add_parser("lineup-replay", help="从已有回执回放双方正式首发的首次重算")
+    sheets.add_argument("--league", dest="leagues", choices=("scop", "por"), nargs="+", default=["scop", "por"])
+    sheets.add_argument("--kickoff-from", required=True, help="UTC 或带时区的开球区间起点")
+    sheets.add_argument("--kickoff-until", required=True, help="开球区间终点（不含）")
+    sheets.add_argument("--as-of", required=True, help="截至何时可见的收件")
+    sheets.set_defaults(func=_lineup_replay)
     from . import regulation_fits
 
     fit = actions.add_parser("fit-results", help="从核准的定日常规比分发布本联赛研究拟合")

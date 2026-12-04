@@ -35,6 +35,8 @@ def retry_local(stage, operation, *args, **kwargs):
             time.sleep(_LOCK_RETRY_DELAYS[attempt])
 
 
+BSD_RESEARCH_POLICY = "BSD API Data License v4.0 2026-10-01 | internal research | https://sports.bzzoiro.com/docs/api-license/"
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bodies(sha TEXT PRIMARY KEY, data BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS receipts(
@@ -233,7 +235,7 @@ def receipt(db, source, subject, url, start, end, status, state, date=None, body
             (source, subject, url, start, end, status, state, date, sha),
         )
         policy = {
-            "bsd": "BSD API Data License v4.0 2026-10-01 | internal research | https://sports.bzzoiro.com/docs/api-license/",
+            "bsd": BSD_RESEARCH_POLICY,
             "gamma": "public market catalog | observation 2026-11-30 | https://docs.polymarket.com/api-reference/events/list-events-keyset-pagination",
             "clob": "public order book | observation 2026-11-30 | https://docs.polymarket.com/api-reference/market-data/get-order-book",
         }[source]

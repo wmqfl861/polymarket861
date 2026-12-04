@@ -2,11 +2,14 @@
 
 from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, time
+import hashlib
 import subprocess
 
 from .. import football_model as fm
+from ..store import canonical
 from . import openfootball
 from .registry import LEAGUES
+from .team_form import TeamForm
 
 ALIASES = {
     "bra": {
@@ -153,14 +156,16 @@ def historic_rows(parent, league, *, public_bodies=None):
     return sorted(rows), dict(excluded)
 
 
-def replay(rows):
+def replay(rows, *, team_form=False):
     """Fit once per matchday. Same-day outcomes never enter either forecast."""
     by_date = defaultdict(list)
     for row in rows:
         by_date[row[0]].append(row)
     years, past = sorted({r[1] for r in rows}), []
     summary = {}
+    forms, fingerprints = defaultdict(TeamForm), defaultdict(hashlib.sha256)
     for day, games in sorted(by_date.items()):
+        completed = []
         for season in sorted({g[1] for g in games}):
             train = [r for r in past if 0 <= int(season[:4]) - int(r[1][:4]) <= 3]
             if not train or season == years[0]:
@@ -176,38 +181,61 @@ def replay(rows):
             sums = summary.setdefault(
                 season, {"matches": 0, "fallback": 0, "M0": Counter(), "M1": Counter()}
             )
+            if team_form:
+                sums.setdefault("M2", Counter())
+                sums.setdefault("form_states", Counter())
             for _, key, home, away, hg, ag in games:
                 if key != season:
                     continue
-                p1 = None
+                p1, rates = None, None
                 if (
                     model is not None
                     and home in model.positions
                     and away in model.positions
                 ):
                     try:
-                        p1 = fm.probabilities(
-                            fm._goals_matrix(*model.rates(home, away))[0]
-                        )[0]
+                        rates = model.rates(home, away)
+                        p1 = fm.probabilities(fm._goals_matrix(*rates)[0])[0]
                     except ValueError:
-                        pass
+                        rates = None
                 sums["fallback"] += p1 is None
                 sums["matches"] += 1
-                for name, probs in (("M0", p0), ("M1", p1 or p0)):
+                arms = {"M0": p0, "M1": p1 or p0}
+                if team_form:
+                    adjusted, state = forms[season].predict(home, away, rates)
+                    arms["M2"] = adjusted or arms["M1"]
+                    sums["form_states"][state] += 1
+                    row = [day.isoformat(), season, home, away, hg, ag, state, arms]
+                    fingerprints[season].update((canonical(row) + "\n").encode())
+                    if rates is not None:
+                        completed.append((season, home, away, hg, ag, rates))
+                for name, probs in arms.items():
                     result = fm.score_probabilities(probs, hg, ag)
                     sums[name].update(result["losses"])
                     sums[name]["result_log_loss"] += result["log_losses"]["result"]
+        for season, home, away, hg, ag, rates in completed:
+            forms[season].observe(home, away, hg, ag, rates)
         past.extend(games)
-    for values in summary.values():
-        for arm in ("M0", "M1"):
+    for season, values in summary.items():
+        for arm in (("M0", "M1", "M2") if team_form else ("M0", "M1")):
             values[arm] = {k: v / values["matches"] for k, v in values[arm].items()}
+        if team_form:
+            values["paired_rows_sha256"] = fingerprints[season].hexdigest()
     return summary
 
 
-def backtest(args):
+def backtest(args, *, team_form=False):
     leagues = list(dict.fromkeys(args.leagues or LEAGUES))
     public_bodies, provenance = None, None
-    if args.archives is None:
+    if team_form and args.archives is not None:
+        from .public_history import verified_archive
+
+        if args.center_manifest is None:
+            raise ValueError("explicit phase-two archive requires its official center manifest")
+        public_bodies, provenance = verified_archive((FILES[c] for c in leagues), args.archives, args.center_manifest)
+    elif args.archives is None:
+        if team_form and args.center_manifest is not None:
+            raise ValueError("archived center manifest requires explicit --archives")
         from .public_history import load
 
         public_bodies, provenance = load(FILES[code] for code in leagues if code in FILES)
@@ -217,7 +245,7 @@ def backtest(args):
             result[code] = {"state": "no_pinned_history"}
             continue
         rows, exclusions = historic_rows(args.archives, code, public_bodies=public_bodies)
-        seasons = replay(rows)
+        seasons = replay(rows, team_form=True) if team_form else replay(rows)
         result[code] = {
             "state": "historical_score_only",
             "source_rows": len(rows),
@@ -232,4 +260,6 @@ def backtest(args):
     }
     if provenance is not None:
         report["public_history"] = provenance
+    if team_form:
+        report["recipe"] = "football11-team-form-v1"
     return report
