@@ -1,0 +1,609 @@
+{
+  "format": "football11-phase2-pilot-v1",
+  "recipe_commit": "96656842b08527ae2f7983353dda7a2cfb687d2c",
+  "implementation_commit": "c3d2177f2ba33d6edede68c7c097b27e0243f77b",
+  "as_of": "2026-12-04T06:25:00.000000Z",
+  "scope": "exploratory_retrospective_research",
+  "environment": {
+    "python": "3.12.3",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0"
+  },
+  "history": {
+    "version": "source-a50a53548ac23adc675d",
+    "dataset_id": "peer-openfootball-eleven-europe",
+    "manifest_sha256": "d08c3f525156815f89c6e960a04285419cba51a2dd0e01014c52fa9753926055",
+    "upstream_revision": "63df627f3c87ce71708f016522ea236cf74332c3",
+    "live_center_status": "ambiguous_registered_route",
+    "discovery_matching_machines": 2,
+    "read_method": "pinned_git_verified_against_archived_center_manifest",
+    "files_verified": 13,
+    "bytes_verified": 286432,
+    "publisher_clocks_unknown": 13,
+    "baseline_control_sha256": "1f3c5f90dd4f71745f6c670e5431e1b2cc799580c81707285909c7ca4c0e6a75",
+    "identical_replay_outputs": 2,
+    "output_sha256": "d10fd6eecabc74a87c3381282e98187cf4ba6757e321eaeb6045654ef21faffc",
+    "leagues": {
+      "scop": {
+        "source_rows": 1031,
+        "paired_matches": 833,
+        "excluded": {
+          "incomplete": 19
+        },
+        "states": {
+          "missing_prior_team_form": 29,
+          "no_team_fit": 5,
+          "adjusted": 799
+        },
+        "per_match_mean": {
+          "M0": {
+            "result_log_loss": 1.074661468469857,
+            "result": 0.3253261940183449,
+            "total": 0.2501247105537608,
+            "home": 0.24799055947428353,
+            "away": 0.22738135508684387
+          },
+          "M1": {
+            "result_log_loss": 0.964607486185883,
+            "result": 0.2853873639916463,
+            "total": 0.24816375029710291,
+            "home": 0.22004385514169883,
+            "away": 0.2052337890141245
+          },
+          "M2": {
+            "result_log_loss": 0.9712884265463172,
+            "result": 0.2877836371049008,
+            "total": 0.2538111449847339,
+            "home": 0.22236471291231907,
+            "away": 0.20804603363661217
+          }
+        },
+        "M2_minus_M1_log_loss": 0.006680940360434207,
+        "old_baseline_field_differences": 0,
+        "prior_ordinary_receipt_sha256": "c730de3dc82e829dddefd71aaef7f34dce10437d1545d588b66b6174761a660b",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:21:20.632740+00:00",
+        "prior_ordinary_matching_members": 5,
+        "season_detail": {
+          "2019-20": {
+            "matches": 179,
+            "fallback": 1,
+            "M0": {
+              "result": 0.32545695836475436,
+              "total": 0.25259645066355546,
+              "home": 0.2501311252336646,
+              "away": 0.2250467384597836,
+              "result_log_loss": 1.0755504306007515
+            },
+            "M1": {
+              "result": 0.27974035549959886,
+              "total": 0.2541852288323127,
+              "home": 0.23007066148799893,
+              "away": 0.1995044922405876,
+              "result_log_loss": 0.9450092214120763
+            },
+            "M2": {
+              "result": 0.2796963082599641,
+              "total": 0.2573304202280779,
+              "home": 0.23300327273640548,
+              "away": 0.1975608246267629,
+              "result_log_loss": 0.9426061879917776
+            },
+            "form_states": {
+              "missing_prior_team_form": 7,
+              "no_team_fit": 1,
+              "adjusted": 171
+            },
+            "paired_rows_sha256": "84dee252bf6a7b66898989d4b1b3cb807525166d8f34d74792e6285da95c0270"
+          },
+          "2020-21": {
+            "matches": 198,
+            "fallback": 1,
+            "M0": {
+              "result": 0.3321490766314486,
+              "total": 0.24748923828879757,
+              "home": 0.23156255947067017,
+              "away": 0.2207900701973868,
+              "result_log_loss": 1.0937202374396915
+            },
+            "M1": {
+              "result": 0.2838822974008516,
+              "total": 0.24296030524178922,
+              "home": 0.18791648199026917,
+              "away": 0.19790833502208705,
+              "result_log_loss": 0.9580633995406201
+            },
+            "M2": {
+              "result": 0.2851764326324922,
+              "total": 0.2507861374688218,
+              "home": 0.18693752772688874,
+              "away": 0.206132716586568,
+              "result_log_loss": 0.9618902873653287
+            },
+            "form_states": {
+              "missing_prior_team_form": 7,
+              "no_team_fit": 1,
+              "adjusted": 190
+            },
+            "paired_rows_sha256": "b1aef8cf7304ea76fbcb459915a608a4bad78eae92386241e5b7118464d7778d"
+          },
+          "2023-24": {
+            "matches": 228,
+            "fallback": 2,
+            "M0": {
+              "result": 0.32738729655857535,
+              "total": 0.25554115358832435,
+              "home": 0.2565973959307539,
+              "away": 0.23305570367865228,
+              "result_log_loss": 1.0811492326523138
+            },
+            "M1": {
+              "result": 0.2898820558128188,
+              "total": 0.2527373502373931,
+              "home": 0.2257278673772361,
+              "away": 0.21617718774466527,
+              "result_log_loss": 0.9817432636273813
+            },
+            "M2": {
+              "result": 0.2953439528179779,
+              "total": 0.2576115219228818,
+              "home": 0.23345057841215447,
+              "away": 0.21930322603161184,
+              "result_log_loss": 0.9976395570065526
+            },
+            "form_states": {
+              "missing_prior_team_form": 8,
+              "no_team_fit": 2,
+              "adjusted": 218
+            },
+            "paired_rows_sha256": "9181930ea2f6288ca4a01567fa275e0425b6ddac7dd239f2f32d81ebe54d6556"
+          },
+          "2024-25": {
+            "matches": 228,
+            "fallback": 1,
+            "M0": {
+              "result": 0.3172372950947732,
+              "total": 0.2450564343122212,
+              "home": 0.25196961218354236,
+              "away": 0.229263895900107,
+              "result_log_loss": 1.0509247548248686
+            },
+            "M1": {
+              "result": 0.28663310070141196,
+              "total": 0.24338154273904766,
+              "home": 0.23438800759035167,
+              "away": 0.2051499692874721,
+              "result_log_loss": 0.9685410883508472
+            },
+            "M2": {
+              "result": 0.28883673520226477,
+              "total": 0.2498748084833931,
+              "home": 0.2336923581940791,
+              "away": 0.20668221487613775,
+              "result_log_loss": 0.9756169112575656
+            },
+            "form_states": {
+              "missing_prior_team_form": 7,
+              "no_team_fit": 1,
+              "adjusted": 220
+            },
+            "paired_rows_sha256": "3df9283ccf293b68628d19c424efb4a061be932cc1630766ce87c936ef0f7362"
+          }
+        }
+      },
+      "por": {
+        "source_rows": 2448,
+        "paired_matches": 2142,
+        "excluded": {},
+        "states": {
+          "missing_prior_team_form": 75,
+          "no_team_fit": 12,
+          "adjusted": 2055
+        },
+        "per_match_mean": {
+          "M0": {
+            "result_log_loss": 1.076330852310495,
+            "result": 0.32587819429082043,
+            "total": 0.2502862053224962,
+            "home": 0.2418506013135097,
+            "away": 0.22066103086022323
+          },
+          "M1": {
+            "result_log_loss": 0.9452527472929714,
+            "result": 0.2791474512199752,
+            "total": 0.24591740417281557,
+            "home": 0.21146663934786014,
+            "away": 0.1981664839037611
+          },
+          "M2": {
+            "result_log_loss": 0.9481956279056439,
+            "result": 0.2804821025425545,
+            "total": 0.2492045932435506,
+            "home": 0.21387453259290284,
+            "away": 0.20062221793469437
+          }
+        },
+        "M2_minus_M1_log_loss": 0.0029428806126725604,
+        "old_baseline_field_differences": 0,
+        "prior_ordinary_receipt_sha256": "ab044bd6d4828dc8bf15c76148858c3f710811f86e12ac2a64b2b55f31ad80d6",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:19:52.026971+00:00",
+        "prior_ordinary_matching_members": 8,
+        "season_detail": {
+          "2019-20": {
+            "matches": 306,
+            "fallback": 3,
+            "M0": {
+              "result": 0.32887853376530535,
+              "total": 0.2493652886715658,
+              "home": 0.23975106652899392,
+              "away": 0.20988403313701173,
+              "result_log_loss": 1.0849142198270345
+            },
+            "M1": {
+              "result": 0.29462093933704214,
+              "total": 0.25225926327355414,
+              "home": 0.2127778370480663,
+              "away": 0.19687416175910186,
+              "result_log_loss": 0.9883097722138641
+            },
+            "M2": {
+              "result": 0.29572177882805106,
+              "total": 0.25394591768550573,
+              "home": 0.2132011748331985,
+              "away": 0.2006625924551055,
+              "result_log_loss": 0.9903118098827508
+            },
+            "form_states": {
+              "missing_prior_team_form": 11,
+              "no_team_fit": 3,
+              "adjusted": 292
+            },
+            "paired_rows_sha256": "ed72bdd8db58451a9e792977617f48fe71c635aab90b2a7954e726adf4b6ad24"
+          },
+          "2020-21": {
+            "matches": 306,
+            "fallback": 1,
+            "M0": {
+              "result": 0.32716795756928413,
+              "total": 0.24776148158620198,
+              "home": 0.23734055340366128,
+              "away": 0.22147683632965978,
+              "result_log_loss": 1.079976139413919
+            },
+            "M1": {
+              "result": 0.287243669168886,
+              "total": 0.2510645447620154,
+              "home": 0.20598443718001222,
+              "away": 0.20259019501665299,
+              "result_log_loss": 0.9686284185752757
+            },
+            "M2": {
+              "result": 0.2882937230754722,
+              "total": 0.25215258274092206,
+              "home": 0.20955476742966175,
+              "away": 0.20414246271645026,
+              "result_log_loss": 0.971273853117396
+            },
+            "form_states": {
+              "missing_prior_team_form": 11,
+              "no_team_fit": 1,
+              "adjusted": 294
+            },
+            "paired_rows_sha256": "dfd3f220e43dd1b25c4e3713f3dc795a9b536e7fa8d9339f5f9a30dae88484ea"
+          },
+          "2021-22": {
+            "matches": 306,
+            "fallback": 2,
+            "M0": {
+              "result": 0.3306679815200674,
+              "total": 0.2505850367141103,
+              "home": 0.24501772242162362,
+              "away": 0.22142078313335878,
+              "result_log_loss": 1.0906877929032148
+            },
+            "M1": {
+              "result": 0.2811616152294832,
+              "total": 0.24577131720584264,
+              "home": 0.21385274819853411,
+              "away": 0.1946597851852686,
+              "result_log_loss": 0.9495670883882574
+            },
+            "M2": {
+              "result": 0.28429432087694023,
+              "total": 0.2520918934984351,
+              "home": 0.21475848835106226,
+              "away": 0.19877219016957737,
+              "result_log_loss": 0.9568742982982744
+            },
+            "form_states": {
+              "no_team_fit": 2,
+              "missing_prior_team_form": 11,
+              "adjusted": 293
+            },
+            "paired_rows_sha256": "f0885665ce6259d4366539afa9f82c43a94f2aba61e4154721604a1b2155feac"
+          },
+          "2022-23": {
+            "matches": 306,
+            "fallback": 2,
+            "M0": {
+              "result": 0.31609709319227625,
+              "total": 0.2499737831604995,
+              "home": 0.2370381956229222,
+              "away": 0.20971661842515604,
+              "result_log_loss": 1.0471271944001541
+            },
+            "M1": {
+              "result": 0.2598437260658544,
+              "total": 0.24455480955535996,
+              "home": 0.20516605695455728,
+              "away": 0.18592661546277345,
+              "result_log_loss": 0.8933688795989806
+            },
+            "M2": {
+              "result": 0.25719380833056454,
+              "total": 0.24945273642408983,
+              "home": 0.2108005022820664,
+              "away": 0.1880473211091707,
+              "result_log_loss": 0.8854383571522213
+            },
+            "form_states": {
+              "missing_prior_team_form": 11,
+              "no_team_fit": 2,
+              "adjusted": 293
+            },
+            "paired_rows_sha256": "f4e49a88a60efa980788202c97fa9c98e92277e5fc0505c818f1b53a612fe725"
+          },
+          "2023-24": {
+            "matches": 306,
+            "fallback": 1,
+            "M0": {
+              "result": 0.32462990745216574,
+              "total": 0.25358231519392516,
+              "home": 0.24485020713362354,
+              "away": 0.23174392083086592,
+              "result_log_loss": 1.0727869749945138
+            },
+            "M1": {
+              "result": 0.27476085048722215,
+              "total": 0.2469427463590026,
+              "home": 0.21918537021900317,
+              "away": 0.20605343621213945,
+              "result_log_loss": 0.9339045822339835
+            },
+            "M2": {
+              "result": 0.27839261932589227,
+              "total": 0.24763322261772078,
+              "home": 0.22168899880293708,
+              "away": 0.20764290545181316,
+              "result_log_loss": 0.9431945568131357
+            },
+            "form_states": {
+              "missing_prior_team_form": 10,
+              "no_team_fit": 1,
+              "adjusted": 295
+            },
+            "paired_rows_sha256": "fe659c369682a25c5e2e1be0faf96e859baa35d66671d3c02fc187c7e1f2c8eb"
+          },
+          "2024-25": {
+            "matches": 306,
+            "fallback": 1,
+            "M0": {
+              "result": 0.32556044338221246,
+              "total": 0.25016799935458195,
+              "home": 0.24225192112270627,
+              "away": 0.22025608745464823,
+              "result_log_loss": 1.075746456558259
+            },
+            "M1": {
+              "result": 0.2817903437358908,
+              "total": 0.24118942053369993,
+              "home": 0.21136511145277864,
+              "away": 0.19708347428118494,
+              "result_log_loss": 0.9530627213699877
+            },
+            "M2": {
+              "result": 0.2840148311902741,
+              "total": 0.2440243778829377,
+              "home": 0.21460942589409343,
+              "away": 0.1975300821580725,
+              "result_log_loss": 0.9588277491536331
+            },
+            "form_states": {
+              "missing_prior_team_form": 10,
+              "no_team_fit": 1,
+              "adjusted": 295
+            },
+            "paired_rows_sha256": "8bbddc782789791a496256c6fc207b7e949e91c25b917481c48342c80c1df0c0"
+          },
+          "2025-26": {
+            "matches": 306,
+            "fallback": 2,
+            "M0": {
+              "result": 0.32814544315443195,
+              "total": 0.25056753257658865,
+              "home": 0.24670454296103675,
+              "away": 0.23012893671086224,
+              "result_log_loss": 1.0830771880763697
+            },
+            "M1": {
+              "result": 0.2746110145154479,
+              "total": 0.23963972752023419,
+              "home": 0.21193491438206935,
+              "away": 0.20397771940920628,
+              "result_log_loss": 0.9299277686704502
+            },
+            "M2": {
+              "result": 0.2754636361706875,
+              "total": 0.24513142185524303,
+              "home": 0.21250837055730049,
+              "away": 0.20755797148267097,
+              "result_log_loss": 0.9314487709220968
+            },
+            "form_states": {
+              "missing_prior_team_form": 11,
+              "no_team_fit": 2,
+              "adjusted": 293
+            },
+            "paired_rows_sha256": "320dc984c240feb660649df95a076319f6d740639d3bb0c663c0603f6317f23e"
+          }
+        }
+      }
+    }
+  },
+  "lineups": {
+    "source": "archived_BSD_internal_research",
+    "population": "bsd_observed_active_pregame_versions",
+    "kickoff_from": "2026-11-30T00:00:00.000000Z",
+    "kickoff_until_exclusive": "2026-12-04T06:25:00.000000Z",
+    "identical_replay_outputs": 2,
+    "output_sha256": "7eaed9b5e85993d3a99ea439c53c53118b4e9b7348bfeac06f7a5f5a033754f6",
+    "player_effect": "no_verified_player_effects",
+    "leagues": {
+      "scop": {
+        "scheduled": 6,
+        "triggers": 6,
+        "paired": 6,
+        "valid_same_sheet_receipts": 376,
+        "base_models": {
+          "M1": 5,
+          "M0": 1
+        },
+        "form_states": {
+          "missing_prior_team_form": 5,
+          "no_team_fit": 1
+        },
+        "all_M2_M3_identical_on_paired_matches": true,
+        "training_inputs_known_at": [
+          "2026-11-30T06:42:28.619818Z"
+        ],
+        "first_sheet_minutes_before_kickoff": [
+          73.657,
+          73.698
+        ],
+        "inactive_or_late_schedule_versions": 0,
+        "rows_sha256": "d98e6e677ae493654a46f7ff21a7d4e971de09f12eea09aa428f37f1bafe4e57"
+      },
+      "por": {
+        "scheduled": 2,
+        "triggers": 2,
+        "paired": 2,
+        "valid_same_sheet_receipts": 126,
+        "base_models": {
+          "M0": 1,
+          "M1": 1
+        },
+        "form_states": {
+          "no_team_fit": 1,
+          "missing_prior_team_form": 1
+        },
+        "all_M2_M3_identical_on_paired_matches": true,
+        "training_inputs_known_at": [
+          "2026-11-30T06:42:28.619818Z"
+        ],
+        "first_sheet_minutes_before_kickoff": [
+          73.906,
+          73.911
+        ],
+        "inactive_or_late_schedule_versions": 0,
+        "rows_sha256": "f5a5fcdec37f179b4949ef7c520f09a328b5f28e4ee1770e65ab5ee2ed46b67f"
+      }
+    }
+  },
+  "coverage": {
+    "checked_at": "2026-12-04T06:25:00.000000Z",
+    "leagues": {
+      "scop": {
+        "registered_official_stage_versions": 0,
+        "clubs_with_any_rights_record": 0,
+        "distinct_clubs_in_bsd_observations": 12,
+        "latest_bsd_fixtures": 102,
+        "finished_in_latest": 95,
+        "independently_verified_scores": 0,
+        "bsd_quote_directions": {
+          "T-180m": {
+            "decision_due": 36,
+            "decision_quoted": 0,
+            "close_due": 36,
+            "close_quoted": 0,
+            "paired": 0,
+            "issues": {
+              "decision:no_verified_venue_mapping": 36,
+              "close:no_verified_venue_mapping": 36
+            }
+          },
+          "T-30m": {
+            "decision_due": 36,
+            "decision_quoted": 0,
+            "close_due": 36,
+            "close_quoted": 0,
+            "paired": 0,
+            "issues": {
+              "decision:no_verified_venue_mapping": 36,
+              "close:no_verified_venue_mapping": 36
+            }
+          }
+        }
+      },
+      "por": {
+        "registered_official_stage_versions": 0,
+        "clubs_with_any_rights_record": 0,
+        "distinct_clubs_in_bsd_observations": 18,
+        "latest_bsd_fixtures": 55,
+        "finished_in_latest": 45,
+        "independently_verified_scores": 0,
+        "bsd_quote_directions": {
+          "T-180m": {
+            "decision_due": 12,
+            "decision_quoted": 6,
+            "close_due": 12,
+            "close_quoted": 0,
+            "paired": 0,
+            "issues": {
+              "close:no_verified_venue_mapping": 12,
+              "decision:no_verified_venue_mapping": 6
+            }
+          },
+          "T-30m": {
+            "decision_due": 12,
+            "decision_quoted": 0,
+            "close_due": 12,
+            "close_quoted": 0,
+            "paired": 0,
+            "issues": {
+              "decision:no_verified_venue_mapping": 12,
+              "close:no_verified_venue_mapping": 12
+            }
+          }
+        }
+      }
+    }
+  },
+  "official_pages": [
+    {
+      "league": "scop",
+      "url": "https://spfl.co.uk/league/premiership/fixtures",
+      "received_at": "2026-12-04T07:04:04.239650+00:00",
+      "http_status": 200,
+      "sha256": "30c7d4a12222ec1af0f6cfbb523fcbef7db3ba8147abf75dc70161d47c3eb50d",
+      "bytes": 193011,
+      "schedule_related_link_count": 14,
+      "match_or_fixture_html_attributes": {
+        "match_status": 1,
+        "team_naming": 1,
+        "pre_match": 1,
+        "data-fixture": 3
+      },
+      "sports_event_structured_marker_count": 0
+    },
+    {
+      "league": "por",
+      "url": "https://www.ligaportugal.pt/news/27682/definido-o-arranque-das-competicoes-profissionais-2026-27",
+      "received_at": "2026-12-04T07:04:07.516554+00:00",
+      "http_status": 200,
+      "sha256": "53b91de143b2227ba1692920ce7905c7c69b94c9c048fa85c5b535052da360cb",
+      "bytes": 1263121,
+      "schedule_related_link_count": 0,
+      "match_or_fixture_html_attributes": {},
+      "sports_event_structured_marker_count": 0
+    }
+  ]
+}
