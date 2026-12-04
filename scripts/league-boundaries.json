@@ -39,7 +39,7 @@
     "CONTROL = League(\"epl\", \"英超盘口对照\", 0, public.SPORT_MARKETS[\"epl\"][0], \"\")"
   ],
   "football11/lineup_scores.py": [
-    "LEAGUES = {\"scop\": (\"sco\", 1355, \"Europe/London\"), \"por\": (\"por\", 1310, \"Europe/Lisbon\")}"
+    "\"scop\": (\"sco\", \"2026-27\", 1355, \"regular-season\", \"Europe/London\"),"
   ],
   "football_candidates.py": [
     "\"\"\"Walk-forward EPL research on coherent totals calibration and a first-appearance prior.\"\"\"",

@@ -2,9 +2,25 @@ import subprocess
 import sys
 import textwrap
 import unittest
+from argparse import ArgumentParser
 
 
 class Football11StartupTest(unittest.TestCase):
+    def test_research_replays_default_to_every_registered_league(self):
+        from polymarket861.football11 import register
+        from polymarket861.football11.registry import LEAGUES
+
+        parser = ArgumentParser()
+        register(parser.add_subparsers())
+        window = ["--kickoff-from", "2026-11-30T00:00Z", "--kickoff-until", "2026-12-04T06:25Z",
+                  "--as-of", "2026-12-04T06:25Z"]
+        for action, flags in (("form-replay", []), ("lineup-replay", window),
+                              ("lineup-score", [*window, "--labels-as-of", "2026-12-04T06:25Z"])):
+            with self.subTest(action=action):
+                args = ["football11", action, *flags]
+                self.assertEqual(parser.parse_args(args).leagues, list(LEAGUES))
+                self.assertEqual(parser.parse_args([*args, "--league", "jap", "kor"]).leagues, ["jap", "kor"])
+
     def test_observation_registry_defers_historical_model_until_backtest(self):
         program = textwrap.dedent("""
             import argparse

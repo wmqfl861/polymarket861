@@ -1,5 +1,6 @@
 import json
 import math
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,11 +33,11 @@ class DescriptiveScores(unittest.TestCase):
         self.row = {"event": 100, "kickoff": self.kick, "as_of_input": self.predicted, "trigger_id": "abc",
                     "M2": arm, "M3": dict(arm)}
 
-    def score(self, *rows, at=None):
+    def score(self, *rows, at=None, code="scop"):
         replay = {"denominator": "bsd_observed_active_pregame_versions", "fixtures": list(rows or [self.row]),
                   "excluded_schedule_versions": []}
         with patch.object(scores.lineup_replay, "_schedule", return_value=self.game):
-            return scores.score_league(None, "scop", replay, self.member, self.body, at or self.at)
+            return scores.score_league(None, code, replay, self.member, self.body, at or self.at)
 
     def test_two_sources_same_score_only_at_later_cutoff(self):
         early = self.score(at=store.iso("2026-12-03T14:01:59Z"))
@@ -100,3 +101,81 @@ class DescriptiveScores(unittest.TestCase):
                 self.assertIsNone(scores._bundle(path, root, ["scop"], self.predicted)["scop"][1])
                 with self.assertRaisesRegex(ValueError, "length"):
                     scores._bundle(path, root, ["scop"], self.at)
+
+    def test_current_season_phase_and_round_stay_bound_to_each_league(self):
+        self.game.update(season_id=1230, stage="league-phase")
+        self.label.update(league="nor", season="2026")
+        self.assertEqual(self.score(code="nor")["scored"], 1)
+        self.game["stage"] = "qualification-round-1"
+        self.assertEqual(self.score(code="nor")["states"], {"unregistered_provider_stage_or_round": 1})
+        self.game.update(season_id=1310, stage="league-phase")
+        self.assertEqual(self.score(code="nor")["scored"], 0)
+        for code, season, expected in (("mls", 158, "missing_source_round_and_publication_time"),
+                                       ("kor", 1288, "missing_source_round_and_equivalent_stage")):
+            with self.subTest(code=code):
+                self.game["season_id"] = season
+                self.assertEqual(self.score(code=code)["states"], {expected: 1})
+
+    def test_multi_zone_venue_requires_intact_version_directed_teams_and_pregame_clock(self):
+        from polymarket861.football11 import calendar, storage
+        with sqlite3.connect(":memory:") as db:
+            db.row_factory = sqlite3.Row
+            db.executescript(storage.SCHEMA)
+            # Sydney is already on Dec 3, while a different Australian venue could be on Dec 2.
+            kick = store.iso("2026-12-02T13:45:00Z")
+            at = store.iso("2026-12-02T12:20:00Z")
+            game = {**self.game, "season_id": 2144, "event": 100, "kickoff": kick}
+            self.label.update(league="aus", date="2026-12-03")
+            def matched():
+                return scores._matches(game, self.member, self.body, "aus", db=db, cutoff=at)
+            self.assertEqual(matched()[1], "missing_verified_venue_timezone")
+            fixture = {"fixture_id": "r1", "bsd_event_id": 100, "bsd_home_id": "1", "bsd_away_id": "2",
+                       "home_id": "h", "away_id": "a", "round": 16, "kickoff": kick, "venue_timezone": "Australia/Sydney"}
+            document = {"league": "aus", "season": "2026-27", "stage": "regular", "source_url": "https://aleagues.com.au/",
+                        "expected_fixtures": 1, "complete_stage": True, "fixtures": [fixture]}
+            calendar.register_calendar(db, json.dumps(document).encode(), store.iso("2026-12-02T12:00:00Z"))
+            self.assertEqual(len(matched()[0]), 1)
+            game["home_id"] = 3
+            self.assertEqual(matched()[1], "missing_verified_venue_timezone")
+            game["home_id"] = 1
+            with db:
+                db.execute("UPDATE calendars SET received_at=?", (store.iso("2026-12-02T12:30:00Z"),))
+            self.assertEqual(matched()[1], "missing_verified_venue_timezone")
+            with db:
+                db.execute("UPDATE calendars SET received_at=?,sha='wrong'", (at,))
+            self.assertEqual(matched()[1], "missing_verified_venue_timezone")
+
+    def test_j1_regulation_source_preserves_register_and_all_credited_revision_clocks(self):
+        self.game.update(season_id=1518)
+        self.member["path"] = "football/j1/2026-27/verified-scores.json"
+        key = "wikipedia-en-123"
+        basis = {"attribution": "test contributors", "title": "competition", "source_url": "https://example.org/revision",
+                 "license": "CC BY-SA 4.0", "revision": 123, "lang": "en", "status": 200,
+                 "requested_at": "2026-12-03T12:59:00Z", "publisher_received_at": "2026-12-03T13:00:00Z",
+                 "source_published_at": "2026-12-02T21:59:00Z"}
+        row = {**self.label, "league": "jap", "round": 16, "date": "2026-12-03", "timezone": "Asia/Tokyo",
+               "sources": [key], "known_at": "2026-12-03T13:20:00Z"}
+        self.body = {"attribution": {key: basis}, "matches": [row], "verification": {"received_at": row["known_at"]}}
+        accepted = self.score(code="jap")
+        self.assertEqual(accepted["scored"], 1)
+        self.assertEqual(accepted["rows"][0]["attribution_ids"], [key])
+        self.assertEqual(accepted["attribution"][key]["source_published_at"], basis["source_published_at"])
+        row["known_at"] = "2026-12-03T13:19:59Z"
+        self.assertEqual(self.score(code="jap")["states"], {"missing_verified_j1_label_clocks_or_attribution": 1})
+        row["known_at"] = self.body["verification"]["received_at"]
+        row["sources"].append("unknown-revision")
+        self.assertEqual(self.score(code="jap")["scored"], 0)
+        row["sources"].pop()
+        row["timezone"] = "UTC"
+        self.assertEqual(self.score(code="jap")["states"], {"no_matching_source_fixture": 1})
+
+    def test_missing_j1_input_retains_pregame_probabilities(self):
+        self.assertEqual(scores._j1_bundle(None, None, self.at), (None, None))
+        with self.assertRaisesRegex(ValueError, "both"):
+            scores._j1_bundle(Path("unused"), None, self.at)
+        replay = {"denominator": "bsd_observed_active_pregame_versions", "fixtures": [self.row],
+                  "excluded_schedule_versions": []}
+        with patch.object(scores.lineup_replay, "_schedule", return_value=self.game):
+            report = scores.score_league(None, "jap", replay, None, None, self.at)
+        self.assertEqual(report["states"], {"registered_label_package_not_supplied": 1})
+        self.assertEqual(report["rows"][0]["M2"], self.row["M2"])

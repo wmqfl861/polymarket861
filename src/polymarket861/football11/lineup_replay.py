@@ -14,15 +14,23 @@ from .registry import LEAGUES
 from .team_form import TeamForm
 
 
+_SCHEDULE_VERSIONS = (
+    "SELECT f.receipt,f.data,r.source,r.sha,r.state,r.http,r.requested_at,r.received_at,p.policy FROM fixtures f "
+    "JOIN receipts r ON r.id=f.receipt LEFT JOIN receipt_policies p ON p.receipt=r.id "
+    "WHERE f.league=? AND f.event=? AND r.received_at<=? "
+)
+
+
 def _schedule(db, code, event, cutoff, pages):
     # Select the latest version first. A withdrawal or a missing policy cannot
     # reveal an older version as if it were still current.
     row = db.execute(
-        "SELECT f.receipt,f.data,r.source,r.sha,r.state,r.http,r.requested_at,r.received_at,p.policy FROM fixtures f "
-        "JOIN receipts r ON r.id=f.receipt LEFT JOIN receipt_policies p ON p.receipt=r.id "
-        "WHERE f.league=? AND f.event=? AND r.received_at<=? "
-        "ORDER BY r.received_at DESC,r.id DESC LIMIT 1", (code, event, cutoff),
+        _SCHEDULE_VERSIONS + "ORDER BY r.received_at DESC,r.id DESC LIMIT 1", (code, event, cutoff),
     ).fetchone()
+    return _schedule_version(db, code, event, cutoff, row, pages)
+
+
+def _schedule_version(db, code, event, cutoff, row, pages):
     if (not row or row["source"] != "bsd" or row["state"] != "ok" or row["http"] != 200
             or not row["sha"] or row["policy"] != storage.BSD_RESEARCH_POLICY
             or row["requested_at"] > row["received_at"]):
@@ -37,7 +45,7 @@ def _schedule(db, code, event, cutoff, pages):
         game = sports.fixture(pages[receipt][event], LEAGUES[code], as_of=cutoff)
         projection = json.loads(row["data"])
         identity = ("league", "event", "season_id", "home_id", "away_id", "kickoff", "status", "replaced_by")
-        if any(projection[k] != game[k] for k in identity):
+        if any(type(projection[k]) is not type(game[k]) or projection[k] != game[k] for k in identity):
             return None
     except (KeyError, TypeError, ValueError):
         return None
@@ -145,9 +153,29 @@ def _active(game, kick, team_ids):
             and game["kickoff"] == kick and (game["home_id"], game["away_id"]) == team_ids)
 
 
-def _schedule_gate(db, code, event, kick, teams, record, pages):
+def _season_epoch(db, code, event, season_id, start, cutoff, pages):
+    """Return the uninterrupted run of verified versions in the target season."""
+    if not sports.positive(season_id):
+        return None
+    rows = db.execute(
+        _SCHEDULE_VERSIONS + "AND r.received_at>=? ORDER BY r.received_at DESC,r.id DESC",
+        (code, event, cutoff, start),
+    )
+    since = None
+    for row in rows:
+        game = _schedule_version(db, code, event, cutoff, row, pages)
+        if game is None or game["season_id"] != season_id:
+            break
+        since = row["received_at"]
+    return since
+
+
+def _schedule_gate(db, code, event, kick, teams, season_id, record, pages):
+    if not sports.positive(season_id):
+        return "missing_permitted_schedule_version"
     for clock in dict.fromkeys((record["requested_at"], record["received_at"])):
-        if _active(_schedule(db, code, event, clock, pages), kick, teams):
+        schedule = _schedule(db, code, event, clock, pages)
+        if _active(schedule, kick, teams) and schedule["season_id"] == season_id:
             continue
         # A previously missing grant can be followed by a later permitted sheet.
         # A missing original cannot establish what was known on the first sheet.
@@ -188,21 +216,30 @@ def _sheet(db, code, record, game):
     if record["state"] != "confirmed" or not (record["home_confirmed"] and record["away_confirmed"]):
         return record["state"] if record["state"] != "confirmed" else "incomplete_confirmed", None
     row = db.execute(
-        "SELECT r.sha,r.subject,r.state,r.http,p.policy,b.data FROM receipts r "
+        "SELECT r.sha,r.source,r.subject,r.state,r.http,r.requested_at,r.received_at,p.policy,b.data FROM receipts r "
         "LEFT JOIN receipt_policies p ON p.receipt=r.id LEFT JOIN bodies b ON b.sha=r.sha WHERE r.id=?",
         (record["receipt"],),
     ).fetchone()
+    if not row or row["source"] != "bsd" or row["subject"] != f"{code}:{game['event']}:lineup":
+        return "invalid_receipt", None
     if row["policy"] != storage.BSD_RESEARCH_POLICY:
         return "missing_research_policy", None
     if (row["state"] != "ok" or row["http"] != 200 or row["data"] is None
-            or row["subject"] != f"{code}:{game['event']}:lineup" or record["requested_at"] > record["received_at"]):
+            or any(row[k] != record[k] for k in ("requested_at", "received_at"))):
+        return "invalid_receipt", None
+    try:
+        if not instant(row["requested_at"]) <= instant(row["received_at"]) < instant(record["kickoff"]):
+            return "invalid_receipt", None
+    except ValueError:
         return "invalid_receipt", None
     try:
         raw = zlib.decompress(row["data"])
         if hashlib.sha256(raw).hexdigest() != row["sha"]:
             return "body_digest_mismatch", None
         sheet = json.loads(raw)
-    except (ValueError, zlib.error):
+    except (TypeError, ValueError, zlib.error):
+        return "unreadable_body", None
+    if not isinstance(sheet, dict):
         return "unreadable_body", None
     state, home, away = sports.lineup_state(sheet, game)
     if not (home and away):
@@ -229,12 +266,19 @@ def league_replay(db, code, start, end, at):
             unavailable.append({"event": event, "kickoff": kick, "reason": reason})
             continue
         teams = timing._at(history, pre)[1:3]
+        current = _schedule(db, code, event, pre, pages)
+        season_id = current["season_id"] if current else None
+        epoch = _season_epoch(db, code, event, season_id, epoch, pre, pages)
         game = {"event": event, "home_id": teams[0], "away_id": teams[1]}
         states, first, first_unverifiable = Counter(), None, None
         for record in timing._eligible_receipts(item, pre, native, records):
+            if epoch is not None and record["requested_at"] < epoch:
+                states["superseded_schedule_season"] += 1
+                continue
             state, sha = _sheet(db, code, record, game)
             if sha:
-                state = _schedule_gate(db, code, event, kick, teams, record, pages)
+                state = (_schedule_gate(db, code, event, kick, teams, season_id, record, pages)
+                         if epoch is not None else "missing_permitted_schedule_version")
             if first is None and first_unverifiable is None:
                 if state == "verified" and sha:
                     first = {"requested_at": record["requested_at"], "received_at": record["received_at"], "body_sha256": sha}
@@ -243,7 +287,8 @@ def league_replay(db, code, start, end, at):
                     first_unverifiable = {"received_at": record["received_at"], "reason": state}
             states[state] += 1
         cutoff = first["received_at"] if first else pre
-        forecast = _forecast(db, code, event, kick, teams, cutoff, pages)
+        forecast = (_forecast(db, code, event, kick, teams, cutoff, pages) if epoch is not None else
+                    {"M2": None, "form_state": "missing_permitted_schedule_version"})
         trigger = digest(["football11-joint-sheet-v1", code, event, kick, teams, epoch]) if first else None
         paired = trigger is not None and forecast["M2"] is not None
         fixtures.append({"event": event, "kickoff": kick, "schedule_epoch": epoch, "as_of_input": cutoff,
@@ -267,5 +312,5 @@ def command(args):
             raise ValueError("archived football11 research database is missing")
         db.execute("BEGIN")
         leagues = {c: league_replay(db, c, start, end, at) for c in dict.fromkeys(args.leagues)}
-    return {"recipe": "football11-joint-sheet-v1", "verification_version": 2, "scope": "retrospective_as_of_internal_research",
+    return {"recipe": "football11-joint-sheet-v1", "verification_version": 3, "scope": "retrospective_as_of_internal_research",
             "kickoff_from": start, "kickoff_until_exclusive": end, "as_of": at, "leagues": leagues}

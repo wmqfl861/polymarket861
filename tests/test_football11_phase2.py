@@ -83,8 +83,24 @@ class FormTests(unittest.TestCase):
             args.func(args)
         git.assert_not_called()
         args.leagues = ["kor"]
-        with self.assertRaisesRegex(ValueError, "only scop and por"):
-            history.backtest(args, team_form=True)
+        with patch.object(public_history.public, "_machine") as route:
+            result = history.backtest(args, team_form=True)
+        self.assertEqual(result["leagues"]["kor"], {"state": "no_pinned_history"})
+        self.assertEqual(result["public_history"]["releases"], [])
+        route.assert_not_called()
+
+    def test_default_form_command_covers_the_registry_and_keeps_missing_history(self):
+        parser = argparse.ArgumentParser()
+        register(parser.add_subparsers())
+        args = parser.parse_args(["football11", "form-replay"])
+        with patch.object(public_history, "load", return_value=({}, {"releases": []})) as load, \
+             patch.object(history, "historic_rows", return_value=([], {})) as read:
+            result = args.func(args)
+        self.assertEqual(list(result["leagues"]), list(LEAGUES))
+        self.assertEqual(result["leagues"]["kor"], {"state": "no_pinned_history"})
+        selected = [code for code in LEAGUES if code in history.FILES]
+        self.assertEqual([call.args[1] for call in read.call_args_list], selected)
+        self.assertEqual(load.call_args.args[0], [history.FILES[code] for code in selected])
 
 
 class LineupTests(unittest.TestCase):
@@ -175,6 +191,70 @@ class LineupTests(unittest.TestCase):
         returned = self.replay()["fixtures"][0]
         self.assertNotEqual(original["trigger_id"], returned["trigger_id"])
         self.assertEqual(returned["lineup_receipt_states"], {"verified": 1})
+
+    def test_season_reassignment_and_return_require_new_joint_sheet(self):
+        self.schedule(self.kick - timedelta(days=1))
+        self.sheet(65)
+        original = self.replay(self.kick - timedelta(minutes=60))["fixtures"][0]
+        self.schedule(self.kick - timedelta(minutes=55), season_id=9)
+        changed = self.replay(self.kick - timedelta(minutes=50))["fixtures"][0]
+        self.assertEqual(changed["lineup_receipt_states"], {"superseded_schedule_season": 1})
+        self.assertIsNone(changed["trigger_id"])
+        self.sheet(48)
+        self.schedule(self.kick - timedelta(minutes=45), season_id=8)
+        self.assertIsNone(self.replay()["fixtures"][0]["first_joint_sheet"])
+        self.sheet(25)
+        returned = self.replay()["fixtures"][0]
+        self.assertEqual(returned["lineup_receipt_states"], {"superseded_schedule_season": 2, "verified": 1})
+        self.assertEqual(returned["schedule_epoch"], store.iso(self.kick - timedelta(minutes=45)))
+        self.assertNotEqual(returned["trigger_id"], original["trigger_id"])
+
+    def test_season_epoch_needs_newest_original_and_stops_at_unverified_versions(self):
+        start = self.kick - timedelta(days=1)
+        end = store.iso(self.kick)
+        epoch = lambda code, season: lineup_replay._season_epoch(self.db, code, 1, season, store.iso(start), end, {})
+        self.assertIsNone(epoch("scop", 8))
+        self.schedule(start)
+        self.sheet(65)
+        boundary = self.schedule(self.kick - timedelta(minutes=55), round_number=2)
+        self.db.execute("UPDATE receipts SET http=503 WHERE id=?", (boundary,))
+        row = self.replay()["fixtures"][0]
+        self.assertIsNone(epoch("scop", 8))
+        self.assertIsNone(row["schedule_epoch"])
+        self.assertIsNone(row["M2"])
+        self.assertIsNone(row["M3"])
+        returned = self.kick - timedelta(minutes=45)
+        latest = self.schedule(returned, round_number=3)
+        self.assertEqual(epoch("scop", 8), store.iso(returned))
+        self.assertIsNone(self.replay()["fixtures"][0]["M3"])
+        self.assertIsNone(epoch("scop", None))
+        self.assertIsNone(epoch("scop", "8"))
+        self.db.execute("UPDATE fixtures SET data=json_set(data,'$.season_id','8') WHERE receipt=?", (latest,))
+        self.assertIsNone(epoch("scop", 8))
+        self.assertIsNone(self.replay()["fixtures"][0]["trigger_id"])
+
+    def test_receipt_proof_and_invalid_body_shapes(self):
+        self.schedule(self.kick - timedelta(days=1))
+        rid = self.sheet(65)
+        record = dict(self.db.execute(
+            "SELECT l.*,r.requested_at,r.received_at FROM lineups l JOIN receipts r ON r.id=l.receipt WHERE l.receipt=?",
+            (rid,)).fetchone())
+        game = {"event": 1, "home_id": 11, "away_id": 21}
+        for values in ({"receipt": -1}, {"received_at": store.iso(self.kick)}, {"requested_at": ""}):
+            with self.subTest(values=values):
+                self.assertEqual(lineup_replay._sheet(self.db, "scop", {**record, **values}, game), ("invalid_receipt", None))
+        self.db.execute("UPDATE receipts SET source='other' WHERE id=?", (rid,))
+        self.assertEqual(lineup_replay._sheet(self.db, "scop", record, game), ("invalid_receipt", None))
+        self.db.execute("UPDATE receipts SET source='bsd' WHERE id=?", (rid,))
+        self.sheet(45, different_body=True)
+        for raw in (b"not json", b'["not a lineup object"]'):
+            sha = hashlib.sha256(raw).hexdigest()
+            self.db.execute("INSERT INTO bodies VALUES(?,?)", (sha, zlib.compress(raw)))
+            self.db.execute("UPDATE receipts SET sha=? WHERE id=?", (sha, rid))
+            row = self.replay()["fixtures"][0]
+            self.assertEqual(row["lineup_receipt_states"], {"unreadable_body": 1, "verified": 1})
+            self.assertIsNone(row["M3"])
+            self.assertEqual(row["M3_state"], "first_joint_sheet_unverifiable")
 
     def test_bad_latest_schedule_body_or_identity_never_uses_older_valid_version(self):
         self.schedule(self.kick - timedelta(days=2), round_number=1)

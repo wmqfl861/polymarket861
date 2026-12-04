@@ -1,8 +1,9 @@
-"""Exploratory M0/M1 replay using immutable, explicitly staged public score files."""
+"""Exploratory matchday replay using fixed public score files."""
 
 from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, time
 import hashlib
+import os
 import subprocess
 
 from .. import football_model as fm
@@ -96,8 +97,9 @@ FILES = {
 
 
 def _git_body(parent, repo, pathname):
-    cmd = ["git", "--no-replace-objects", "-C", str(parent / repo), "show", f"{PINS[repo]}:{pathname}"]
-    blob = subprocess.run(cmd, capture_output=True, check=False)
+    cmd = ["git", "--no-replace-objects", "-C", str(parent / repo), "cat-file", "blob", f"{PINS[repo]}:{pathname}"]
+    blob = subprocess.run(cmd, capture_output=True, check=False,
+                          env={**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""})
     if blob.returncode:
         raise ValueError(f"missing pinned file {repo}/{pathname} at {PINS[repo]}")
     return blob.stdout
@@ -225,22 +227,21 @@ def replay(rows, *, team_form=False):
 
 
 def backtest(args, *, team_form=False):
-    leagues = list(dict.fromkeys(args.leagues or (("scop", "por") if team_form else LEAGUES)))
-    if team_form and any(code not in ("scop", "por") for code in leagues):
-        raise ValueError("the registered team-form replay covers only scop and por")
+    leagues = list(dict.fromkeys(args.leagues or LEAGUES))
+    selections = [FILES[code] for code in leagues if code in FILES]
     public_bodies, provenance = None, None
     if team_form and args.archives is not None:
         from .public_history import verified_archive
 
-        if args.center_manifest is None:
+        if selections and args.center_manifest is None:
             raise ValueError("explicit phase-two archive requires its official center manifest")
-        public_bodies, provenance = verified_archive((FILES[c] for c in leagues), args.archives, args.center_manifest)
+        public_bodies, provenance = verified_archive(selections, args.archives, args.center_manifest)
     elif args.archives is None:
         if team_form and args.center_manifest is not None:
             raise ValueError("archived center manifest requires explicit --archives")
         from .public_history import load
 
-        public_bodies, provenance = load(FILES[code] for code in leagues if code in FILES)
+        public_bodies, provenance = load(selections)
     result = {}
     for code in leagues:
         if code not in FILES:

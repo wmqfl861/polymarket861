@@ -66,33 +66,50 @@ def load(selections):
     }
 
 
-def verified_archive(selections, archives, manifest_file):
-    """Explicit offline recovery using the official Europe manifest and pinned Git blobs."""
+def _archived_members(manifest_file, release):
     from ..shared_history import _by_path
-    from .history import _git_body
 
-    dataset, version, pin = RELEASES["europe"]
+    dataset, version, pin = release
+    if manifest_file.is_dir():
+        manifest_file = manifest_file / (dataset + ".manifest-envelope.json")
+    if not manifest_file.is_file():
+        raise ValueError("missing archived center manifest for " + dataset)
     envelope = public._json(manifest_file.read_bytes())
     raw = public._decode(envelope.get("manifest_b64"))
     if envelope.get("manifest_sha256") != pin or public._sha(raw) != pin:
-        raise ValueError("unexpected Europe center manifest digest")
+        raise ValueError("unexpected center manifest digest for " + dataset)
     manifest = public._json(raw)
     if (manifest.get("format"), manifest.get("dataset_id"), manifest.get("version")) != ("shared-history-v1", dataset, version):
-        raise ValueError("unexpected Europe center manifest identity")
-    files = _by_path(manifest)
-    bodies, members = {}, []
+        raise ValueError("unexpected center manifest identity for " + dataset)
+    return _by_path(manifest)
+
+
+def verified_archive(selections, archives, manifest_file):
+    """Verify pinned Git blobs against the archived center release for each source."""
+    from .history import _git_body
+
+    paths_by_repo = defaultdict(list)
     for repo, template, seasons in selections:
-        if repo != "europe":
-            raise ValueError("only registered Europe history is supported here")
-        for season in seasons:
-            path = template.format(season=season)
+        paths_by_repo[repo].extend(template.format(season=season) for season in seasons)
+    if len(paths_by_repo) > 1 and not manifest_file.is_dir():
+        raise ValueError("multiple releases require a directory of archived center manifests")
+
+    bodies, releases = {}, []
+    for repo, paths in paths_by_repo.items():
+        release = RELEASES[repo]
+        dataset, version, pin = release
+        files = _archived_members(manifest_file, release)
+        members = []
+        for path in dict.fromkeys(paths):
+            if path not in files:
+                raise ValueError("registered season missing from archived center manifest: " + path)
             member = files[path]
             body = _git_body(archives, repo, path)
             if len(body) != member["bytes"] or public._sha(body) != member["sha256"]:
                 raise ValueError("pinned Git body differs from center member: " + path)
             bodies[(repo, path)] = body
             members.append(member)
+        releases.append({"dataset_id": dataset, "version": version, "manifest_sha256": pin, "files": members})
     return bodies, {"kind": "pinned_git_verified_against_archived_center_manifest",
                     "clock_scope": "Local Git reconstruction. Manifest source clocks are preserved; this run makes no new center receipt.",
-                    "releases": [{"dataset_id": dataset, "version": version, "manifest_sha256": pin,
-                                  "files": members}]}
+                    "releases": releases}
