@@ -70,6 +70,33 @@ def _matches(row, venue):
             and all((row.get("venue_" + side) or row.get(side)) == venue[side] for side in ("home", "away")))
 
 
+def _cover(models, line):
+    probabilities = {}
+    for arm, (mass, total) in models.items():
+        home = sum(p for m, p in mass.items() if m + line > 0) / total
+        probabilities[arm] = {"home": home, "away": ONE - home}
+    return probabilities
+
+
+def _reference(models, primary):
+    """The half-line closest to a 50/50 game in the primary pregame model."""
+    mass, total = models[primary]
+    half = Decimal(".5")
+    # Cover changes only across an observed margin. Include the nearest-to-zero
+    # candidates for flat intervals (including the no-ties interval in the NBA).
+    candidates = {-half, half}
+    for margin in mass:
+        candidates.update((-margin - half, -margin + half))
+    def rank(line):
+        p = sum(w for m, w in mass.items() if m + line > 0) / total
+        return abs(p - half), abs(line), line
+    line = min(candidates, key=rank)
+    return {"source": "pregame_model_half_line", "home_handicap": rules.fmt(line),
+            "away_handicap": rules.fmt(-line), "primary_model": primary,
+            "probabilities": {arm: {s: format(v, ".8f") for s, v in sides.items()}
+                              for arm, sides in _cover(models, line).items()}}
+
+
 def _quote(outcome):
     quote = outcome["quote"]
     result = {"side": outcome["side"], "token_id": outcome["token_id"], "handicap": outcome["handicap"],
@@ -116,9 +143,8 @@ def _line(market, venue, row, distributions, checked_at):
     state = "quotes_unavailable"
     if all(q["state"] == "ok" for q in quotes.values()):
         state = "two_sided" if same_batch else "different_quote_batches"
-    for arm, (mass, total) in distributions.items():
-        home = sum(p for m, p in mass.items() if m + line > 0) / total
-        for side, prob in (("home", home), ("away", ONE-home)):
+    for arm, probabilities in _cover(distributions, line).items():
+        for side, prob in probabilities.items():
             quotes[side].setdefault("probabilities", {})[arm] = format(prob, ".8f")
     for q in quotes.values():
         q["model_minus_ask"] = None
@@ -131,8 +157,7 @@ def _line(market, venue, row, distributions, checked_at):
             "outcomes": quotes}
 
 
-def _evaluate(row, venue, markets, picks, detail, checked_at):
-    models, gap = _margin_distributions(row)
+def _evaluate(row, venue, markets, picks, detail, checked_at, models, gap):
     lines, invalid = [], 0
     # Treat duplicate native identities or home lines as ambiguous even in a damaged export.
     counts = Counter()
@@ -221,6 +246,10 @@ def project_handicaps(output, odds, now, *, detail=False):
     picks = {(p.get("sport"), p.get("league"), p.get("game_id"), p.get("condition"), p.get("token")): p
              for p in output["research_picks"] if p.get("family") == "spread"}
     checked = rules.instant(odds["checked_at"]) if odds else None
+    try:
+        window_end = rules.instant(odds["window_end"]) if odds.get("window_end") else None
+    except ValueError:
+        window_end = None
     current = checked is not None and timedelta(0) <= now - checked < DISPLAY_TTL
     for league in SERIES:
         games = [r for r in rows if r["league"] == league]
@@ -228,22 +257,26 @@ def project_handicaps(output, odds, now, *, detail=False):
         cat_state = cat.get("state", "unavailable")
         counts = Counter()
         for row in games:
+            models, model_gap = _margin_distributions(row)
             matching = matches[id(row)]
             candidates = catalogs.get((league, row.get("kickoff")), [])
             if not row.get("kickoff"):
                 state = "kickoff_unconfirmed"
-            elif not current or cat_state == "unavailable":
-                state = "catalogue_stale" if checked and cat else "catalogue_unavailable"
-                if cat_state == "unavailable":
-                    state = "catalogue_unavailable"
-            elif odds.get("window_end") and rules.instant(row["kickoff"]) > rules.instant(odds["window_end"]):
+            elif cat_state == "unavailable":
+                state = "catalogue_unavailable"
+            elif not current:
+                state = "catalogue_stale"
+            elif window_end is None:
+                state = "catalogue_window_unverified"
+            elif rules.instant(row["kickoff"]) > window_end:
                 state = "outside_catalogue_window"
             elif len(matching) > 1 or matching and owners[league, matching[0]["fixture"]] != 1:
                 state = "ambiguous_fixture"
             elif not matching and (candidates or row.get("binding_state") == "ambiguous_fixture"):
                 state = "fixture_binding_unverified"
             elif matching and markets[league, matching[0]["fixture"]]:
-                row["handicap"] = _evaluate(row, matching[0], markets[league, matching[0]["fixture"]], picks, detail, checked)
+                row["handicap"] = _evaluate(row, matching[0], markets[league, matching[0]["fixture"]],
+                                            picks, detail, checked, models, model_gap)
                 state = row["handicap"]["state"]
             else:
                 complete = cat_state == "ok" and not cat.get("issues") and not bad_fixtures[league]
@@ -251,6 +284,9 @@ def project_handicaps(output, odds, now, *, detail=False):
             if "handicap" not in row:
                 row["handicap"] = {"state": state, "recommendation": "not_recommended", "reasons": [state],
                                    "listed_lines": 0, "verified_lines": 0, "two_sided_lines": 0, "priced_model_lines": 0}
+            row["handicap"]["model_reference"] = _reference(models, row["model"]) if models else None
+            if model_gap and model_gap not in row["handicap"]["reasons"]:
+                row["handicap"]["reasons"].append(model_gap)
             counts[state] += 1
         unbound = [{"fixture": v["fixture"], "home": v["home"], "away": v["away"], "kickoff": kickoff,
                     "listed_lines": len(markets[league, v["fixture"]]), "recommendation": "not_recommended",
@@ -261,6 +297,7 @@ def project_handicaps(output, odds, now, *, detail=False):
                           "known_games": len(games), "catalogue_status": cat_state if current or not cat else "stale",
                           "catalogue_listed_lines": (cat.get("listed_families") or {}).get("spread"),
                           "bound_listed_lines": sum(r["handicap"]["listed_lines"] for r in games),
+                          "with_model_reference": sum(r["handicap"]["model_reference"] is not None for r in games),
                           "two_sided_lines": sum(r["handicap"]["two_sided_lines"] for r in games),
                           "priced_model_lines": sum(r["handicap"]["priced_model_lines"] for r in games),
                           "unbound_venue_fixtures": unbound, "invalid_catalogue_fixtures": bad_fixtures[league],

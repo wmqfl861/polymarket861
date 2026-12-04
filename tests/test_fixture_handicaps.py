@@ -83,6 +83,20 @@ class FixtureHandicaps(unittest.TestCase):
         self.assertIsNone(r["handicap"]["largest_model_minus_ask"])
         self.assertEqual(r["handicap"]["priced_model_lines"], 0)
 
+    def test_model_reference_is_available_without_a_market_or_team_mapping(self):
+        for code in SERIES:
+            with self.subTest(code=code):
+                r, _ = game(code)
+                coverage = scan([r], [], [])
+                reference = r["handicap"]["model_reference"]
+                self.assertEqual(reference["source"], "pregame_model_half_line")
+                self.assertEqual(reference["home_handicap"], "-0.5")
+                self.assertEqual(reference["probabilities"][r["model"]]["home"],
+                                 "0.60000000" if code == "nba" else "0.50000000")
+                self.assertNotIn("best_ask", reference)
+                self.assertEqual(coverage["leagues"][code]["with_model_reference"], 1)
+                self.assertEqual(r["handicap"]["recommendation"], "not_recommended")
+
     def test_missing_unbound_stale_and_conflicting_fixture_are_retained(self):
         for case, expected in (("empty", "no_verified_listing"), ("reversed", "fixture_binding_unverified"),
                                ("duplicate", "ambiguous_fixture"), ("old", "catalogue_stale"),
@@ -111,6 +125,7 @@ class FixtureHandicaps(unittest.TestCase):
                 scan([r], [v], [market(v)])
                 self.assertEqual(r["probabilities"], original)
                 self.assertEqual(r["handicap"]["state"], "model_unavailable")
+                self.assertIsNone(r["handicap"]["model_reference"])
                 self.assertEqual(r["handicap"]["two_sided_lines"], 1)
 
     def test_invalid_rules_identity_side_or_integer_lines_cannot_be_priced(self):
