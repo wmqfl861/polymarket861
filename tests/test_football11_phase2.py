@@ -4,6 +4,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+import zlib
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -89,18 +90,18 @@ class LineupTests(unittest.TestCase):
         self.db = self.enterContext(storage.database(Path(root) / "study", write=True))
         self.kick = datetime(2026, 12, 2, 19, 45, tzinfo=UTC)
 
-    def schedule(self, seen, *, kick=None, event=1):
+    def schedule(self, seen, *, kick=None, event=1, **fields):
         league = LEAGUES["scop"]
         raw = {"id": event, "league_id": league.bsd, "season_id": 8, "home_team_id": 11, "away_team_id": 21,
                "event_date": store.iso(kick or self.kick), "status": "scheduled",
-               "home_team": "Celtic FC", "away_team": "Heart of Midlothian FC"}
+               "home_team": "Celtic FC", "away_team": "Heart of Midlothian FC", **fields}
         stamp = store.iso(seen)
         rid = storage.receipt(self.db, "bsd", "scop:schedule", "", stamp, stamp, 200, "ok",
                               body=json.dumps({"results": [raw]}).encode())
         self.db.execute("INSERT INTO fixtures VALUES(?,?,?,?)", ("scop", event, rid, json.dumps(sports.fixture(raw, league))))
         return rid
 
-    def sheet(self, minute, *, state="confirmed", missing_side=None, bad_role=False, delay=0):
+    def sheet(self, minute, *, state="confirmed", missing_side=None, bad_role=False, delay=0, different_body=False):
         sides = {side: {"team_id": team, "players": [
             {"id": team * 100 + n, "position": "G" if n == 0 else "M"} for n in range(11)
         ]} for side, team in (("home", 11), ("away", 21))}
@@ -109,6 +110,8 @@ class LineupTests(unittest.TestCase):
         if bad_role:
             sides["home"]["players"][2]["position"] = "G"
         body = {"event_id": 1, "lineup_status": state, "beta": False, "lineups": sides}
+        if different_body:
+            body["revision"] = 2
         when = self.kick - timedelta(minutes=minute)
         rid = storage.receipt(self.db, "bsd", "scop:1:lineup", "", store.iso(when),
                               store.iso(when + timedelta(seconds=delay)), 200, "ok", body=json.dumps(body).encode())
@@ -170,6 +173,88 @@ class LineupTests(unittest.TestCase):
         self.assertNotEqual(original["trigger_id"], returned["trigger_id"])
         self.assertEqual(returned["lineup_receipt_states"], {"verified": 1})
 
+    def test_bad_latest_schedule_body_or_identity_never_uses_older_valid_version(self):
+        self.schedule(self.kick - timedelta(days=2), round_number=1)
+        rid = self.schedule(self.kick - timedelta(days=1), round_number=2)
+        self.sheet(60)
+        sha, = self.db.execute("SELECT sha FROM receipts WHERE id=?", (rid,)).fetchone()
+        self.db.execute("UPDATE bodies SET data=? WHERE sha=?", (zlib.compress(b"wrong bytes"), sha))
+        row = self.replay()["fixtures"][0]
+        self.assertIsNone(row["trigger_id"])
+        self.assertIsNone(row["M2"])
+        self.assertEqual(row["lineup_receipt_states"], {"missing_permitted_schedule_version": 1})
+        rid = self.schedule(self.kick - timedelta(hours=2), home_team_id=99)
+        # An incorrect projection still labels the original as belonging to the old teams.
+        old = self.db.execute("SELECT data FROM fixtures WHERE event=1 ORDER BY receipt LIMIT 1").fetchone()[0]
+        self.db.execute("UPDATE fixtures SET data=? WHERE receipt=?", (old, rid))
+        self.assertIsNone(self.replay()["fixtures"][0]["trigger_id"])
+
+    def test_damaged_first_confirmed_sheet_does_not_move_the_prediction_clock(self):
+        self.schedule(self.kick - timedelta(days=1))
+        first = self.sheet(65)
+        self.sheet(50, different_body=True)
+        self.db.execute("UPDATE bodies SET data=? WHERE sha=(SELECT sha FROM receipts WHERE id=?)",
+                        (zlib.compress(b"unrecoverable"), first))
+        row = self.replay()["fixtures"][0]
+        self.assertIsNone(row["first_joint_sheet"])
+        self.assertIsNone(row["M3"])
+        self.assertEqual(row["lineup_receipt_states"], {"body_digest_mismatch": 1, "verified": 1})
+        self.assertEqual(row["M3_state"], "first_joint_sheet_unverifiable")
+        self.assertEqual(row["first_unverifiable"]["received_at"], store.iso(self.kick - timedelta(minutes=65)))
+
+    def test_schedule_proof_must_identify_one_permitted_matching_fixture(self):
+        earlier = self.kick - timedelta(days=1)
+        self.schedule(earlier, round_number=1)
+        rid = self.schedule(earlier + timedelta(hours=1), round_number=2)
+        self.sheet(65)
+        original = json.loads(zlib.decompress(self.db.execute(
+            "SELECT b.data FROM receipts r JOIN bodies b ON b.sha=r.sha WHERE r.id=?", (rid,)).fetchone()[0]))["results"][0]
+        projection = json.loads(self.db.execute("SELECT data FROM fixtures WHERE receipt=?", (rid,)).fetchone()[0])
+        for issue in ("missing_body", "bad_zlib", "bad_http", "wrong_subject", "foreign_source", "missing_event",
+                      "duplicate_event", "status", "home_id", "away_id", "kickoff", "season_id", "replaced_by"):
+            with self.subTest(issue=issue):
+                self.db.execute("SAVEPOINT bad_schedule")
+                if issue == "missing_body":
+                    self.db.execute("UPDATE receipts SET sha=NULL WHERE id=?", (rid,))
+                elif issue == "bad_zlib":
+                    self.db.execute("UPDATE bodies SET data=? WHERE sha=(SELECT sha FROM receipts WHERE id=?)", (b"invalid", rid))
+                elif issue in ("bad_http", "wrong_subject", "foreign_source"):
+                    field, value = {"bad_http": ("http", 401), "wrong_subject": ("subject", "por:schedule"),
+                                    "foreign_source": ("source", "gamma")}[issue]
+                    self.db.execute(f"UPDATE receipts SET {field}=? WHERE id=?", (value, rid))
+                elif issue in ("missing_event", "duplicate_event"):
+                    raw = json.dumps({"results": [] if issue == "missing_event" else [original, original]}).encode()
+                    sha = hashlib.sha256(raw).hexdigest()
+                    self.db.execute("INSERT INTO bodies VALUES(?,?)", (sha, zlib.compress(raw)))
+                    self.db.execute("UPDATE receipts SET sha=? WHERE id=?", (sha, rid))
+                else:
+                    value = {"status": "upcoming", "replaced_by": 9,
+                             "kickoff": store.iso(self.kick + timedelta(hours=1))}.get(issue, 101)
+                    self.db.execute("UPDATE fixtures SET data=? WHERE receipt=?", (json.dumps({**projection, issue: value}), rid))
+                report = self.replay()
+                self.assertEqual((report["triggers"], report["paired"]), (0, 0))
+                self.db.execute("ROLLBACK TO bad_schedule")
+                self.db.execute("RELEASE bad_schedule")
+
+    def test_forged_derived_score_and_future_training_clock(self):
+        from polymarket861.football11 import fixture_forecasts
+
+        earlier = self.kick - timedelta(days=2)
+        self.schedule(earlier - timedelta(hours=1), kick=earlier, event=3)
+        rid = self.schedule(earlier + timedelta(hours=2), kick=earlier, event=3, status="finished", home_score=1, away_score=0)
+        data = json.loads(self.db.execute("SELECT data FROM fixtures WHERE receipt=?", (rid,)).fetchone()[0])
+        data.update(score90_verified=[9, 0], score90_witness={"sha256": "x", "known_at": store.iso(earlier)})
+        self.db.execute("UPDATE fixtures SET data=? WHERE receipt=?", (json.dumps(data), rid))
+        self.schedule(self.kick - timedelta(hours=4))
+        self.sheet(60)
+        actual = self.replay()["fixtures"][0]
+        self.assertEqual(actual["prior_form_matches"], [0, 0])
+        self.assertEqual(actual["form_exclusions"]["unverified_indexed_score"], 1)
+        with patch.object(fixture_forecasts, "_team_forecast", return_value={"pinned_inputs_known_at": store.iso(self.kick)}):
+            row = self.replay()["fixtures"][0]
+            self.assertIsNone(row["M3"])
+            self.assertEqual(row["form_state"], "unverified_training_clock")
+
     def test_later_corroboration_and_provider_candidate_cannot_enter_form(self):
         score = {"status": "finished", "replaced_by": None, "score90_candidate": [2, 1]}
         at = store.iso(self.kick)
@@ -184,12 +269,21 @@ class LineupTests(unittest.TestCase):
         earlier = self.kick - timedelta(days=1)
         self.schedule(earlier - timedelta(hours=2), kick=earlier, event=3)
         observed = earlier + timedelta(hours=2)
-        rid = self.schedule(observed, kick=earlier, event=3)
-        data = json.loads(self.db.execute("SELECT data FROM fixtures WHERE receipt=?", (rid,)).fetchone()[0])
+        rid = self.schedule(observed, kick=earlier, event=3, status="finished", home_score=4, away_score=0,
+                            penalty_shootout={"home": 3, "away": 4})
         witness_at = self.kick - timedelta(minutes=61)
-        data.update(status="finished", score90_verified=[4, 0], score90_witness={"known_at": store.iso(witness_at),
-                    "sha256": "a"*64}, score_semantics="bsd-regulation-v2")
-        self.db.execute("UPDATE fixtures SET data=? WHERE receipt=?", (json.dumps(data), rid))
+        key = (LEAGUES["scop"].bsd, 3, 8, 11, 21, store.iso(earlier), (4, 0), (3, 4))
+        raw = b"synthetic official full-time report for event 3"
+        sha = hashlib.sha256(raw).hexdigest()
+        url = LEAGUES["scop"].schedule_url + "match/3"
+        self.enterContext(patch.dict(sports._SCORE_WITNESSES, {
+            key: ((4, 0), (4, 0), url, sha, store.iso(observed)),
+        }))
+        self.db.execute("INSERT INTO bodies VALUES(?,?)", (sha, zlib.compress(raw)))
+        independent = self.db.execute(
+            "INSERT INTO receipts(source,subject,url,requested_at,received_at,http,state,sha) "
+            "VALUES('official','test:3',?,?,?,200,'ok',?)", (url, store.iso(observed), store.iso(witness_at), sha)).lastrowid
+        self.db.execute("INSERT INTO receipt_policies VALUES(?,?)", (independent, "CC-BY-4.0"))
         self.schedule(earlier)
         self.sheet(60)
         with patch.object(fixture_forecasts, "_team_forecast", return_value={
@@ -197,8 +291,22 @@ class LineupTests(unittest.TestCase):
                 "pinned_inputs_known_at": store.iso(earlier - timedelta(days=1)), "evidence_sha256": "a"*64}):
             before = next(f for f in self.replay(witness_at - timedelta(seconds=1))["fixtures"] if f["event"] == 1)
             after = next(f for f in self.replay()["fixtures"] if f["event"] == 1)
+            for field, value in (("source", "bsd"), ("sha", hashlib.sha256(b"wrong").hexdigest())):
+                if field == "sha":
+                    self.db.execute("INSERT INTO bodies VALUES(?,?)", (value, zlib.compress(b"wrong")))
+                self.db.execute("SAVEPOINT bad_witness")
+                self.db.execute(f"UPDATE receipts SET {field}=? WHERE id=?", (value, independent))
+                rejected = next(f for f in self.replay()["fixtures"] if f["event"] == 1)
+                self.assertEqual(rejected["prior_form_matches"], [0, 0])
+                self.assertEqual(rejected["form_exclusions"]["unverified_independent_receipt"], 1)
+                self.db.execute("ROLLBACK TO bad_witness")
+                self.db.execute("RELEASE bad_witness")
         self.assertEqual(before["prior_form_matches"], [0, 0])
         self.assertEqual(after["prior_form_matches"], [1, 1])
         self.assertEqual(after["form_state"], "adjusted")
         self.assertGreater(after["M2"]["home"], after["M2"]["away"])
         self.assertEqual(after["M3"], after["M2"])
+
+        self.db.execute("UPDATE receipts SET http=403 WHERE id=?", (rid,))
+        target = next(f for f in self.replay()["fixtures"] if f["event"] == 1)
+        self.assertEqual(target["prior_form_matches"], [0, 0])

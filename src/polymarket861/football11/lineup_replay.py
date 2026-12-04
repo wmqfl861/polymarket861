@@ -2,35 +2,55 @@
 
 import hashlib
 import json
+import re
 import zlib
 from collections import Counter
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 from ..store import digest, instant, iso
-from . import fixture_forecasts, lineup_timing as timing, regulation_fits, sports, storage
+from . import fixture_forecasts, lineup_timing as timing, regulation_fits, score_audit, sports, storage
+from .registry import LEAGUES
 from .team_form import TeamForm
 
 
-def _schedule(db, code, event, cutoff):
+def _schedule(db, code, event, cutoff, pages):
     # Select the latest version first. A withdrawal or a missing policy cannot
     # reveal an older version as if it were still current.
     row = db.execute(
-        "SELECT f.data,r.sha,r.state,r.requested_at,r.received_at,p.policy FROM fixtures f "
+        "SELECT f.receipt,f.data,r.source,r.sha,r.state,r.http,r.requested_at,r.received_at,p.policy FROM fixtures f "
         "JOIN receipts r ON r.id=f.receipt LEFT JOIN receipt_policies p ON p.receipt=r.id "
-        "WHERE f.league=? AND f.event=? AND r.source='bsd' AND r.received_at<=? "
+        "WHERE f.league=? AND f.event=? AND r.received_at<=? "
         "ORDER BY r.received_at DESC,r.id DESC LIMIT 1", (code, event, cutoff),
     ).fetchone()
-    if (not row or row["state"] != "ok" or not row["sha"] or row["policy"] != storage.BSD_RESEARCH_POLICY
+    if (not row or row["source"] != "bsd" or row["state"] != "ok" or row["http"] != 200
+            or not row["sha"] or row["policy"] != storage.BSD_RESEARCH_POLICY
             or row["requested_at"] > row["received_at"]):
         return None
-    return {**json.loads(row["data"]), "schedule_received_at": row["received_at"], "schedule_sha256": row["sha"]}
+    receipt = row["receipt"]
+    if receipt not in pages:
+        try:
+            pages[receipt] = score_audit._originals(db, receipt, code)
+        except (AttributeError, KeyError, TypeError, ValueError, zlib.error):
+            pages[receipt] = {}
+    try:
+        game = sports.fixture(pages[receipt][event], LEAGUES[code], as_of=cutoff)
+        projection = json.loads(row["data"])
+        identity = ("league", "event", "season_id", "home_id", "away_id", "kickoff", "status", "replaced_by")
+        if any(projection[k] != game[k] for k in identity):
+            return None
+    except (KeyError, TypeError, ValueError):
+        return None
+    return {**game, "schedule_received_at": row["received_at"], "schedule_sha256": row["sha"],
+            "indexed_score_claim": bool(projection.get("score90_verified") or projection.get("score90_witness"))}
 
 
 def _witnessed(game, cutoff):
     score, witness = game.get("score90_verified"), game.get("score90_witness")
     if (game["status"] != "finished" or game["replaced_by"] or not isinstance(score, list)
             or len(score) != 2 or not all(type(g) is int and g >= 0 for g in score)
-            or not isinstance(witness, dict) or not witness.get("sha256")):
+            or not isinstance(witness, dict) or not isinstance(witness.get("sha256"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", witness["sha256"])):
         return False
     try:
         return instant(witness.get("known_at")) <= instant(cutoff)
@@ -38,43 +58,123 @@ def _witnessed(game, cutoff):
         return False
 
 
-def _current_form(db, code, target, cutoff):
+def _current_form(db, code, target, cutoff, pages):
     form = TeamForm()
-    earlier = sorted(storage.latest_fixtures(db, code, cutoff), key=lambda g: (g["kickoff"], g["event"]))
-    verified = []
-    for game in earlier:
-        if game["kickoff"][:10] >= cutoff[:10] or not _witnessed(game, cutoff):
+    verified, inputs, paired_games, gaps = [], [], [], Counter()
+    events = db.execute("SELECT DISTINCT f.event FROM fixtures f JOIN receipts r ON r.id=f.receipt "
+                        "WHERE f.league=? AND r.source='bsd' AND r.received_at<=?", (code, cutoff))
+    for (event,) in events:
+        game = _schedule(db, code, event, cutoff, pages)
+        if not game:
+            gaps["unverified_schedule"] += 1
             continue
-        if _schedule(db, code, game["event"], cutoff) is None:
+        if game["kickoff"][:10] >= cutoff[:10] or game["status"] != "finished" or game["replaced_by"]:
             continue
-        verified.append(game)
+        if not _witnessed(game, cutoff):
+            gaps["unverified_indexed_score" if game["indexed_score_claim"] else "no_independent_score"] += 1
+            continue
+        clock = _independent_receipt(db, code, game, cutoff)
+        if clock is None:
+            gaps["unverified_independent_receipt"] += 1
+            continue
+        verified.append({**game, "witness_received_at": clock})
+    verified.sort(key=lambda g: (g["kickoff"], g["event"]))
+    for game in verified:
         if game["season_id"] != target["season_id"]:
+            gaps["other_season"] += 1
             continue
         pre = iso(instant(game["kickoff"]) - timedelta(microseconds=1))
-        old = _schedule(db, code, game["event"], pre)
+        old = _schedule(db, code, game["event"], pre, pages)
         if (not old or old["status"] not in timing.OPEN or old["replaced_by"]
                 or any(old[k] != game[k] for k in ("kickoff", "season_id", "home_id", "away_id"))):
+            gaps["unverified_pregame_version"] += 1
             continue
         team = fixture_forecasts._team_forecast(
             code, old, None, pre, regulation_fits.latest(db, code, pre), include_rates=True,
         )
-        if team:
-            form.observe(old["home_id"], old["away_id"], *game["score90_verified"], team["rates"])
-    return form, verified
+        if not _known_forecast(team, pre):
+            gaps["no_pregame_team_fit"] += 1
+            continue
+        form.observe(old["home_id"], old["away_id"], *game["score90_verified"], team["rates"])
+        paired_games.append(game)
+        inputs.append({"event": game["event"], "team_ids": (game["home_id"], game["away_id"]),
+                       "result_sha256": game["score90_witness"]["sha256"], "result_received_at": game["witness_received_at"],
+                       "pregame_schedule_sha256": old["schedule_sha256"], "M1_sha256": team["evidence_sha256"]})
+    selected = {key: [entry for entry in inputs if target[side] in entry["team_ids"]][-5:]
+                for side, key in (("home_id", "home"), ("away_id", "away"))}
+    return form, paired_games, selected, dict(gaps)
 
 
-def _forecast(db, code, event, kick, team_ids, cutoff):
-    game = _schedule(db, code, event, cutoff)
-    if (not game or game["status"] not in timing.OPEN or game["replaced_by"] or game["kickoff"] != kick
-            or (game["home_id"], game["away_id"]) != team_ids):
+def _independent_receipt(db, code, game, cutoff):
+    # The parser supplies a pre-registered official URL/digest/score tuple from
+    # the exact provider signature. The separate archive must prove delivery.
+    witness = game["score90_witness"]
+    url = witness.get("url") or ""
+    origin = urlsplit(url)
+    expected = urlsplit(LEAGUES[code].schedule_url).hostname.removeprefix("www.")
+    if (origin.scheme != "https" or (origin.hostname or "").removeprefix("www.") != expected
+            or witness["sha256"] == game["schedule_sha256"]):
+        return None
+    rows = db.execute(
+        "SELECT r.received_at,r.requested_at,b.data FROM receipts r JOIN bodies b ON b.sha=r.sha "
+        "JOIN receipt_policies p ON p.receipt=r.id WHERE r.source='official' AND r.url=? AND r.sha=? "
+        "AND r.http=200 AND r.state='ok' AND r.received_at<=? AND p.policy IN ('CC0-1.0','CC-BY-4.0','CC-BY-SA-4.0') "
+        "ORDER BY r.received_at,r.id", (url, witness["sha256"], cutoff))
+    for row in rows:
+        try:
+            received = iso(row["received_at"])
+            if (iso(row["requested_at"]) <= received and game["kickoff"] < received <= cutoff
+                    and hashlib.sha256(zlib.decompress(row["data"])).hexdigest() == witness["sha256"]):
+                return received
+        except (TypeError, ValueError, zlib.error):
+            continue
+    return None
+
+
+def _known_forecast(base, cutoff):
+    if not base:
+        return False
+    try:
+        return instant(base["pinned_inputs_known_at"]) <= instant(cutoff)
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def _active(game, kick, team_ids):
+    return (game is not None and game["status"] in timing.OPEN and not game["replaced_by"]
+            and game["kickoff"] == kick and (game["home_id"], game["away_id"]) == team_ids)
+
+
+def _schedule_gate(db, code, event, kick, teams, record, pages):
+    for clock in dict.fromkeys((record["requested_at"], record["received_at"])):
+        if _active(_schedule(db, code, event, clock, pages), kick, teams):
+            continue
+        # A previously missing grant can be followed by a later permitted sheet.
+        # A missing original cannot establish what was known on the first sheet.
+        permission = db.execute(
+            "SELECT p.policy FROM fixtures f JOIN receipts r ON r.id=f.receipt "
+            "LEFT JOIN receipt_policies p ON p.receipt=r.id WHERE f.league=? AND f.event=? "
+            "AND r.received_at<=? ORDER BY r.received_at DESC,r.id DESC LIMIT 1",
+            (code, event, clock)).fetchone()
+        return ("missing_schedule_policy" if permission and permission[0] != storage.BSD_RESEARCH_POLICY
+                else "missing_permitted_schedule_version")
+    return "verified"
+
+
+def _forecast(db, code, event, kick, team_ids, cutoff, pages):
+    game = _schedule(db, code, event, cutoff, pages)
+    if not _active(game, kick, team_ids):
         return {"M2": None, "form_state": "missing_permitted_schedule_version"}
-    form, verified = _current_form(db, code, game, cutoff)
+    form, verified, inputs, gaps = _current_form(db, code, game, cutoff, pages)
     edition = regulation_fits.latest(db, code, cutoff)
     team = fixture_forecasts._team_forecast(code, game, None, cutoff, edition, include_rates=True)
     base = team or fixture_forecasts._league_forecast(code, cutoff, verified, edition)
     evidence = {"prior_form_matches": [len(form.recent.get(key, ())) for key in team_ids],
                 "season_id": game["season_id"], "schedule_received_at": game["schedule_received_at"],
                 "schedule_sha256": game["schedule_sha256"]}
+    evidence.update(form_input_evidence=inputs, form_input_sha256=digest(inputs), form_exclusions=gaps)
+    if base and not _known_forecast(base, cutoff):
+        return {**evidence, "M2": None, "form_state": "unverified_training_clock"}
     if not base:
         return {**evidence, "M2": None, "form_state": "no_as_of_regulation_baseline"}
     prediction, state = form.predict(*team_ids, team["rates"] if team else None)
@@ -117,7 +217,7 @@ def _sheet(db, code, record, game):
 def league_replay(db, code, start, end, at):
     native, _ = timing._histories(db, code, at)
     records = timing._records(db, code, at)
-    fixtures, unavailable = [], []
+    fixtures, unavailable, pages = [], [], {}
     for item in sorted(timing._pool(native, {}), key=lambda i: (i[1], i[0])):
         event, kick, _, history, _ = item
         if not start <= kick < end:
@@ -130,24 +230,28 @@ def league_replay(db, code, start, end, at):
             continue
         teams = timing._at(history, pre)[1:3]
         game = {"event": event, "home_id": teams[0], "away_id": teams[1]}
-        states, first = Counter(), None
+        states, first, first_unverifiable = Counter(), None, None
         for record in timing._eligible_receipts(item, pre, native, records):
             state, sha = _sheet(db, code, record, game)
-            if sha and first is None:
-                if _schedule(db, code, event, record["received_at"]) is None:
-                    state = "missing_permitted_schedule_version"
-                else:
+            if sha:
+                state = _schedule_gate(db, code, event, kick, teams, record, pages)
+            if first is None and first_unverifiable is None:
+                if state == "verified" and sha:
                     first = {"requested_at": record["requested_at"], "received_at": record["received_at"], "body_sha256": sha}
+                elif state in ("invalid_receipt", "body_digest_mismatch", "unreadable_body",
+                               "missing_permitted_schedule_version"):
+                    first_unverifiable = {"received_at": record["received_at"], "reason": state}
             states[state] += 1
         cutoff = first["received_at"] if first else pre
-        forecast = _forecast(db, code, event, kick, teams, cutoff)
+        forecast = _forecast(db, code, event, kick, teams, cutoff, pages)
         trigger = digest(["football11-joint-sheet-v1", code, event, kick, teams, epoch]) if first else None
         paired = trigger is not None and forecast["M2"] is not None
         fixtures.append({"event": event, "kickoff": kick, "schedule_epoch": epoch, "as_of_input": cutoff,
                          "lineup_receipt_states": dict(states), "first_joint_sheet": first, "trigger_id": trigger,
-                         **forecast, "M3": forecast["M2"] if paired else None,
+                         **forecast, "first_unverifiable": first_unverifiable, "M3": forecast["M2"] if paired else None,
                          "M3_state": ("no_verified_player_effects" if paired else
-                                      "no_as_of_team_prediction" if first else "no_eligible_joint_sheet")})
+                                      "no_as_of_team_prediction" if first else
+                                      "first_joint_sheet_unverifiable" if first_unverifiable else "no_eligible_joint_sheet")})
     return {"denominator": "bsd_observed_active_pregame_versions", "scheduled": len(fixtures),
             "triggers": sum(r["trigger_id"] is not None for r in fixtures),
             "paired": sum(r["M3"] is not None for r in fixtures), "fixtures": fixtures,
@@ -163,5 +267,5 @@ def command(args):
             raise ValueError("archived football11 research database is missing")
         db.execute("BEGIN")
         leagues = {c: league_replay(db, c, start, end, at) for c in dict.fromkeys(args.leagues)}
-    return {"recipe": "football11-joint-sheet-v1", "scope": "retrospective_as_of_internal_research",
+    return {"recipe": "football11-joint-sheet-v1", "verification_version": 2, "scope": "retrospective_as_of_internal_research",
             "kickoff_from": start, "kickoff_until_exclusive": end, "as_of": at, "leagues": leagues}
