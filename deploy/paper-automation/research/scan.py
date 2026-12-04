@@ -16,7 +16,6 @@ from tempfile import NamedTemporaryFile
 from polymarket861 import ledger_rules as rules, pregame_evidence
 from fixture_results import project_rows
 from handicap_results import expire_forward_picks, project_forward_research, project_handicaps
-from research_quotes import BOOK_TTL, CONTRACT_FIELDS, ranked
 
 DAY = timedelta(days=1)
 LEAGUES = {"epl", "lal", "bun", "sea", "fl1"}
@@ -103,6 +102,8 @@ def nba(data, now):
 
 
 def shortlist(ordered, now):
+    from research_quotes import BOOK_TTL
+
     games = set()
     result = []
     for row in ordered:
@@ -316,7 +317,16 @@ def archive_decisions(directory, checked, picks, candidates, *, output=None, gap
     return directory / name
 
 
+def ranked(rows):
+    # The study-only publication can expire while the full market reader imports.
+    from research_quotes import ranked as rank_live_books
+
+    return rank_live_books(rows)
+
+
 def screen(args):
+    from research_quotes import BOOK_TTL, CONTRACT_FIELDS
+
     initial = {}
     pricing_at = datetime.now(UTC)
     ordered = ranked(inputs(args, pricing_at, audit=True, statuses=initial))
