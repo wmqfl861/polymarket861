@@ -1,0 +1,39 @@
+{
+  "candidate": null,
+  "checked_at": "2026-12-04T18:14:26.758871Z",
+  "complete_stage_fixture_count": null,
+  "decision": "No stage input or retroactive receipt was produced. Existing provider and venue observations retain their own clocks.",
+  "evidence_written_at": "2026-12-04T18:16:16.459651Z",
+  "existing_study_publication": {
+    "checked_at": "2026-12-04T18:14:43.460337Z",
+    "field": "official_denominator",
+    "has_registered_phase": false,
+    "schema": "football11-observations-v1"
+  },
+  "fixtures_certified_for_import": 0,
+  "followup_requests": 0,
+  "format": "football11-norwegian-official-calendar-stage-check-v1",
+  "league": "nor",
+  "production_writes": 0,
+  "registered_route": "https://www.eliteserien.no/terminliste/",
+  "requests": [
+    {
+      "failure": "http_response",
+      "http_status": 403,
+      "kind": "official_schedule",
+      "requested_at": "2026-12-04T18:14:24.873773Z",
+      "response_received_at": "2026-12-04T18:14:26.758642Z"
+    }
+  ],
+  "season": "2026",
+  "source_check_receipt_sha256": "1baa2b10037a37c263e1f0e13b693edefa8226cece6a407f40f3778355ebddba",
+  "state": "official_route_unavailable_no_further_requests",
+  "stop": true,
+  "unverified_fields": [
+    "official complete-stage fixture total",
+    "native match and directed club IDs for all fixtures",
+    "regular-stage rounds and offset-bearing kickoffs",
+    "per-venue timezone",
+    "permission to archive a complete source dataset"
+  ]
+}
