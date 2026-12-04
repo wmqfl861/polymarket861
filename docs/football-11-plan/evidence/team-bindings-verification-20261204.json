@@ -1,0 +1,58 @@
+{
+  "observed_at": "2026-12-04T16:08:49.262583Z",
+  "registered_at": "2026-12-04T16:06:41.064636Z",
+  "pre_registration_unchanged": true,
+  "changed_at_same_snapshot": {
+    "ere": {
+      "bsd:210931": [
+        "no_verified_venue_mapping",
+        "bound"
+      ]
+    },
+    "scop": {
+      "bsd:211201": [
+        "no_verified_venue_mapping",
+        "bound"
+      ],
+      "bsd:211202": [
+        "no_verified_venue_mapping",
+        "bound"
+      ],
+      "bsd:211205": [
+        "no_verified_venue_mapping",
+        "bound"
+      ]
+    },
+    "kor": {
+      "bsd:643060": [
+        "no_verified_venue_mapping",
+        "bound"
+      ]
+    },
+    "jap": {
+      "bsd:212355": [
+        "no_verified_venue_mapping",
+        "bound"
+      ],
+      "bsd:212357": [
+        "no_verified_venue_mapping",
+        "bound"
+      ]
+    }
+  },
+  "current_status": {
+    "ere": {
+      "bound": 2
+    },
+    "scop": {
+      "bound": 4
+    },
+    "kor": {
+      "bound": 3,
+      "no_verified_venue_mapping": 1
+    },
+    "jap": {
+      "bound": 5
+    }
+  }
+}

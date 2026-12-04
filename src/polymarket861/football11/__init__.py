@@ -18,6 +18,8 @@ CONTROL = League("epl", "英超盘口对照", 0, public.SPORT_MARKETS["epl"][0],
 
 
 def status(path, *, detail=False, leagues=None):
+    from . import handicap_paper, pilot_handicaps
+
     report = {
         "schema": "football11-observations-v1",
         "checked_at": iso(datetime.now(UTC)),
@@ -49,10 +51,12 @@ def status(path, *, detail=False, leagues=None):
                 "eligibility": "research_only",
                 "scheduled_fixtures_24h": 0,
             }
-            overlaps = []
+            forecasts, overlaps = [], []
             if db is not None:
                 # A consumer may open this snapshot up to 45 minutes after publication.
                 forecasts, overlaps = fixture_forecasts.fixtures(db, code, report["checked_at"], horizon=timedelta(days=1, minutes=45))
+                row["handicap_forward_paper"] = handicap_paper.fixture_state(db, code, forecasts, report["checked_at"])
+                row["handicap_forward_quotes"] = pilot_handicaps.summary(db, code, report["checked_at"], detail=detail)
                 report["fixture_forecasts_lookahead"].extend(r for r in forecasts if instant(r["kickoff"]) > day_end)
                 forecasts = [r for r in forecasts if instant(r["kickoff"]) <= day_end]
                 overlaps = [r for r in overlaps if instant(r["kickoff"]) <= day_end]
@@ -145,10 +149,13 @@ def run(args):
                         "observations": sports.poll_lineups(reader, profile, now),
                     }
                 if args.action == "collect":
+                    from . import handicap_settlements
+
                     result = sports.schedule(reader, profile, now, end)
                     storage.store_rows(db, f"{profile.code}:schedule collection report",
                                        "INSERT INTO collections(league,finished,report) VALUES(?,?,?)",
                                        [(profile.code, iso(reader.clock()), json.dumps(result))])
+                    handicap_settlements.observe(reader, profile.code)
                 elif args.action == "scan":
                     result = markets.scan(
                         reader, profile, now, end, probe_books=profile == CONTROL and not args.catalog_only
@@ -212,6 +219,12 @@ def _lineup_score(args):
     return command(args)
 
 
+def _k1_handicap_replay(args):
+    from .k1_handicap import command
+
+    return command(args)
+
+
 def register(commands):
     parser = commands.add_parser("football11", help="十一联赛赛程、首发与只读盘口观测")
     actions = parser.add_subparsers(dest="action", required=True)
@@ -240,6 +253,9 @@ def register(commands):
         action.add_argument("--center-manifest", type=Path, help="正式中心清单回应文件，或存放三套固定清单的目录")
     form.set_defaults(func=_form_replay)
     handicap.set_defaults(func=_handicap_replay)
+    k1 = actions.add_parser("k1-handicap-replay", help="从登记的韩国 K1 中心公开成员回放四条让球线")
+    k1.add_argument("--exchange", type=Path, help="指定已验证普通读回目录，省略时走中心公开读口")
+    k1.set_defaults(func=_k1_handicap_replay)
     sheets = actions.add_parser("lineup-replay", help="从已有回执回放双方正式首发的首次重算")
     scores = actions.add_parser("lineup-score", help="按固定公共赛果和已存完赛回执给原首发概率打分")
     for action in (sheets, scores):

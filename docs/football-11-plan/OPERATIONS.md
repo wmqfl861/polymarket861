@@ -13,6 +13,7 @@ pm861 football11 scan
 pm861 football11 pilot-markets
 pm861 football11 status
 pm861 football11 status --detail --league por mls
+pm861 football11 k1-handicap-replay
 ```
 
 | 命令 | 能取得的证据 |
@@ -22,6 +23,8 @@ pm861 football11 status --detail --league por mls
 | `scan` | 每半小时按原生系列、主客 ID 及开球归档十一联赛的 Gamma 目录与六个方向的挂牌状态，并保留同机英超盘口探针。`--catalog-only` 可跳过对照盘口，`--league por` 可指定联赛。 |
 | `pilot-markets` | 按场采集 T−180、T−30 和开球前 120 至 10 秒的双边盘口。查看 `status --detail` 的市场方向、首发子集、决策与收盘配对、20 份含费成本及缺项原因。[固定窗口与统计分母](PILOT-MARKETS.md) |
 | `status` | 只读汇总每个联赛最近一次赛程、盘口及首发结果，显示各自的时间。首次未采、来源失败和在所查市场窗口内零挂牌均有区别。总评分状态为 `research_only`。既有综合扫描器可传 `--football11-data-dir /path/to/study` 取得相同观察区，原有入选项仍走原入口 |
+
+逐场让球的实收在 `handicap_forward_quotes`，按联赛、决策窗和主队让球数列出实际挂牌、同批双边、20 份可成交和同合约收盘配对。逐场 `handicap_research_decision` 显示最近一次窗口的处理结果。综合扫描 `pm861-research-scan --odds-detail` 会按实际扫描时间复核研究建议的到期时间、模型和盘口身份，有效的建议列在 `football11_handicap_research_picks`。首次合格的模拟成交保留在十一联赛研究账户，实际花费、费用、份额和结算证据由 `handicap_forward_paper` 汇总。正式模拟账户继续依据原有准入和资金规则运行。[让球模拟登记](HANDICAP-FORWARD-PAPER.md) · [韩国 K1 固定样本](K1-HANDICAP-SUPPLEMENT.md)
 
 单次 `lineups` 只观察当前时点。持续了解两队何时实际公布，需要部署端定时运行，并增加获准官方渠道的独立现场收件。BSD 的首次响应是供应商到达证据。当前窗口尚未冻结。挂牌、双边报价和完整季赛程各有自己的分母。[先导协议](PILOT.md)
 

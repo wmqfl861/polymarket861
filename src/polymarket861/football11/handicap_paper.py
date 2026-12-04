@@ -1,0 +1,297 @@
+"""Prospective research-only fills for the four registered full-time football handicaps."""
+from datetime import timedelta
+from decimal import Decimal
+import json
+import re
+
+from .. import ledger_rules as rules
+from ..store import canonical, digest, instant, iso
+from .forecast_priors import HISTORICAL_GOALS
+from .markets import PILOT_GROSS_SHARES
+
+POLICY = "football11-forward-handicap-paper-v1"
+LINES = (Decimal("-1.5"), Decimal("-0.5"), Decimal("0.5"), Decimal("1.5"))
+EDGE = Decimal(".03")
+SHA = re.compile(r"[a-f0-9]{64}")
+K1_REPLAY_VERIFIED_AT = "2026-12-04T16:38:22.057627Z"
+K1_REPLAY_ROWS_SHA = "5f6f92a8b58ab7fc75265f93d9c769a113f2f44eefa58cec58e4dfdc140d231c"
+
+
+def history_scope(db, meta, at):
+    code = meta["league"]
+    if code in HISTORICAL_GOALS:
+        return None
+    if code != "kor" or instant(at) < instant(K1_REPLAY_VERIFIED_AT):
+        return "no_registered_handicap_history"
+    if meta.get("source") != "official" or meta.get("stage") not in {"league-phase", "regular-season"}:
+        return "k1_pre_split_stage_unverified"
+    # All 33 regular rounds of the last verified season had finished when the
+    # replay first became available. A later fixture needs its own official
+    # season/round and a matching independent pregame schedule.
+    season, rnd = str(meta.get("season", "")), str(meta.get("round", ""))
+    if (not re.fullmatch(r"20[0-9]{2}", season) or int(season) <= 2026 or
+            not rnd.isdecimal() or not 1 <= int(rnd) <= 33 or not meta.get("bsd_event_id")):
+        return "k1_outside_verified_pre_split_scope"
+    from . import lineup_replay, pilot
+
+    fixture = lineup_replay._schedule(db, code, meta["bsd_event_id"], iso(at), {})
+    if (not fixture or fixture["kickoff"] != meta["kickoff"] or fixture["status"] not in pilot.PREGAME
+            or fixture.get("replaced_by") or fixture.get("group") or fixture["stage"] != meta["stage"]
+            or str(fixture["round"]) != rnd or any(str(fixture[k]) != str(meta.get("bsd_" + k))
+                                                   for k in ("home_id", "away_id"))):
+        return "k1_pre_split_stage_unverified"
+    return None
+
+
+def seal(db, meta, listing, at):
+    """Freeze M1 using only schedule and training evidence already visible before repricing."""
+    from . import fixture_forecasts, regulation_fits
+
+    code = meta["league"]
+    scope_reason = history_scope(db, meta, at)
+    if scope_reason:
+        return {"state": scope_reason}
+    if not listing or meta["source"] not in ("official", "bsd_observed") or meta["binding_state"] != "bound":
+        return {"state": "schedule_or_venue_binding_unverified"}
+    checked = iso(at)
+    if instant(checked) >= instant(meta["kickoff"]):
+        return {"state": "fixture_started"}
+    received, known, schedule_sha, source = fixture_forecasts._source_clock(db, meta, listing, checked)
+    if (not received or not known or not SHA.fullmatch(schedule_sha or "")
+            or not instant(received) <= instant(known) <= instant(checked)):
+        return {"state": "missing_as_of_schedule_receipt"}
+    forecast = fixture_forecasts._team_forecast(code, meta, listing, checked, regulation_fits.latest(db, code, checked),
+                                              include_margins=True)
+    if not forecast or forecast.get("model") != "M1" or "handicap_model" not in forecast:
+        return {"state": "missing_team_margin_forecast"}
+    evidence = forecast["handicap_model"]
+    if (evidence["period"] != "regulation" or evidence["evidence_sha256"] != forecast["evidence_sha256"]
+            or instant(forecast["input_cutoff"]) > instant(checked)
+            or instant(forecast["pinned_inputs_known_at"]) > instant(checked)):
+        return {"state": "invalid_team_margin_evidence"}
+    margins = [(int(m), rules.unit(v)) for m, v in evidence["margins"]["M1"].items()]
+    mass = sum(p for _, p in margins)
+    if abs(mass - 1) > Decimal(".000001"):
+        return {"state": "invalid_team_margin_evidence"}
+    home_probabilities = {str(line): str(sum(p for m, p in margins if m + line > 0) / mass) for line in LINES}
+    document = {"state": "sealed", "policy": POLICY, "model": "M1", "league": code,
+                "fixture_key": meta["key"], "venue_game_id": str(listing["game_id"]), "fixture": listing["fixture"],
+                "kickoff": iso(meta["kickoff"]), "home": listing["home"], "away": listing["away"],
+                "home_id": str(listing["home_id"]), "away_id": str(listing["away_id"]),
+                "bsd_event_id": meta.get("bsd_event_id"), "schedule_origin": meta["source"],
+                "bsd_team_ids": [str(meta.get(k)) for k in ("bsd_home_id", "bsd_away_id")]
+                if meta["source"] == "official" else [str(meta[k]) for k in ("home_id", "away_id")],
+                "schedule_source": source, "schedule_sha256": schedule_sha, "schedule_received_at": iso(received),
+                "as_of": checked, "input_cutoff": forecast["input_cutoff"],
+                "evidence_sha256": forecast["evidence_sha256"], "home_cover": home_probabilities}
+    if code == "kor":
+        document.update(history_scope="k1_pre_split", history_sha256=K1_REPLAY_ROWS_SHA)
+    return {**document, "seal_sha256": digest(document)}
+
+
+def _coherent_side(row, side):
+    data = row["sides"][side]
+    if (data["state"] != "two_sided_observed" or data["cost_state"] != "ok"
+            or not isinstance(data["token"], str) or not data["token"].isascii() or not data["token"].isdigit()
+            or not data.get("outcome") or type(data["outcome_index"]) != int or not data.get("fee_policy")
+            or type(data.get("research_fee_assumption")) is not bool):
+        raise ValueError("unverified_fee_or_depth")
+    gross, net, spent, cost, fee = (rules.number(data[k]) for k in
+                                    ("gross_shares", "net_shares", "spent", "cost_per_net_share", "fees_paid"))
+    if (gross != PILOT_GROSS_SHARES or not 0 < net <= gross or not 0 < spent <= gross or not 0 < cost < 1
+            or abs(cost * net - spent) > rules.UNIT or fee < 0):
+        raise ValueError("inconsistent_paper_fill")
+    return data, cost
+
+
+def _rank(rows, model, start, end, evaluation):
+    qualified = []
+    batch = set()
+    slots = set()
+    conditions = set()
+    tokens = set()
+    for row in rows:
+        line = rules.number(row["home_line"])
+        if (line not in LINES or line in slots or row["condition_id"] in conditions
+                or re.fullmatch(r"0x[0-9a-f]{64}", row["condition_id"]) is None
+                or not str(row["market_id"]).isdecimal() or set(row["sides"]) != {"home", "away"}
+                or any(str(row[k]) != str(model[k]) for k in ("league", "venue_game_id", "fixture", "home_id", "away_id", "home", "away"))
+                or row["period"] != "regulation" or iso(row["kickoff"]) != model["kickoff"]
+                or not row["slug"].startswith(model["fixture"] + "-spread-")
+                or not all(SHA.fullmatch(row[k]) for k in ("rule_sha256", "gamma_sha256", "book_sha256"))):
+            raise ValueError("invalid_or_duplicate_match_contract")
+        slots.add(line)
+        conditions.add(row["condition_id"])
+        requested, received = instant(row["book_requested_at"]), instant(row["book_received_at"])
+        batch.add((requested, received, row["book_sha256"]))
+        if not (start <= instant(model["as_of"]) <= instant(row["gamma_requested_at"])
+                <= instant(row["gamma_received_at"]) <= requested <= received <= evaluation <= end):
+            raise ValueError("outside_decision_window")
+        if evaluation > received + timedelta(seconds=90):
+            raise ValueError("book_expired")
+        home = rules.unit(model["home_cover"][str(line)])
+        legs = {s: _coherent_side(row, s) for s in ("home", "away")}
+        if ({leg["outcome_index"] for leg, _ in legs.values()} != {0, 1}
+                or len({leg["outcome"] for leg, _ in legs.values()}) != 2):
+            raise ValueError("conflicting_outcome_mapping")
+        for side, (leg, cost) in legs.items():
+            if rules.number(leg["handicap"]) != (line if side == "home" else -line):
+                raise ValueError("wrong_side_handicap")
+            if leg["token"] in tokens:
+                raise ValueError("duplicate_book_token")
+            tokens.add(leg["token"])
+            probability = home if side == "home" else 1 - home
+            edge = probability - cost
+            if edge >= EDGE:
+                qualified.append((edge, line, side, probability, row))
+    if len(batch) > 1:
+        raise ValueError("multiple_clob_batches")
+    # Highest edge, then lowest signed line, then home on an exact tie.
+    return min(qualified, key=lambda p: (-p[0], p[1], p[2] != "home")) if qualified else None
+
+
+def record(db, fixture_id, window, model, quote_rows, evaluated_at, *, clock=None):
+    """Record at most the first qualifying live observation per game, even across schedule sources."""
+    from . import pilot
+
+    if window not in ("T-180m", "T-30m"):
+        return {"state": "closing_comparison_only"}
+    if model.get("state") != "sealed":
+        return {"state": model.get("state", "unsealed_model")}
+    original = {k: v for k, v in model.items() if k != "seal_sha256"}
+    history_ok = model.get("league") in HISTORICAL_GOALS or (
+        model.get("league") == "kor" and model.get("history_scope") == "k1_pre_split"
+        and model.get("history_sha256") == K1_REPLAY_ROWS_SHA and instant(model["as_of"]) >= instant(K1_REPLAY_VERIFIED_AT))
+    if (model.get("policy") != POLICY or model.get("model") != "M1" or not history_ok
+            or digest(original) != model.get("seal_sha256")):
+        return {"state": "invalid_seal"}
+    if not quote_rows:
+        return {"state": "no_qualified_same_batch_books"}
+    evaluated = instant(evaluated_at)
+    start, end = pilot.bounds(model["kickoff"], window)
+    try:
+        candidate = _rank(quote_rows, model, start, end, evaluated)
+    except (KeyError, ValueError, TypeError, ArithmeticError):
+        return {"state": "ineligible_quote_evidence"}
+    if candidate is None:
+        return {"state": "net_edge_below_0.03"}
+    edge, line, side, probability, row = candidate
+    leg = row["sides"][side]
+    position = {"policy": POLICY, "model_seal": model, "league": model["league"], "fixture": model["fixture"],
+                "fixture_key": model["fixture_key"], "venue_game_id": model["venue_game_id"], "window": window,
+                "kickoff": model["kickoff"], "direction": side, "team": model[side], "home_line": str(line),
+                "team_handicap": str(line if side == "home" else -line), "probability": str(probability),
+                "net_edge": str(edge), "market_id": row["market_id"], "condition_id": row["condition_id"],
+                "rule_sha256": row["rule_sha256"], "token": leg["token"], "opposite": row["sides"]["away" if side == "home" else "home"]["token"],
+                "market_slug": row["slug"], "outcome": leg["outcome"], "outcome_index": leg["outcome_index"],
+                "opposite_outcome": row["sides"]["away" if side == "home" else "home"]["outcome"],
+                "gamma_sha256": row["gamma_sha256"], "gamma_requested_at": row["gamma_requested_at"],
+                "gamma_received_at": row["gamma_received_at"], "book_sha256": row["book_sha256"],
+                "book_requested_at": row["book_requested_at"], "book_received_at": row["book_received_at"],
+                "decided_at": iso(evaluated), "valid_until": iso(min(end, instant(row["book_received_at"]) + timedelta(seconds=90))),
+                **{k: leg[k] for k in ("gross_shares", "net_shares", "spent", "cost_per_net_share",
+                                        "fees_paid", "fee_policy", "research_fee_assumption")}}
+    # Identity, epoch and game replays are checked under one short write lock.
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        locked_at = instant(clock()) if clock else evaluated
+        if locked_at < evaluated or locked_at > end or locked_at >= instant(position["valid_until"]):
+            return {"state": "decision_window_or_price_expired"}
+        position["decided_at"] = iso(locked_at)
+        current = db.execute("SELECT key,league,kickoff,document FROM pilot_fixtures WHERE id=? AND active=1",
+                             (fixture_id,)).fetchone()
+        meta = json.loads(current[3]) if current else {}
+        if (not current or tuple(current[:3]) != (model["fixture_key"], model["league"], model["kickoff"])
+                or meta.get("gamma_slug") != model["fixture"] or meta.get("binding_state") != "bound"):
+            return {"state": "schedule_or_binding_changed"}
+        if clock:
+            listing = {"fixture": model["fixture"], "kickoff": model["kickoff"], "game_id": model["venue_game_id"],
+                       "home_id": model["home_id"], "away_id": model["away_id"]}
+            if not pilot.same_schedule(db, model["league"], meta, listing, model["as_of"], iso(locked_at)):
+                return {"state": "schedule_or_binding_changed"}
+        inserted = db.execute(
+            "INSERT INTO handicap_paper_positions(league,venue_game,fixture_key,fixture,decided_at,sha,document)"
+            " VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+            (model["league"], model["venue_game_id"], model["fixture_key"], model["fixture"],
+             position["decided_at"], digest(position), canonical(position))).rowcount
+    return {"state": "research_paper_fill_recorded" if inserted else "already_held"}
+
+
+def positions(db, league, at):
+    if db is None or not db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='handicap_paper_positions'").fetchone():
+        return []
+    rows = db.execute("SELECT sha,document FROM handicap_paper_positions WHERE league=? AND decided_at<=? "
+                      "ORDER BY decided_at,venue_game", (league, iso(at)))
+    results = []
+    for sha, raw in rows:
+        position = json.loads(raw)
+        if digest(position) != sha:
+            raise ValueError("handicap research position fingerprint mismatch")
+        results.append(position)
+    return results
+
+
+def last_attempts(db, league, at):
+    if db is None or not db.execute("SELECT 1 FROM sqlite_master WHERE name='pilot_handicap_attempts'").fetchone():
+        return {}
+    rows = db.execute(
+        "SELECT f.key,f.kickoff,p.window,h.evaluated_at,h.lines,h.decision FROM pilot_handicap_attempts h "
+        "JOIN pilot_attempts p ON p.id=h.attempt JOIN pilot_fixtures f ON f.id=p.fixture "
+        "WHERE f.league=? AND f.first_seen<=? AND (f.retired_at IS NULL OR f.retired_at>?) "
+        "AND h.evaluated_at<=? AND p.window IN ('T-30m','T-180m') ORDER BY h.evaluated_at,p.id",
+        (league, iso(at), iso(at), iso(at)))
+    attempts = {}
+    cutoff = iso(at)
+    for key, kickoff, window, stamp, lines, decision in rows:
+        decision_doc = json.loads(decision)
+        if decision_doc.get("evaluated_at") and decision_doc["evaluated_at"] > cutoff:
+            decision_doc = {"state": "attempt_incomplete"}
+        attempts[key, kickoff] = {"window": window, "evaluated_at": stamp, "decision": decision_doc,
+                                  "line_states": {k: v["state"] for k, v in json.loads(lines).items()}}
+    return attempts
+
+
+def fixture_state(db, league, forecasts, at):
+    from . import handicap_settlements, pilot
+
+    portfolio = positions(db, league, at)
+    keys = {(p["fixture"], p["kickoff"]): p for p in portfolio}
+    attempts = last_attempts(db, league, at)
+    now = instant(at)
+    for f in forecasts:
+        key = f["game_id"], f["kickoff"]
+        holding = keys.get((f.get("fixture"), f["kickoff"]))
+        result = {"mode": "research_only", "state": "awaiting_decision_window"}
+        if (holding and f.get("binding_state") == "bound" and all(
+                str(f.get(field)) == str(holding["model_seal"][native]) for field, native in
+                (("venue_home", "home"), ("venue_away", "away"), ("venue_game_id", "venue_game_id"),
+                 ("venue_home_id", "home_id"), ("venue_away_id", "away_id")))):
+            live = (now < instant(holding["valid_until"]) and f.get("model") == "M1" and f["game_id"] == holding["fixture_key"]
+                    and f.get("evidence_sha256") == holding["model_seal"]["evidence_sha256"])
+            result = {**holding, "position_sha256": digest(holding),
+                      "state": "research_pick" if live else "research_paper_position_open", "mode": "research_only"}
+        elif f.get("handicap_history_gap"):
+            result["state"] = f["handicap_history_gap"]
+        elif f.get("binding_state") != "bound":
+            result["state"] = "schedule_or_venue_binding_unverified"
+        elif f.get("model") != "M1":
+            result["state"] = "missing_team_margin_forecast"
+        elif f.get("schedule_source") not in ("official_calendar_receipt", "bsd_fixture_receipt"):
+            result["state"] = "independent_fixture_unverified"
+        else:
+            bounds = [pilot.bounds(f["kickoff"], win) for win in ("T-180m", "T-30m")]
+            if any(start <= now <= end for start, end in bounds):
+                result["state"] = "awaiting_verified_window_receipt"
+            elif now > bounds[-1][1]:
+                result["state"] = "decision_windows_elapsed_without_position"
+            elif now > bounds[0][1]:
+                result["state"] = "awaiting_second_decision_window"
+        if key in attempts:
+            result["latest_window_attempt"] = attempts[key]
+        f["handicap_research_decision"] = result
+    settlement = handicap_settlements.portfolio(db, portfolio, at)
+    return {"policy": POLICY, "mode": "research_only", "positions": len(portfolio),
+            "simulated_spend": str(sum((rules.number(p["spent"]) for p in portfolio), Decimal(0))),
+            **settlement,
+            "current_research_picks": sum(f["handicap_research_decision"]["state"] == "research_pick" for f in forecasts)}

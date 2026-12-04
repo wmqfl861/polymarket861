@@ -1,0 +1,768 @@
+{
+  "schema": "pm861-k1-registered-handicap-comparison-v1",
+  "verified_at_utc": "2026-12-04T16:41:12.563000Z",
+  "registration": {
+    "commit": "519ba4f18a7fc6a9e23b247bf13a72cf2b5ec02a",
+    "file": "docs/football-11-plan/K1-HANDICAP-SUPPLEMENT.md",
+    "file_sha256": "10e28be719f6056cc9e134e95418f055df8c61c9d6ce0d5841e254487a775637",
+    "commit_at_utc": "2026-12-04T16:30:29Z",
+    "first_real_replay_started_utc": "2026-12-04T16:37:33.063426+00:00"
+  },
+  "commands": [
+    {
+      "run": "pm861 football11 k1-handicap-replay",
+      "exit_code": 0,
+      "raw_output_sha256": "213c7d7eb3fac7277a47a01b1deb5fa60b859af713e2df95f9e70c2fd890da3f"
+    },
+    {
+      "run": "pm861 football11 k1-handicap-replay --exchange <verified-exchange-directory>",
+      "exit_code": 0,
+      "raw_output_sha256": "80e9c7c6f2337c281464671dd1e5da69c7e856170ca3abc79a2f9fb5772eab9a"
+    }
+  ],
+  "public_members": [
+    {
+      "season": "2025",
+      "batch": 66,
+      "dataset_id": "peer-results-refresh-previous-five",
+      "version": "delta-20261203-de3aeef43232",
+      "manifest_sha256": "1342181f8750c1dcb04f1a6876695f9ce5687f35fd62a153f778edd3984ea88e",
+      "path": "football/kor/2025/regulation-delta.json",
+      "sha256": "186304cd08bc33b7b1a96cc9d303bb9b5c2f125af1a2683eeb146b46145a832a",
+      "bytes": 83884,
+      "source_published_at": null,
+      "publisher_received_at": null,
+      "center_received_at": "2026-12-03T14:23:20.175450+00:00",
+      "center_published_at": "2026-12-03T14:23:26.320005+00:00",
+      "ordinary_read_at": "2026-12-04T16:39:45.746019+00:00",
+      "stage_counts": {
+        "Matches 1–22": 132,
+        "Matches 23–33": 66,
+        "Final B": 15,
+        "Final A": 15
+      },
+      "eligible": 198,
+      "excluded_split": 30,
+      "source_attribution": {
+        "author": "English Wikipedia contributors",
+        "license": "CC-BY-SA-4.0",
+        "revision": 1383770116,
+        "url": "https://en.wikipedia.org/w/index.php?oldid=1383770116",
+        "source_revision_at": "2026-11-04T19:31:30Z",
+        "producer_received_revision_at": "2026-12-03T13:39:14.759711Z"
+      },
+      "original_ordinary_read_at": "2026-12-03T14:25:45.436529+00:00",
+      "original_ordinary_receipt_sha256": "2ed81c94f7565a49dd11b4148eaab54ba76757bd5534f06469bb8278c6374a82"
+    },
+    {
+      "season": "2026",
+      "batch": 65,
+      "dataset_id": "peer-results-refresh-football-15",
+      "version": "delta-20261203-c7f374ec7ea6",
+      "manifest_sha256": "9357f5e158ac6dbe322aa094a7e24ec23283d2b2ce35a4635004f8789a72fbd5",
+      "path": "football/kor/2026/regulation-delta.json",
+      "sha256": "9d19d147219a12ee9c8163f7723c927a42016514decfb45026b4a7901782122f",
+      "bytes": 85509,
+      "source_published_at": null,
+      "publisher_received_at": null,
+      "center_received_at": "2026-12-03T14:08:07.968572+00:00",
+      "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+      "ordinary_read_at": "2026-12-04T16:39:57.244393+00:00",
+      "stage_counts": {
+        "rounds_1_22": 132,
+        "rounds_23_33": 66,
+        "split_final_b": 12,
+        "split_final_a": 12
+      },
+      "eligible": 198,
+      "excluded_split": 24,
+      "source_attribution": {
+        "author": "English Wikipedia contributors",
+        "license": "CC-BY-SA-4.0",
+        "revision": 1389224052,
+        "url": "https://en.wikipedia.org/w/index.php?oldid=1389224052",
+        "source_revision_at": "2026-12-02T13:27:08Z",
+        "producer_received_revision_at": "2026-12-03T13:27:31.253404Z"
+      },
+      "original_ordinary_read_at": "2026-12-03T14:11:09.606058+00:00",
+      "original_ordinary_receipt_sha256": "c8b8960871f2633b2af794cd19a2bfe6ec7a7d59342edb320c40dc678a11a295"
+    }
+  ],
+  "comparison": {
+    "member_bytes_or_pin_differences": 0,
+    "scored_row_count_each": 198,
+    "paired_row_fingerprints": [
+      "5f6f92a8b58ab7fc75265f93d9c769a113f2f44eefa58cec58e4dfdc140d231c",
+      "5f6f92a8b58ab7fc75265f93d9c769a113f2f44eefa58cec58e4dfdc140d231c"
+    ],
+    "scored_report_field_differences_including_calibration": 0,
+    "independent_cover_count_differences_all_lines_and_models": 0,
+    "fallback": 2,
+    "paired_rows_scope": "Hash of each fixture local date, season, directed clubs, regulation scores, fallback flag and all four M0/M1 probabilities in deterministic walk-forward order.",
+    "normal_entry_verification": "The two source modes also returned identical complete scored subtrees through direct invocation of the registered command function."
+  },
+  "seasons": {
+    "2025": {
+      "role": "warmup",
+      "selected": 198,
+      "matchdays": 78,
+      "first_day": "2025-02-15",
+      "last_day": "2025-10-18",
+      "excluded_split": 30
+    },
+    "2026": {
+      "role": "score",
+      "selected": 198,
+      "matchdays": 67,
+      "first_day": "2026-02-28",
+      "last_day": "2026-10-24",
+      "excluded_split": 24
+    }
+  },
+  "per_line": {
+    "-1.5": {
+      "scored_matches": 198,
+      "independent_cover_count": 25,
+      "observed_rate": 0.12626262626262627,
+      "M0": {
+        "mean_prediction": 0.1751721711634302,
+        "binary_brier": 0.11344237330161974
+      },
+      "M1": {
+        "mean_prediction": 0.17000693400206857,
+        "binary_brier": 0.1112703395397699
+      }
+    },
+    "-0.5": {
+      "scored_matches": 198,
+      "independent_cover_count": 63,
+      "observed_rate": 0.3181818181818182,
+      "M0": {
+        "mean_prediction": 0.38914703748487905,
+        "binary_brier": 0.22357679873378244
+      },
+      "M1": {
+        "mean_prediction": 0.36536285266897883,
+        "binary_brier": 0.21755763190072666
+      }
+    },
+    "+0.5": {
+      "scored_matches": 198,
+      "independent_cover_count": 130,
+      "observed_rate": 0.6565656565656566,
+      "M0": {
+        "mean_prediction": 0.657518830011875,
+        "binary_brier": 0.22710882635409374
+      },
+      "M1": {
+        "mean_prediction": 0.6623696116128923,
+        "binary_brier": 0.22075645398215316
+      }
+    },
+    "+1.5": {
+      "scored_matches": 198,
+      "independent_cover_count": 171,
+      "observed_rate": 0.8636363636363636,
+      "M0": {
+        "mean_prediction": 0.8554697466408339,
+        "binary_brier": 0.11827080401133785
+      },
+      "M1": {
+        "mean_prediction": 0.8483750349640875,
+        "binary_brier": 0.1157419592662204
+      }
+    }
+  },
+  "calibration": {
+    "-1.5": {
+      "M0": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "n": 198,
+          "mean_prediction": 0.1751721711634302,
+          "observed_win_rate": 0.12626262626262627
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        }
+      ],
+      "M1": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "n": 35,
+          "mean_prediction": 0.07665992795480106,
+          "observed_win_rate": 0.02857142857142857
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "n": 102,
+          "mean_prediction": 0.1522893118309026,
+          "observed_win_rate": 0.14705882352941177
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "n": 53,
+          "mean_prediction": 0.23746851745429076,
+          "observed_win_rate": 0.11320754716981132
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "n": 7,
+          "mean_prediction": 0.3494493038765358,
+          "observed_win_rate": 0.2857142857142857
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "n": 1,
+          "mean_prediction": 0.41278909502631794,
+          "observed_win_rate": 1.0
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        }
+      ]
+    },
+    "-0.5": {
+      "M0": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "n": 141,
+          "mean_prediction": 0.3814915441910226,
+          "observed_win_rate": 0.3333333333333333
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "n": 57,
+          "mean_prediction": 0.4080843103696818,
+          "observed_win_rate": 0.2807017543859649
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        }
+      ],
+      "M1": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "n": 10,
+          "mean_prediction": 0.17234649817237674,
+          "observed_win_rate": 0.2
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "n": 39,
+          "mean_prediction": 0.25364627617048857,
+          "observed_win_rate": 0.3076923076923077
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "n": 72,
+          "mean_prediction": 0.34466679594711896,
+          "observed_win_rate": 0.2777777777777778
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "n": 60,
+          "mean_prediction": 0.44151233924367783,
+          "observed_win_rate": 0.36666666666666664
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "n": 13,
+          "mean_prediction": 0.5305194835613815,
+          "observed_win_rate": 0.38461538461538464
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "n": 4,
+          "mean_prediction": 0.6306680317434482,
+          "observed_win_rate": 0.5
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        }
+      ]
+    },
+    "+0.5": {
+      "M0": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "n": 198,
+          "mean_prediction": 0.657518830011875,
+          "observed_win_rate": 0.6565656565656566
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        }
+      ],
+      "M1": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "n": 2,
+          "mean_prediction": 0.3492813366163231,
+          "observed_win_rate": 0.0
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "n": 12,
+          "mean_prediction": 0.46719065971777685,
+          "observed_win_rate": 0.6666666666666666
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "n": 33,
+          "mean_prediction": 0.558342549216175,
+          "observed_win_rate": 0.6363636363636364
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "n": 71,
+          "mean_prediction": 0.6495353272330413,
+          "observed_win_rate": 0.5915492957746479
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "n": 67,
+          "mean_prediction": 0.738818170200929,
+          "observed_win_rate": 0.7164179104477612
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "n": 13,
+          "mean_prediction": 0.8308617498742119,
+          "observed_win_rate": 0.8461538461538461
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        }
+      ]
+    },
+    "+1.5": {
+      "M0": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "n": 198,
+          "mean_prediction": 0.8554697466408339,
+          "observed_win_rate": 0.8636363636363636
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        }
+      ],
+      "M1": [
+        {
+          "lower": 0.0,
+          "upper": 0.1,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.1,
+          "upper": 0.2,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.2,
+          "upper": 0.3,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.3,
+          "upper": 0.4,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.4,
+          "upper": 0.5,
+          "n": 0,
+          "mean_prediction": null,
+          "observed_win_rate": null
+        },
+        {
+          "lower": 0.5,
+          "upper": 0.6,
+          "n": 1,
+          "mean_prediction": 0.5554652554959736,
+          "observed_win_rate": 0.0
+        },
+        {
+          "lower": 0.6,
+          "upper": 0.7,
+          "n": 5,
+          "mean_prediction": 0.6667746856105143,
+          "observed_win_rate": 1.0
+        },
+        {
+          "lower": 0.7,
+          "upper": 0.8,
+          "n": 33,
+          "mean_prediction": 0.7610469049865918,
+          "observed_win_rate": 0.7272727272727273
+        },
+        {
+          "lower": 0.8,
+          "upper": 0.9,
+          "n": 116,
+          "mean_prediction": 0.8563873736078363,
+          "observed_win_rate": 0.9051724137931034
+        },
+        {
+          "lower": 0.9,
+          "upper": 1.0,
+          "n": 43,
+          "mean_prediction": 0.9217077915412615,
+          "observed_win_rate": 0.8604651162790697
+        }
+      ]
+    }
+  },
+  "tests": {
+    "new_cases_passed": 5,
+    "combined_with_original_handicap_tests_passed": 9,
+    "failures": 0
+  },
+  "scope": "Retrospective local-matchday scoring, pre-split rounds 1–33 only. Captured receipts arrive after all selected matches. No historic receipt visibility, official round, prospective calibration or trading outcome inferred."
+}

@@ -1,0 +1,132 @@
+{
+  "format": "football11-scottish-official-calendar-check-v1",
+  "league": "scop",
+  "season": "2026-27",
+  "receipt_scope": "read-only ordinary HTTPS to documented public sources plus prior source observations and verified public score members",
+  "calendar_registration": {
+    "domain": "spfl.co.uk",
+    "required_fixture_fields": [
+      "fixture_id",
+      "home_id",
+      "away_id",
+      "kickoff with offset",
+      "venue_timezone",
+      "round"
+    ],
+    "database_checked_at": "2026-12-04T15:52:33.655807Z",
+    "registered_calendar_versions": 0,
+    "official_receipts_in_research_database": 0,
+    "imported_by_this_check": 0
+  },
+  "registered_expected_stages": [
+    {
+      "stage": "pre-split",
+      "rounds": 33,
+      "expected_fixtures": 198,
+      "verified_complete_stage": false
+    },
+    {
+      "stage": "post-split",
+      "rounds": 5,
+      "expected_fixtures": 30,
+      "verified_complete_stage": false
+    }
+  ],
+  "stage_count_basis": {
+    "project_protocol": "docs/football-11-plan/PILOT.md",
+    "public_reference": "https://spfl.co.uk/news/key-dates-for-202627",
+    "numbers_are_registered_expectations": true
+  },
+  "current_requests": [
+    {
+      "url": "https://spfl.co.uk/league/premiership/fixtures",
+      "requested_at": "2026-12-04T15:50:10.857769Z",
+      "status": 403,
+      "received_at": "2026-12-04T15:50:11.452415Z"
+    },
+    {
+      "url": "https://spfl.co.uk/news/key-dates-for-202627",
+      "requested_at": "2026-12-04T15:50:10.774188Z",
+      "status": 403,
+      "received_at": "2026-12-04T15:50:11.469831Z"
+    },
+    {
+      "url": "https://www.stmirren.com/news/team-news-st-mirren-v-kilmarnock-28th-nov",
+      "requested_at": "2026-12-04T15:52:03.847979Z",
+      "status": 403,
+      "received_at": "2026-12-04T15:52:06.475045Z"
+    }
+  ],
+  "earlier_successful_official_page_observations": [
+    {
+      "league": "scop",
+      "url": "https://spfl.co.uk/league/premiership/fixtures",
+      "requested_at": "2026-12-04T06:54:13.329701+00:00",
+      "received_at": "2026-12-04T06:54:17.941284+00:00",
+      "http_status": 200,
+      "sha256": "26401f6fc27650435d9daca086534832c562962374160742ec81b4eecfe1b4bc",
+      "bytes": 193011,
+      "date_time_elements": 0,
+      "public_fixture_links": 0
+    },
+    {
+      "league": "scop",
+      "url": "https://spfl.co.uk/league/premiership/fixtures",
+      "received_at": "2026-12-04T07:04:04.239650+00:00",
+      "http_status": 200,
+      "sha256": "30c7d4a12222ec1af0f6cfbb523fcbef7db3ba8147abf75dc70161d47c3eb50d",
+      "bytes": 193011,
+      "schedule_related_link_count": 14,
+      "match_or_fixture_html_attributes": {
+        "match_status": 1,
+        "team_naming": 1,
+        "pre_match": 1,
+        "data-fixture": 3
+      },
+      "sports_event_structured_marker_count": 0
+    }
+  ],
+  "other_reference_coverage": {
+    "provider_schedule": {
+      "source": "BSD",
+      "provider_season_id": 1355,
+      "unique_fixture_ids_seen": 102,
+      "min_round_seen": 1,
+      "max_round_seen": 17,
+      "scope": "Observed provider fixtures in the research database. No official stage version is registered."
+    },
+    "fixed_public_score_members": [
+      {
+        "batch": 65,
+        "path": "football/sco/2026-27/regulation-delta.json",
+        "sha256": "01b7f2718a0a992104cdc0fafc28072700c3a81f84624722af62d33bb01506e2",
+        "verified_bytes": 49782,
+        "score_rows": 92,
+        "with_matchweek": 67,
+        "with_fixture_id_kickoff_or_venue_timezone": 0
+      },
+      {
+        "batch": 70,
+        "path": "football/sco/2026-27/batch-65-reuse-receipt.json",
+        "sha256": "d7bb62f184843349581fb26047101507e692c4de3828a9f9e3851df3f543e347",
+        "verified_bytes": 4793,
+        "type": "reuse receipt"
+      },
+      {
+        "batch": 70,
+        "path": "football/sco/2026-27/falkirk-november21.json",
+        "sha256": "7a0f2cfb6d09f0d32a4845cc88421978f181cbec0307b6da0254bb98e1cbfc1c",
+        "verified_bytes": 2713,
+        "score_rows": 1,
+        "with_matchweek": 0,
+        "with_fixture_id_kickoff_or_venue_timezone": 0
+      }
+    ],
+    "ordinary_readback_receipt_sha256": {
+      "65": "c8b8960871f2633b2af794cd19a2bfe6ec7a7d59342edb320c40dc678a11a295",
+      "70": "e88776b89af5036d7c98df8515bdb2575de19f4e903d78f5aaf031896af92664"
+    }
+  },
+  "outcome": "No complete official stage was demonstrated by the archived sources. The documented league and single club match-page checks returned 403. No calendar was imported.",
+  "next_evidence": "A permitted official SPFL stage publication with all 198 pre-split labelled fixtures, or the separate 30 post-split fixtures when published, including official fixture and team identities, rounds, exact local kickoff and venue time zone."
+}

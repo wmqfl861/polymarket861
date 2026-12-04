@@ -11,7 +11,7 @@ import time
 import zlib
 
 from ..nba import storage as domains
-from ..store import iso, instant
+from ..store import canonical, iso, instant
 
 DOMAIN = "football11"
 DATABASE = "football11.sqlite3"
@@ -45,6 +45,9 @@ CREATE TABLE IF NOT EXISTS receipts(
  server_date TEXT, sha TEXT REFERENCES bodies);
 CREATE INDEX IF NOT EXISTS receipts_by_subject ON receipts(source,subject,received_at);
 CREATE TABLE IF NOT EXISTS receipt_http(receipt INTEGER PRIMARY KEY REFERENCES receipts, age TEXT);
+CREATE TABLE IF NOT EXISTS receipt_requests(
+ receipt INTEGER PRIMARY KEY REFERENCES receipts, method TEXT NOT NULL, headers TEXT NOT NULL,
+ body_sha TEXT REFERENCES bodies, response_headers TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS receipt_transport_errors(receipt INTEGER PRIMARY KEY REFERENCES receipts, category TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS receipt_policies(
  receipt INTEGER PRIMARY KEY REFERENCES receipts, policy TEXT NOT NULL);
@@ -87,6 +90,14 @@ CREATE TABLE IF NOT EXISTS pilot_attempts(
  id INTEGER PRIMARY KEY, fixture INTEGER NOT NULL REFERENCES pilot_fixtures, window TEXT NOT NULL,
  started TEXT NOT NULL, finished TEXT NOT NULL, scan INTEGER REFERENCES scans, gamma TEXT NOT NULL, slots TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS pilot_window ON pilot_attempts(fixture,window,finished);
+CREATE TABLE IF NOT EXISTS pilot_handicap_leagues(league TEXT PRIMARY KEY, started_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pilot_handicap_attempts(
+ attempt INTEGER PRIMARY KEY REFERENCES pilot_attempts, model TEXT NOT NULL, evaluated_at TEXT,
+ lines TEXT NOT NULL, decision TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS handicap_paper_positions(
+ league TEXT NOT NULL, venue_game TEXT NOT NULL, fixture_key TEXT NOT NULL, fixture TEXT NOT NULL,
+ decided_at TEXT NOT NULL, sha TEXT NOT NULL, document TEXT NOT NULL,
+ PRIMARY KEY(league,venue_game), UNIQUE(league,fixture_key), UNIQUE(league,fixture));
 """
 
 
@@ -218,17 +229,19 @@ def pause(db, at, seconds):
         )
 
 
-def receipt(db, source, subject, url, start, end, status, state, date=None, body=None, *, http_headers=None, transport_error=None):
-    sha = hashlib.sha256(body).hexdigest() if body is not None else None
+def _body(db, data):
+    if data is None:
+        return None
+    sha = hashlib.sha256(data).hexdigest()
+    if not db.execute("SELECT 1 FROM bodies WHERE sha=?", (sha,)).fetchone():
+        db.execute("INSERT OR IGNORE INTO bodies VALUES(?,?)", (sha, zlib.compress(data, 3)))
+    return sha
+
+
+def receipt(db, source, subject, url, start, end, status, state, date=None, body=None, *,
+            http_headers=None, transport_error=None, request_evidence=None):
     with db:
-        if (
-            sha
-            and not db.execute("SELECT 1 FROM bodies WHERE sha=?", (sha,)).fetchone()
-        ):
-            db.execute(
-                "INSERT OR IGNORE INTO bodies VALUES(?,?)",
-                (sha, zlib.compress(body, 3)),
-            )
+        sha = _body(db, body)
         row = db.execute(
             "INSERT INTO receipts(source,subject,url,requested_at,received_at,http,state,"
             "server_date,sha) VALUES(?,?,?,?,?,?,?,?,?)",
@@ -236,9 +249,16 @@ def receipt(db, source, subject, url, start, end, status, state, date=None, body
         )
         policy = {
             "bsd": BSD_RESEARCH_POLICY,
+            "resolution": "public native token resolution | https://data-api.polymarket.com/v2/tokens",
             "gamma": "public market catalog | observation 2026-11-30 | https://docs.polymarket.com/api-reference/events/list-events-keyset-pagination",
             "clob": "public order book | observation 2026-11-30 | https://docs.polymarket.com/api-reference/market-data/get-order-book",
         }[source]
+        if request_evidence:
+            method, headers, request_body, response_headers = request_evidence
+            db.execute("INSERT INTO receipt_requests VALUES(?,?,?,?,?)",
+                       (row.lastrowid, method, canonical(headers), _body(db, request_body), canonical(response_headers)))
+            if method == "POST":
+                policy = "public batch order books | https://docs.polymarket.com/api-reference/market-data/get-order-books"
         db.execute("INSERT INTO receipt_policies VALUES(?,?)", (row.lastrowid, policy))
         if transport_error is not None:
             db.execute("INSERT INTO receipt_transport_errors VALUES(?,?)", (row.lastrowid, transport_error))

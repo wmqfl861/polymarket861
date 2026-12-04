@@ -20,7 +20,7 @@ class ElevenDispatchTest(unittest.TestCase):
             companion = script.with_name("football11-pm861")
             companion.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
             os.chmod(companion, 0o755)
-            for action in ("backtest", "form-replay", "handicap-replay", "lineup-replay", "lineup-score"):
+            for action in ("backtest", "form-replay", "handicap-replay", "k1-handicap-replay", "lineup-replay", "lineup-score"):
                 with self.subTest(action=action):
                     args = ["--data-dir=study", "football11", action, "--league", "kor"]
                     accepted = subprocess.run([sys.executable, script, *args], capture_output=True, check=True)

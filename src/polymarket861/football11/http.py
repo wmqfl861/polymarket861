@@ -1,4 +1,4 @@
-"""Bounded GET requests. Credentials are confined to the BSD origin."""
+"""Bounded public observations and BSD schedule reads."""
 
 import errno
 import json
@@ -12,13 +12,14 @@ from urllib.request import getproxies, proxy_bypass
 
 import httpx
 
-from ..store import iso, instant
+from ..store import canonical, iso, instant
 from . import storage
 
 ORIGINS = {
     "bsd": "https://sports.bzzoiro.com",
     "gamma": "https://gamma-api.polymarket.com",
     "clob": "https://clob.polymarket.com",
+    "resolution": "https://data-api.polymarket.com",
 }
 MAX_BYTES = 32 * 1024 * 1024
 
@@ -95,6 +96,18 @@ class Reader:
         self.clock = clock or (lambda: datetime.now(UTC))
 
     def get(self, source, subject, path, params=None):
+        return self._read(source, subject, path, params=params)
+
+    def books(self, subject, tokens):
+        """Read one anonymous batch, retaining the exact token request sent to CLOB."""
+        if (not isinstance(tokens, (list, tuple)) or len(tokens) not in (2, 4, 6, 8)
+                or not all(isinstance(t, str) and t.isascii() and t.isdecimal() for t in tokens)
+                or len(set(tokens)) != len(tokens)):
+            raise ValueError("expected one to four pairs of distinct native handicap token IDs")
+        body = canonical([{"token_id": token} for token in tokens]).encode()
+        return self._read("clob", subject, "/books", request_body=body)
+
+    def _read(self, source, subject, path, *, params=None, request_body=None):
         if not path.startswith("/") or path.startswith("//") or "?" in path:
             raise ValueError("expected a fixed API path")
         url = ORIGINS[source] + path
@@ -106,6 +119,12 @@ class Reader:
             "User-Agent": "polymarket861-football11/1",
             "Cache-Control": "no-cache",
         }
+        method = "GET" if request_body is None else "POST"
+        if request_body is not None:
+            headers["Content-Type"] = "application/json"
+        archive_request = request_body is not None or (source == "gamma" and path.startswith("/events/slug/"))
+        request_headers = {k.lower(): v for k, v in headers.items()}
+        response_headers = {}
         state, status, date, age, body, parsed = "ok", None, None, None, None, None
         transport_error = None
         if source == "bsd":
@@ -119,10 +138,14 @@ class Reader:
         if state == "ok":
             try:
                 with self.client.stream(
-                    "GET", url, headers=headers, follow_redirects=False
+                    method, url, headers=headers, content=request_body, follow_redirects=False
                 ) as response:
                     status, date = response.status_code, response.headers.get("date")
                     age = response.headers.get("age")
+                    if archive_request:
+                        private = {"authorization", "proxy-authorization", "cookie", "set-cookie"}
+                        request_headers = {k: v for k, v in response.request.headers.items() if k not in private}
+                        response_headers = {k: v for k, v in response.headers.items() if k not in private}
                     if status == 429:
                         state = "rate_limited"
                         if source == "bsd":
@@ -144,15 +167,16 @@ class Reader:
                             403: "forbidden",
                             404: "not_found",
                         }.get(status, "http_error")
-                    else:
+                    if state == "ok" or archive_request:
                         buf = bytearray()
                         for chunk in response.iter_bytes():
                             if len(buf) + len(chunk) > MAX_BYTES:
                                 state = "response_too_large"
                                 break
                             buf.extend(chunk)
-                        if state == "ok":
+                        if state != "response_too_large":
                             body = bytes(buf)
+                        if state == "ok":
                             try:
                                 parsed = json.loads(body)
                             except (ValueError, UnicodeError):
@@ -165,5 +189,6 @@ class Reader:
         rid = storage.retry_local(
             f"{subject} receipt", storage.receipt, self.db, source, subject, url, start, end, status, state, date, body,
             http_headers={"age": age}, transport_error=transport_error,
+            request_evidence=(method, request_headers, request_body, response_headers) if archive_request else None,
         )
         return Sample(rid, state, end, parsed, date, start, age, transport_error)

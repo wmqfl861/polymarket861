@@ -1,0 +1,150 @@
+import json
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from polymarket861.store import iso
+from polymarket861.football11 import handicap_paper as paper, handicap_settlements as settlement, storage
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "deploy/paper-automation/research"))
+from handicap_results import _forward_decision
+
+NOW = datetime(2026, 12, 4, 12, tzinfo=UTC)
+KICK = iso(NOW + timedelta(minutes=181))
+GAMMA = "a" * 64
+BOOK = "b" * 64
+
+
+class ForwardPaper(unittest.TestCase):
+    def setUp(self):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        self.db = self.enterContext(storage.database(Path(root.name) / "study", write=True))
+        self.listing = dict(home="FC Porto", away="Rio Ave FC", game_id="120", fixture="por-por-rav-2026-12-04",
+                            home_id="191", away_id="187")
+        self.meta = dict(key="official:unique", source="official", league="por", kickoff=KICK, binding_state="bound",
+                         home_id="h1", away_id="a1", bsd_event_id=44, bsd_home_id=12, bsd_away_id=13,
+                         calendar_sha256="d" * 64, calendar_received_at=iso(NOW-timedelta(hours=1)),
+                         gamma_slug=self.listing["fixture"], home="FC Porto", away="Rio Ave FC")
+        self.fid = self.fixture(self.meta)
+        self.seal = paper.seal(self.db, self.meta, self.listing, NOW)
+        self.assertEqual(self.seal["state"], "sealed")
+
+    def fixture(self, meta):
+        with self.db:
+            return self.db.execute(
+                "INSERT INTO pilot_fixtures(league,key,kickoff,epoch,first_seen,active,document) "
+                "VALUES(?,?,?,'v1',?,1,?)", ("por", meta["key"], KICK, iso(NOW), json.dumps(meta))).lastrowid
+
+    def quote(self, line="-0.5", at=NOW):
+        sides = {}
+        for j, side in enumerate(("home", "away")):
+            cost = Decimal(".20" if side == "home" else ".98")
+            sides[side] = dict(token=str(111+j), outcome=self.listing[side], outcome_index=j,
+                               handicap=str(Decimal(line) * (1 if j == 0 else -1)), state="two_sided_observed",
+                               cost_state="ok", gross_shares="20", net_shares="19.95", spent=str(cost*Decimal("19.95")),
+                               cost_per_net_share=str(cost), fees_paid=".01", fee_policy="test_only", research_fee_assumption=True)
+        return dict(**{k: self.listing[k] for k in ("fixture","home","away","home_id","away_id")}, league="por",
+                    slug=self.listing["fixture"] + "-spread-home-0pt5", period="regulation", home_line=line,
+                    condition_id="0x" + "c"*64, market_id="44", rule_sha256="e"*64, gamma_sha256=GAMMA,
+                    gamma_requested_at=iso(at), gamma_received_at=iso(at + timedelta(seconds=1)),
+                    book_sha256=BOOK, book_requested_at=iso(at+timedelta(seconds=2)), book_received_at=iso(at+timedelta(seconds=3)),
+                    venue_game_id="120", kickoff=KICK, sides=sides)
+
+    def apply(self, rows, *, at=NOW, model=None, fid=None, window="T-180m"):
+        return paper.record(self.db, fid or self.fid, window, model or self.seal, rows, at+timedelta(seconds=4))["state"]
+
+    def test_first_fill_across_epochs_windows_and_duplicate_ticks(self):
+        self.assertEqual(self.apply([self.quote()]), "research_paper_fill_recorded")
+        self.assertEqual(self.apply([self.quote()]), "already_held")
+        later = NOW + timedelta(minutes=150)
+        alias = dict(self.meta, key="bsd:44")
+        other_seal = paper.seal(self.db, alias, self.listing, later)
+        self.assertEqual(self.apply([self.quote(at=later)], window="T-30m", at=later, model=other_seal,
+                                   fid=self.fixture(alias)), "already_held")
+        s = paper.positions(self.db, "por", later)
+        self.assertEqual(len(s), 1)
+        p = s[0]
+        self.assertEqual((p["direction"],p["team_handicap"],p["gross_shares"],p["spent"]), ("home","-0.5","20","3.9900"))
+        self.assertEqual(Decimal(p["net_edge"]), Decimal(self.seal["home_cover"]["-0.5"]) - Decimal(".20"))
+        row = dict(game_id=self.meta["key"], league="por", fixture=p["fixture"], kickoff=KICK, binding_state="bound",
+                   venue_home=p["team"], venue_away=self.listing["away"], schedule_status="published",
+                   venue_game_id="120", venue_home_id="191", venue_away_id="187",
+                   model="M1", evidence_sha256=self.seal["evidence_sha256"])
+        status = paper.fixture_state(self.db, "por", [row], NOW+timedelta(seconds=5))
+        self.assertEqual((status["current_research_picks"],status["realized_pnl"]), (1,None))
+        self.assertEqual(_forward_decision(row,NOW+timedelta(seconds=5))["state"], "research_pick")
+        self.assertEqual(_forward_decision(row,NOW+timedelta(seconds=65))["state"], "research_paper_position_open")
+        self.assertEqual(_forward_decision(dict(row, venue_away="other"), NOW+timedelta(seconds=5))["state"], "forward_decision_unavailable")
+        self.assertEqual(_forward_decision(dict(row, game_id="bsd:another"), NOW+timedelta(seconds=5))["state"],
+                         "forward_decision_unavailable")
+        for field, value in (("team", "Other"), ("fixture_key", "other"), ("probability", ".99"), ("team_handicap", "1.5")):
+            corrupted = dict(row, handicap_research_decision=dict(row["handicap_research_decision"], **{field: value}))
+            self.assertEqual(_forward_decision(corrupted, NOW+timedelta(seconds=5))["state"], "forward_decision_unavailable")
+        self.assertEqual(self.apply([self.quote()],window="close"),"closing_comparison_only")
+
+    def test_bad_evidence_cannot_fill(self):
+        self.assertEqual(paper.seal(self.db, dict(self.meta, league="kor"), self.listing, NOW)["state"],
+                         "no_registered_handicap_history")
+        with patch("polymarket861.football11.fixture_forecasts._team_forecast", return_value={"model":"M0"}):
+            self.assertEqual(paper.seal(self.db, self.meta, self.listing, NOW)["state"], "missing_team_margin_forecast")
+        for field, value in (("kickoff",iso(NOW)),("venue_game_id","119"),("rule_sha256",""),("period","first_half"),
+                             ("gamma_received_at",iso(NOW+timedelta(minutes=2))),("home_id","1912")):
+            with self.subTest(field=field):
+                self.assertEqual(self.apply([dict(self.quote(), **{field:value})]), "ineligible_quote_evidence")
+        away = self.quote()
+        away["sides"]["away"]["handicap"] = "-0.5"
+        self.assertEqual(self.apply([away]), "ineligible_quote_evidence")
+        short = self.quote()
+        short["sides"]["away"]["gross_shares"] = "9"
+        self.assertEqual(self.apply([short]), "ineligible_quote_evidence")
+        other = self.quote("1.5")
+        other.update(market_id="45",condition_id="0x"+"d"*64,book_sha256="a"*64)
+        other["sides"]["home"]["token"]="211"
+        other["sides"]["away"]["token"]="212"
+        self.assertEqual(self.apply([other,self.quote()]), "ineligible_quote_evidence")
+        self.assertEqual(self.apply([self.quote()],at=NOW+timedelta(minutes=3)), "ineligible_quote_evidence")
+        self.assertEqual(paper.record(self.db, self.fid, "T-180m", self.seal, [self.quote()],
+                                      NOW+timedelta(seconds=4), clock=lambda: NOW+timedelta(seconds=62))["state"],
+                         "decision_window_or_price_expired")
+        self.assertEqual(self.apply([],model=dict(self.seal,home_cover={})), "invalid_seal")
+        self.assertEqual(paper.positions(self.db,"por",NOW+timedelta(days=1)), [])
+
+    def test_away_direction_net_cost_and_minimum_edge(self):
+        q = self.quote()
+        q["sides"]["home"].update(cost_per_net_share=".98",spent="19.5510")
+        self.assertEqual(self.apply([q]),"net_edge_below_0.03")
+        q["sides"]["away"].update(cost_per_net_share=".04",spent=".7980")
+        self.assertEqual(self.apply([q]),"research_paper_fill_recorded")
+        p, = paper.positions(self.db,"por",NOW+timedelta(hours=30))
+        self.assertEqual((p["direction"],p["team_handicap"]),("away","0.5"))
+        self.assertEqual(Decimal(p["probability"]), 1-Decimal(self.seal["home_cover"]["-0.5"]))
+
+    def test_native_payout_and_verified_score_required_and_revisable(self):
+        self.apply([self.quote()])
+        later = NOW+timedelta(hours=8)
+        p, = paper.positions(self.db,"por",later)
+        self.assertEqual(settlement.value(self.db,p,later)["state"],"awaiting_native_payout")
+        native = dict(condition_id=p["condition_id"], market_slug=p["market_slug"], event_slug=p["fixture"],
+                      resolved=True,closed=True)
+        def receipt(token, data, stamp):
+            raw = json.dumps({"data": data}).encode()
+            storage.receipt(self.db,"resolution","handicap-settlement:"+token,settlement.ENDPOINT+"?token_id="+token,
+                            iso(stamp),iso(stamp),200,"ok",body=raw)
+        for index, side in enumerate(("token","opposite")):
+            receipt(p[side], [dict(native,token_id=p[side],opposite_token_id=p["opposite" if index==0 else "token"],
+                                   outcome=p["opposite_outcome" if index else "outcome"],outcome_index=index,
+                                   final_price=1-index)],later)
+        self.assertEqual(settlement.value(self.db,p,later)["state"],"awaiting_verified_regulation_score")
+        with patch.object(settlement, "_score", return_value=([1,0],["1"*64,"2"*64])):
+            outcome = settlement.portfolio(self.db,[p],later)
+            self.assertEqual(outcome["settled_positions"],1)
+            self.assertEqual(Decimal(outcome["realized_pnl"]), Decimal("19.95")-Decimal("3.9900"))
+        with patch.object(settlement,"_score",return_value=([0,1],["1"*64,"2"*64])):
+            self.assertEqual(settlement.value(self.db,p,later)["state"],"score_and_payout_disagree")
+        receipt(p["token"],[],later+timedelta(seconds=1))
+        self.assertEqual(settlement.value(self.db,p,later+timedelta(seconds=1))["state"],"invalid_or_conflicting_settlement_evidence")

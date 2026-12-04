@@ -1,0 +1,274 @@
+{
+  "format": "football11-verified-fixture-identity-bindings-v1",
+  "verified_at": "2026-12-04T16:06:41.064636Z",
+  "clock_scope": "Bindings were first verified at verified_at against actual retained originals. Before that time ordinary name matching keeps its previous behavior. Each added binding is for the stated league, season, fixture, exact kickoff and both directed teams.",
+  "method": "Decompress and verify archived original SHA-256 and retained source policy; reparse each BSD fixture and each matching Gamma base/complement entry in the registered league series; verify team IDs, names, direction, and scheduled kickoff. Assign each candidate by its complete directed pair from all candidates with that kickoff.",
+  "fixtures": [
+    {
+      "league": "ere",
+      "kickoff": "2026-12-04T19:00:00.000000Z",
+      "bsd_event": 210931,
+      "gamma_game": "90111664",
+      "gamma_slug": "ere-tel-gro-2026-12-04",
+      "season_id": 1268,
+      "sources": {
+        "bsd": {
+          "sha256": "84511fce240b8ba8a616c4349d6dc5e7af219be40f73700ace65abcad056a613",
+          "requested_at": "2026-12-04T08:01:33.569823Z",
+          "received_at": "2026-12-04T08:01:35.672626Z"
+        },
+        "gamma": {
+          "sha256": "e715fd3e907b5fe653d53cd967ed269ca35542f6667c13a936f02d7068ed79b2",
+          "requested_at": "2026-12-04T15:37:31.151694Z",
+          "received_at": "2026-12-04T15:37:35.059269Z"
+        }
+      },
+      "gamma_event_ids": [
+        "1485925",
+        "1501986"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 179,
+          "bsd_name": "SC Telstar",
+          "gamma_id": "115313",
+          "gamma_name": "Telstar 1963"
+        },
+        "away": {
+          "bsd_id": 181,
+          "bsd_name": "FC Groningen",
+          "gamma_id": "115289",
+          "gamma_name": "FC Groningen"
+        }
+      }
+    },
+    {
+      "league": "jap",
+      "kickoff": "2026-12-05T04:00:00.000000Z",
+      "bsd_event": 212357,
+      "gamma_game": "90113112",
+      "gamma_slug": "jap-jef-kas-2026-12-04",
+      "season_id": 1518,
+      "sources": {
+        "bsd": {
+          "sha256": "933dc2e091e8cf0a2816c93032a151c0216e5d90c58df58caaea7e0d9c9e4b5d",
+          "requested_at": "2026-12-04T12:02:23.257605Z",
+          "received_at": "2026-12-04T12:02:24.549614Z"
+        },
+        "gamma": {
+          "sha256": "edefd9ad2308c12eb170efc8ee40d5533f596e0e3c241ac883d4db55ca6d73a6",
+          "requested_at": "2026-12-04T15:37:40.049714Z",
+          "received_at": "2026-12-04T15:37:42.058502Z"
+        }
+      },
+      "gamma_event_ids": [
+        "1471354",
+        "1473619"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 1934,
+          "bsd_name": "JEF United Chiba",
+          "gamma_id": "3283246",
+          "gamma_name": "JEF United Ichihara Chiba"
+        },
+        "away": {
+          "bsd_id": 1937,
+          "bsd_name": "Kashima Antlers",
+          "gamma_id": "119040",
+          "gamma_name": "Kashima Antlers"
+        }
+      }
+    },
+    {
+      "league": "jap",
+      "kickoff": "2026-12-05T06:00:00.000000Z",
+      "bsd_event": 212355,
+      "gamma_game": "90113115",
+      "gamma_slug": "jap-cer-hol-2026-12-05",
+      "season_id": 1518,
+      "sources": {
+        "bsd": {
+          "sha256": "933dc2e091e8cf0a2816c93032a151c0216e5d90c58df58caaea7e0d9c9e4b5d",
+          "requested_at": "2026-12-04T12:02:23.257605Z",
+          "received_at": "2026-12-04T12:02:24.549614Z"
+        },
+        "gamma": {
+          "sha256": "edefd9ad2308c12eb170efc8ee40d5533f596e0e3c241ac883d4db55ca6d73a6",
+          "requested_at": "2026-12-04T15:37:40.049714Z",
+          "received_at": "2026-12-04T15:37:42.058502Z"
+        }
+      },
+      "gamma_event_ids": [
+        "1471913",
+        "1473616"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 1938,
+          "bsd_name": "Cerezo Osaka",
+          "gamma_id": "119036",
+          "gamma_name": "Cerezo Ōsaka"
+        },
+        "away": {
+          "bsd_id": 1947,
+          "bsd_name": "Mito Hollyhock",
+          "gamma_id": "3283245",
+          "gamma_name": "FC Mito Holly Hock"
+        }
+      }
+    },
+    {
+      "league": "kor",
+      "kickoff": "2026-12-05T05:00:00.000000Z",
+      "bsd_event": 643060,
+      "gamma_game": "90123739",
+      "gamma_slug": "kor-jej-bch-2026-12-05",
+      "season_id": 1288,
+      "sources": {
+        "bsd": {
+          "sha256": "57189694d517ad3b6a2aeddca42a4917a1988b504ae9814b286c264dd2240e50",
+          "requested_at": "2026-12-04T09:02:45.774185Z",
+          "received_at": "2026-12-04T09:02:46.252377Z"
+        },
+        "gamma": {
+          "sha256": "0a4bb65d9b8a3ec0bb843f99fb83cca8c999bf7223028b6368decd29aa51d98f",
+          "requested_at": "2026-12-04T15:37:46.859733Z",
+          "received_at": "2026-12-04T15:37:47.556015Z"
+        }
+      },
+      "gamma_event_ids": [
+        "1488259",
+        "1492226"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 1956,
+          "bsd_name": "Jeju SK",
+          "gamma_id": "177964",
+          "gamma_name": "Jeju SK FC"
+        },
+        "away": {
+          "bsd_id": 1955,
+          "bsd_name": "Bucheon FC 1995",
+          "gamma_id": "229759",
+          "gamma_name": "Bucheon FC 1995"
+        }
+      }
+    },
+    {
+      "league": "scop",
+      "kickoff": "2026-12-05T15:00:00.000000Z",
+      "bsd_event": 211201,
+      "gamma_game": "90113944",
+      "gamma_slug": "scop-abe-dun-2026-12-05",
+      "season_id": 1355,
+      "sources": {
+        "bsd": {
+          "sha256": "a96927cb16ae5433b2fa5ba31574080aea199c744dd3036826420b1b4a319e19",
+          "requested_at": "2026-12-04T06:00:16.973528Z",
+          "received_at": "2026-12-04T06:00:20.767696Z"
+        },
+        "gamma": {
+          "sha256": "5acb5c223c85ce7df30a3ca3d2fe8a72673baebcea873fa72bba3a507eecb997",
+          "requested_at": "2026-12-04T15:37:37.857076Z",
+          "received_at": "2026-12-04T15:37:39.755769Z"
+        }
+      },
+      "gamma_event_ids": [
+        "1490278",
+        "1492536"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 232,
+          "bsd_name": "Aberdeen",
+          "gamma_id": "218331",
+          "gamma_name": "Aberdeen FC"
+        },
+        "away": {
+          "bsd_id": 227,
+          "bsd_name": "Dundee United",
+          "gamma_id": "218342",
+          "gamma_name": "Dundee United FC"
+        }
+      }
+    },
+    {
+      "league": "scop",
+      "kickoff": "2026-12-05T15:00:00.000000Z",
+      "bsd_event": 211202,
+      "gamma_game": "90113946",
+      "gamma_slug": "scop-cel-joh-2026-12-05",
+      "season_id": 1355,
+      "sources": {
+        "bsd": {
+          "sha256": "a96927cb16ae5433b2fa5ba31574080aea199c744dd3036826420b1b4a319e19",
+          "requested_at": "2026-12-04T06:00:16.973528Z",
+          "received_at": "2026-12-04T06:00:20.767696Z"
+        },
+        "gamma": {
+          "sha256": "5acb5c223c85ce7df30a3ca3d2fe8a72673baebcea873fa72bba3a507eecb997",
+          "requested_at": "2026-12-04T15:37:37.857076Z",
+          "received_at": "2026-12-04T15:37:39.755769Z"
+        }
+      },
+      "gamma_event_ids": [
+        "1490283",
+        "1492533"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 132,
+          "bsd_name": "Celtic",
+          "gamma_id": "218330",
+          "gamma_name": "Celtic FC"
+        },
+        "away": {
+          "bsd_id": 1362,
+          "bsd_name": "St. Johnstone",
+          "gamma_id": "218332",
+          "gamma_name": "St Johnstone FC"
+        }
+      }
+    },
+    {
+      "league": "scop",
+      "kickoff": "2026-12-05T15:00:00.000000Z",
+      "bsd_event": 211205,
+      "gamma_game": "90113945",
+      "gamma_slug": "scop-mot-kil-2026-12-05",
+      "season_id": 1355,
+      "sources": {
+        "bsd": {
+          "sha256": "a96927cb16ae5433b2fa5ba31574080aea199c744dd3036826420b1b4a319e19",
+          "requested_at": "2026-12-04T06:00:16.973528Z",
+          "received_at": "2026-12-04T06:00:20.767696Z"
+        },
+        "gamma": {
+          "sha256": "5acb5c223c85ce7df30a3ca3d2fe8a72673baebcea873fa72bba3a507eecb997",
+          "requested_at": "2026-12-04T15:37:37.857076Z",
+          "received_at": "2026-12-04T15:37:39.755769Z"
+        }
+      },
+      "gamma_event_ids": [
+        "1490281",
+        "1492534"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 225,
+          "bsd_name": "Motherwell",
+          "gamma_id": "218337",
+          "gamma_name": "Motherwell FC"
+        },
+        "away": {
+          "bsd_id": 223,
+          "bsd_name": "Kilmarnock",
+          "gamma_id": "218336",
+          "gamma_name": "Kilmarnock FC"
+        }
+      }
+    }
+  ]
+}

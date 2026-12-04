@@ -247,9 +247,12 @@ def project_rows(now, snapshots, output, archive=None):
                 row = {k: raw[k] for k in ("sport", "league", "game_id", "fixture", "home", "away", "kickoff",
                                               "fixture_date", "timezone", "schedule_received_at", "schedule_known_at", "schedule_source",
                                               "schedule_sha256", "schedule_receipt_sha256", "binding_state", "archive_recovery_allowed",
-                                              "venue_home", "venue_away", "venue_event_id", "home_abbr", "away_abbr") if k in raw}
+                                              "venue_home", "venue_away", "venue_event_id", "venue_game_id", "venue_home_id",
+                                              "venue_away_id", "home_abbr", "away_abbr") if k in raw}
                 if row.get("kickoff"):
                     row["kickoff"] = rules.iso(earliest)
+                if group == "eleven" and current and isinstance(raw.get("handicap_research_decision"), dict):
+                    row["handicap_research_decision"] = raw["handicap_research_decision"]
                 key = game_key(row)
                 if isinstance(raw.get("reasons"), list):
                     reasons[key].update(v for v in raw["reasons"] if isinstance(v, str))
@@ -289,6 +292,7 @@ def project_rows(now, snapshots, output, archive=None):
         forecasts[key].update(probabilities=None, forecast_status="unavailable", model=None, research_only=True, archive_recovery_allowed=False)
         forecasts[key].pop("model_probabilities", None)
         forecasts[key].pop("handicap_model", None)
+        forecasts[key].pop("handicap_research_decision", None)
         reasons[key].add("conflicting_fixture_or_forecast")
 
     recover_leagues = {league for league, status in coverage.items() if status["schedule_status"] != "ok"}

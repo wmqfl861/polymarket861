@@ -181,7 +181,11 @@ def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
                "schedule_source": source, "schedule_received_at": clock, "schedule_receipt_sha256": sha,
                "schedule_known_at": known_at, "as_of": checked, "research_only": True, "binding_state": meta["binding_state"]}
         if listing and meta["binding_state"] == "bound":
-            row.update(venue_home=listing["home"], venue_away=listing["away"])
+            row.update(venue_home=listing["home"], venue_away=listing["away"], venue_game_id=listing["game_id"],
+                       venue_home_id=listing["home_id"], venue_away_id=listing["away_id"])
+        if code == "kor":
+            from .handicap_paper import history_scope
+            row["handicap_history_gap"] = history_scope(db, meta, checked)
         collisions = _overlaps_schedule(meta, listing, known)
         if collisions:
             overlaps.append({**row, "possible_schedule_ids": collisions, "reason": "unbound_venue_same_club_and_kickoff"})

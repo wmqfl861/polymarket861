@@ -225,6 +225,65 @@ def _evaluate(row, venue, markets, picks, detail, checked_at, models, gap):
     return result
 
 
+def _forward_decision(row, now):
+    """Display the independent window collector with the clock of this scan."""
+    from polymarket861.store import digest
+
+    held = "research_paper_position_open"
+    observed = row.get("handicap_research_decision")
+    unavailable = {"state": "forward_decision_unavailable", "mode": "research_only"}
+    if not isinstance(observed, dict) or observed.get("mode") != "research_only":
+        return unavailable
+    if observed.get("state") not in ("research_pick", held):
+        return {k: observed[k] for k in ("mode", "state", "latest_window_attempt") if k in observed}
+    try:
+        payload = {k: v for k, v in observed.items() if k not in
+                   ("state", "mode", "position_sha256", "latest_window_attempt")}
+        if digest(payload) != observed["position_sha256"]:
+            return unavailable
+        model = observed["model_seal"]
+        seal = {k: v for k, v in model.items() if k != "seal_sha256"}
+        side, window = observed["direction"], observed["window"]
+        gamma = rules.instant(observed["gamma_received_at"])
+        book = rules.instant(observed["book_received_at"])
+        decided, until = (rules.instant(observed[k]) for k in ("decided_at", "valid_until"))
+        kickoff = rules.instant(row["kickoff"])
+        minutes = {"T-180m": 180, "T-30m": 30}[window]
+        end = kickoff - timedelta(minutes=minutes)
+        cost, edge, probability = (rules.number(observed[k]) for k in ("cost_per_net_share", "net_edge", "probability"))
+        line = rules.number(observed["home_line"])
+        if line not in (Decimal("-1.5"), Decimal("-.5"), Decimal(".5"), Decimal("1.5")):
+            return unavailable
+        cover = rules.unit(model["home_cover"][str(line)])
+        if (row.get("binding_state") != "bound" or row["fixture"] != observed["fixture"] or
+                row["league"] != observed["league"] or rules.instant(observed["kickoff"]) != kickoff or
+                (row["venue_home"], row["venue_away"]) != (model["home"], model["away"]) or
+                any(str(row[key]) != str(model[native]) for key, native in
+                    (("venue_game_id", "venue_game_id"), ("venue_home_id", "home_id"), ("venue_away_id", "away_id"))) or
+                any(model[k] != observed[k] for k in ("league", "fixture_key", "venue_game_id", "fixture", "kickoff")) or
+                model["model"] != "M1" or side not in ("home", "away") or row["game_id"] != observed["fixture_key"]
+                or observed["team"] != model[side] or
+                rules.number(observed["team_handicap"]) != (line if side == "home" else -line) or
+                probability != (cover if side == "home" else 1-cover) or
+                model["policy"] != "football11-forward-handicap-paper-v1" or model["policy"] != observed["policy"] or
+                digest(seal) != model["seal_sha256"] or not SHA.fullmatch(observed["book_sha256"]) or
+                not CONDITION.fullmatch(observed["condition_id"]) or not SHA.fullmatch(observed["rule_sha256"]) or
+                not end-timedelta(minutes=2) <= rules.instant(model["as_of"]) <= rules.instant(observed["gamma_requested_at"])
+                <= gamma <= rules.instant(observed["book_requested_at"]) <= book <= decided <= until <= end or
+                until > book+timedelta(seconds=90) or decided > now or not 0 < cost < 1 or not 0 <= probability <= 1 or
+                edge != probability - cost or edge < Decimal(".03")):
+            return unavailable
+        live = (now < until and observed["state"] == "research_pick" and row.get("schedule_status") == "published"
+                and not row.get("recovered_from_archive") and row.get("model") == "M1"
+                and row["game_id"] == observed["fixture_key"] and row.get("evidence_sha256") == model["evidence_sha256"])
+        fields = ("direction", "team", "team_handicap", "window", "probability", "net_edge", "cost_per_net_share",
+                  "spent", "gross_shares", "net_shares", "decided_at", "valid_until", "condition_id", "book_sha256",
+                  "position_sha256")
+        return {**{k: observed[k] for k in fields}, "mode": "research_only", "state": "research_pick" if live else held}
+    except (KeyError, ValueError, TypeError, ArithmeticError):
+        return unavailable
+
+
 def project_handicaps(output, odds, now, *, detail=False):
     """Use one catalogue and its matching book observations for every fixture in this scan."""
     report = {}
@@ -297,6 +356,10 @@ def project_handicaps(output, odds, now, *, detail=False):
                 row["handicap"] = {"state": state, "recommendation": "not_recommended", "reasons": [state],
                                    "listed_lines": 0, "verified_lines": 0, "two_sided_lines": 0, "priced_model_lines": 0}
             row["handicap"]["model_reference"] = _reference(models, row["model"]) if models else None
+            if league in STUDY_LEAGUES:
+                forward = _forward_decision(row, now)
+                row["handicap_research_decision"] = forward
+                row["handicap"]["forward_research"] = forward
             if model_gap and model_gap not in row["handicap"]["reasons"]:
                 row["handicap"]["reasons"].append(model_gap)
             counts[state] += 1
@@ -314,6 +377,10 @@ def project_handicaps(output, odds, now, *, detail=False):
                           "priced_model_lines": sum(r["handicap"]["priced_model_lines"] for r in games),
                           "unbound_venue_fixtures": unbound, "invalid_catalogue_fixtures": bad_fixtures[league],
                           "fixture_states": dict(counts)}
+    output["football11_handicap_research_picks"] = [
+        {key: row[key] for key in ("league", "game_id", "fixture", "kickoff", "home", "away")} |
+        row["handicap_research_decision"] for row in rows
+        if row.get("handicap_research_decision", {}).get("state") == "research_pick"]
     return {"checked_at": rules.iso(now), "odds_checked_at": odds.get("checked_at"),
             "comparison": "model_probability_minus_same_batch_best_ask_before_fees",
             "known_games": len(rows), "leagues": report}

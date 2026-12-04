@@ -13,6 +13,7 @@ from ..store import instant, iso
 from .registry import FAMILIES, SLOTS
 
 CONDITION = re.compile(r"0x[0-9a-fA-F]{64}")
+PILOT_GROSS_SHARES = Decimal("20")
 
 
 def event_identity(event, profile, now, end):
@@ -210,13 +211,13 @@ def cost_20(market, data, asks, at, mid):
             if price % tick or not 0 < price < 1 or qty <= 0:
                 raise ValueError("invalid_ladder")
             depth.append((price, qty, price, price))
-        gross_target = Decimal(20)
+        gross_target = PILOT_GROSS_SHARES
         filled = ledger_rules.price_fill(depth, gross_target, fee)
         if filled["gross"] != gross_target or filled["net"] <= 0:
             raise ValueError("insufficient_20_share_depth")
         return {"cost_state": "ok", "cost_per_net_share": str(filled["cost"]),
                 "cost_minus_mid": str(filled["cost"] - Decimal(mid)), "gross_shares": str(filled["gross"]),
-                "net_shares": str(filled["net"]), "fee_policy": fee["version"],
+                "net_shares": str(filled["net"]), "spent": str(filled["spent"]), "fee_policy": fee["version"],
                 "fees_paid": str(filled["fees"]), "research_fee_assumption": bool(fee.get("research_assumption"))}
     except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
         return {"cost_state": "unavailable", "cost_reason": str(exc)}

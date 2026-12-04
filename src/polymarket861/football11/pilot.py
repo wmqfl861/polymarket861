@@ -6,10 +6,11 @@ import unicodedata
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from pathlib import Path
 
 from .. import market_provider as public
 from ..store import digest, instant, iso
-from . import calendar, markets, storage
+from . import calendar, markets, pilot_handicaps, storage
 from .http import Reader
 from .registry import SLOTS
 
@@ -27,12 +28,14 @@ def _name(text):
     return "".join(c for c in unicodedata.normalize("NFKD", str(text or "")).casefold() if c.isalnum())
 
 
-def _same_names(game, market):
+def _same_names(code, game, market, at):
+    from .team_bindings import registered_fixture
+
     return all(
         _name(game[side]) in {_name(market[side]), _name(market.get("aliases", {}).get(side))}
         and bool(_name(game[side]))
         for side in ("home", "away")
-    )
+    ) or registered_fixture(code, game, market, at)
 
 
 def _archive(db, code, now):
@@ -113,6 +116,8 @@ def _games(db, code, now, *, bsd_rows=None):
             "binding_state": failure or (state if state != "ok" else "bound" if listing else "not_listed"),
         }
         if source == "official":
+            meta["bsd_home_id"] = game.get("bsd_home_id")
+            meta["bsd_away_id"] = game.get("bsd_away_id")
             meta["calendar_sha256"] = game["calendar_sha256"]
             meta["calendar_received_at"] = game["calendar_received_at"]
         result.append((meta, listing))
@@ -139,7 +144,7 @@ def _games(db, code, now, *, bsd_rows=None):
         if bid in linked or game["status"] not in PREGAME or game["replaced_by"]:
             continue
         candidates[bid] = [
-            m for m in market.values() if m["kickoff"] == game["kickoff"] and _same_names(game, m)
+            m for m in market.values() if m["kickoff"] == game["kickoff"] and _same_names(code, game, m, at)
         ]
         for listing in candidates[bid]:
             owners[listing["fixture"]].append(bid)
@@ -161,6 +166,7 @@ def schedule(db, code, now):
     with db:
         db.execute("BEGIN IMMEDIATE")
         db.execute("INSERT OR IGNORE INTO pilot_leagues VALUES(?,?)", (code, at))
+        db.execute("INSERT OR IGNORE INTO pilot_handicap_leagues VALUES(?,?)", (code, at))
         previous = {
             r["key"]: r
             for r in db.execute("SELECT * FROM pilot_fixtures WHERE league=? AND active=1", (code,))
@@ -221,7 +227,7 @@ def _identity(event, expected, profile, now):
     return bound
 
 
-def _bindings(reader, profile, listing, subject, start, end):
+def _bindings(reader, profile, listing, subject, start, end, handicap_pages):
     base = listing["fixture"]
     ids = listing.get("event_ids") or {}
     if not ids.get(base):
@@ -260,6 +266,7 @@ def _bindings(reader, profile, listing, subject, start, end):
         try:
             bound = _identity(event, listing, profile, instant(sample.at))
             raw_sha = reader.db.execute("SELECT sha FROM receipts WHERE id=?", (sample.id,)).fetchone()[0]
+            handicap_pages.append((event, sample, raw_sha))
             for m in event.get("markets") or []:
                 try:
                     hit = (
@@ -337,6 +344,7 @@ def same_schedule(db, code, meta, listing, planned_at, receipt_at):
             return bool(
                 current["binding_state"] == "bound"
                 and observed
+                and all(current.get(k) == meta.get(k) for k in ("source", "key", "kickoff", "home_id", "away_id"))
                 and all(
                     observed.get(k) == listing.get(k)
                     for k in ("fixture", "kickoff", "game_id", "home_id", "away_id")
@@ -345,7 +353,20 @@ def same_schedule(db, code, meta, listing, planned_at, receipt_at):
     return False
 
 
-def observe(reader, profile, item):
+def _current_fixture(row, meta):
+    if not row or not row["active"]:
+        return False
+    present = json.loads(row["document"])
+    return all(present.get(k) == meta.get(k) for k in (
+        "league", "source", "key", "kickoff", "home_id", "away_id", "binding_state", "gamma_slug"))
+
+
+def _capture_handicaps(path, client, clock, profile, item, attempt, subject, pages, failure, model):
+    with storage.database(path, write=True) as db:
+        pilot_handicaps.capture(Reader(db, client, clock=clock), profile, item, attempt, subject, pages, failure, model)
+
+
+def observe(reader, profile, item, *, path=None):
     fid, window, meta, listing = item
     start, end = bounds(meta["kickoff"], window)
     now = reader.clock()
@@ -364,51 +385,70 @@ def observe(reader, profile, item):
             "INSERT INTO pilot_attempts(fixture,window,started,finished,scan,gamma,slots) VALUES(?,?,?,?,?,'[]',?)",
             (fid, window, iso(now), iso(now), meta["scan_id"], json.dumps(pending)),
         ).lastrowid
+        pilot_handicaps.start(reader.db, attempt)
     current = reader.db.execute("SELECT active,document FROM pilot_fixtures WHERE id=?", (fid,)).fetchone()
     failure = meta["binding_state"] if meta["binding_state"] != "bound" else None
-    if not current or not current["active"]:
+    if not _current_fixture(current, meta):
         failure = "schedule_or_binding_changed"
-    bindings, gamma = {}, []
+    model_failure = failure
+    if not failure and not same_schedule(reader.db, profile.code, meta, listing,
+                                         meta.get("planned_at", iso(now)), iso(reader.clock())):
+        model_failure = "schedule_or_binding_changed"
+    model = pilot_handicaps.seal(reader, attempt, meta, listing, model_failure)
+    bindings, gamma, handicap_pages = {}, [], []
     if not failure:
-        bindings, gamma, failure = _bindings(reader, profile, listing, subject, start, end)
+        bindings, gamma, failure = _bindings(reader, profile, listing, subject, start, end, handicap_pages)
     result = pending
     with reader.db:
         reader.db.execute("UPDATE pilot_attempts SET gamma=? WHERE id=?", (json.dumps(gamma), attempt))
-    for slot in SLOTS:
-        values = bindings.get(slot, {})
-        state = failure or (
-            "not_listed" if not values else "ambiguous_contract" if len(values) != 1 else None
-        )
-        if state:
-            row = {"state": state}
-        elif reader.clock() > end:
-            row = {"state": "window_closed"}
-        else:
-            market = next(iter(values.values()))
-            row = markets.book(reader, subject + ":" + slot, market, meta["kickoff"])
-            if row["state"] == "two_sided_observed":
-                if not start <= instant(row["requested_at"]) <= instant(row["received_at"]) <= end:
-                    row["state"] = "quote_received_outside_window"
-                elif not same_schedule(
-                    reader.db,
-                    profile.code,
-                    meta,
-                    listing,
-                    meta.get("planned_at", iso(now)),
-                    row["received_at"],
-                ):
-                    row["state"] = "schedule_or_binding_changed"
+    if path is None:
+        file = reader.db.execute("SELECT file FROM pragma_database_list WHERE name='main'").fetchone()[0]
+        if not file:
+            raise ValueError("the fixed-window pilot requires its dedicated football11 database")
+        path = Path(file).parent
+    # The two readers share only the immutable Gamma originals and the thread-safe HTTP pool.
+    # A slow GET in either family cannot consume the other family's fixed observation window.
+    with ThreadPoolExecutor(max_workers=1) as extra:
+        handicap = extra.submit(_capture_handicaps, path, reader.client, reader.clock, profile, item, attempt,
+                                subject, handicap_pages, failure, model)
+        try:
+            for slot in SLOTS:
+                values = bindings.get(slot, {})
+                state = failure or (
+                    "not_listed" if not values else "ambiguous_contract" if len(values) != 1 else None
+                )
+                if state:
+                    row = {"state": state}
+                elif reader.clock() > end:
+                    row = {"state": "window_closed"}
                 else:
-                    row["lineups"] = _lineup(reader.db, meta, row["received_at"])
-        # Commit independently: if a later request times out, already witnessed
-        # quotes can still be selected using their own clocks.
-        row["evaluated_at"] = iso(reader.clock())
-        result[slot] = row
-        with reader.db:
-            reader.db.execute(
-                "UPDATE pilot_attempts SET finished=?, slots=? WHERE id=?",
-                (row["evaluated_at"], json.dumps(result), attempt),
-            )
+                    market = next(iter(values.values()))
+                    row = markets.book(reader, subject + ":" + slot, market, meta["kickoff"])
+                    if row["state"] == "two_sided_observed":
+                        if not start <= instant(row["requested_at"]) <= instant(row["received_at"]) <= end:
+                            row["state"] = "quote_received_outside_window"
+                        elif not same_schedule(
+                            reader.db,
+                            profile.code,
+                            meta,
+                            listing,
+                            meta.get("planned_at", iso(now)),
+                            row["received_at"],
+                        ):
+                            row["state"] = "schedule_or_binding_changed"
+                        else:
+                            row["lineups"] = _lineup(reader.db, meta, row["received_at"])
+                # Commit independently: if a later request times out, already witnessed
+                # quotes can still be selected using their own clocks.
+                row["evaluated_at"] = iso(reader.clock())
+                result[slot] = row
+                with reader.db:
+                    reader.db.execute(
+                        "UPDATE pilot_attempts SET finished=?, slots=? WHERE id=?",
+                        (row["evaluated_at"], json.dumps(result), attempt),
+                    )
+        finally:
+            handicap.result()
     return "observed"
 
 
@@ -421,7 +461,7 @@ def run(path, profiles, client, *, clock):
     def execute(item):
         profile, job = item
         with storage.database(path, write=True) as db:
-            return observe(Reader(db, client, clock=clock), profile, job)
+            return observe(Reader(db, client, clock=clock), profile, job, path=path)
 
     with ThreadPoolExecutor(max_workers=12) as pool:
         return dict(Counter(pool.map(execute, attempted)))

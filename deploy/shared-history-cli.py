@@ -16,7 +16,7 @@ def main():
         else:
             break
     if len(args) > i + 1 and args[i] == "football11" and args[i + 1] in (
-        "backtest", "form-replay", "handicap-replay", "lineup-replay", "lineup-score",
+        "backtest", "form-replay", "handicap-replay", "k1-handicap-replay", "lineup-replay", "lineup-score",
     ):
         # The deployment binds this companion link to the dedicated eleven-league
         # CLI for the registered archive and point-in-time research replays.
