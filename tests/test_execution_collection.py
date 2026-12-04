@@ -272,6 +272,59 @@ class ExecutionCollectionTests(TestCase):
     def test_queued_primary_does_not_hedge_before_dispatch(self):
         self.expect_one_native_read_during_local_delay("_fetch")
 
+    def check_primary_finishes_before_hedge_dispatch(self, primary_tokens, hedge_tokens):
+        self.order("11")
+        self.order("22", mode="research")
+        hedge_reserved, saving, release = threading.Event(), threading.Event(), threading.Event()
+        fetch, archive = market_archive._fetch, market_archive.archive_bytes
+        calls = []
+
+        def get(url, params, *, timeout):
+            calls.append(list(params["token_ids"]))
+            if len(calls) == 1:
+                self.assertTrue(hedge_reserved.wait(3))
+                tokens = primary_tokens
+            else:
+                tokens = params["token_ids"]
+            return receipt([book(t) for t in tokens], url, TARGET, TARGET + len(calls) * 0.25 * SECOND)
+
+        def queue_hedge(*args, **kwargs):
+            if kwargs["metadata"]["leg"] == "hedge":
+                hedge_reserved.set()
+                self.assertTrue(saving.wait(3))
+            return fetch(*args, **kwargs)
+
+        def save(*args, **kwargs):
+            if kwargs["metadata"]["leg"] == "primary":
+                saving.set()
+                self.assertTrue(release.wait(4))
+            return archive(*args, **kwargs)
+
+        with (patch.object(execution_books, "_HEDGE_AFTER", 0.02),
+              patch.object(market_provider, "get", side_effect=get),
+              patch.object(market_archive, "_fetch", side_effect=queue_hedge),
+              patch.object(market_archive, "archive_bytes", side_effect=save),
+              ThreadPoolExecutor(1) as pool):
+            result = pool.submit(self.run_slot)
+            try:
+                self.assertTrue(saving.wait(3))
+                self.assertEqual(calls, [["11", "22"]])
+            finally:
+                release.set()
+            report = result.result(timeout=5)
+        self.assertEqual(calls, [["11", "22"]] + ([hedge_tokens] if hedge_tokens else []))
+        self.assertEqual(report["hedge_started"], bool(hedge_tokens))
+        self.assertEqual({r["token_id"] for r in report["observations"] if r.get("asks")}, {"11", "22"})
+        with closing(market_archive.database(self.root)) as db:
+            rows = db.execute("SELECT tokens FROM ma_execution_attempts WHERE leg='hedge'").fetchall()
+            self.assertEqual([json.loads(row[0]) for row in rows], [hedge_tokens] if hedge_tokens else [])
+
+    def test_reserved_hedge_skips_if_complete_primary_returned_before_dispatch(self):
+        self.check_primary_finishes_before_hedge_dispatch(["11", "22"], [])
+
+    def test_reserved_hedge_narrows_if_partial_primary_returned_before_dispatch(self):
+        self.check_primary_finishes_before_hedge_dispatch(["11"], ["22"])
+
     def test_recovery_rechecks_the_result_if_the_primary_finished_during_owner_probe(self):
         self.order("11")
         saving, release = threading.Event(), threading.Event()

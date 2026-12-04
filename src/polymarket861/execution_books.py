@@ -8,6 +8,7 @@ import time
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from contextlib import closing
 from datetime import timedelta
+from functools import partial
 from http.client import HTTPException
 from pathlib import Path
 
@@ -178,6 +179,10 @@ def _claim(root, key, leg, tokens):
         raise
 
 
+class _SkipHedge(Exception):
+    """The reserved hedge no longer needs a native request."""
+
+
 class _PrimaryRequest:
     """Start the hedge clock on actual transport and stop it when the read returns."""
 
@@ -207,12 +212,33 @@ class _PrimaryRequest:
             return state, markets.keys() - seen
         return "deadline", set()
 
+    def hedge(self, primary, stop, url, params, *, timeout):
+        # The worker or the durable claim can be delayed after the threshold.
+        # Check at the transport boundary, including the remaining slot time.
+        remaining = stop - time.monotonic()
+        if remaining <= 0:
+            raise _SkipHedge
+        if self.returned.is_set():
+            done, _ = wait((primary,), timeout=remaining)
+            if not done:
+                raise _SkipHedge
+            state, seen = primary.result()
+            missing = sorted(set(params["token_ids"]) - seen)
+            if not missing or state in {"deferred", "rejected"}:
+                raise _SkipHedge
+            params["token_ids"] = missing  # The archived request and durable leg must name the transmitted subset.
+            remaining = stop - time.monotonic()
+            if remaining <= 0:
+                raise _SkipHedge
+        return provider.get(url, params, timeout=min(timeout, remaining))
+
 
 def _attempt(root, key, leg, markets, deadline, request=None):
     started = time.monotonic()
     received = sha = detail = retry_at = None
     state, observed = "failed", set()
     elapsed = None
+    params = {"token_ids": sorted(markets)}
     bound = archive._DEADLINE.set(deadline)
     try:
         rows, reply, sha = archive._fetch(
@@ -220,7 +246,7 @@ def _attempt(root, key, leg, markets, deadline, request=None):
             "books",
             key[0],
             provider.CLOB + "/books",
-            {"token_ids": sorted(markets)},
+            params,
             attempts=1,
             timeout=_TIMEOUT,
             request=request,
@@ -249,7 +275,7 @@ def _attempt(root, key, leg, markets, deadline, request=None):
         elif not provider.fresh_observation(reply):
             state, detail = "stale", "native HTTP freshness check failed"
         else:
-            by_token = native_rows(rows, markets)
+            by_token = native_rows(rows, params["token_ids"])
             for token, raw in by_token.items():
                 try:
                     book = provider.normalize_book(
@@ -260,8 +286,10 @@ def _attempt(root, key, leg, markets, deadline, request=None):
                 except (ValueError, KeyError, TypeError):
                     continue
             state = "received" if observed else "invalid"
-            if len(observed) != len(markets):
+            if len(observed) != len(params["token_ids"]):
                 detail = "one or more requested books missing or invalid"
+    except _SkipHedge:
+        state = "not_sent"
     except (ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
         detail, retry_at = str(exc), getattr(exc, "retry_at", None)
         code = getattr(exc, "code", None)
@@ -272,25 +300,17 @@ def _attempt(root, key, leg, markets, deadline, request=None):
     finally:
         archive._DEADLINE.reset(bound)
         with closing(archive.database(root)) as db, db:
-            db.execute(
-                "UPDATE ma_execution_attempts SET status=?,received=?,sha=?,elapsed_ms=?,detail=?,retry_at=? "
-                "WHERE fixture=? AND kickoff=? AND target=? AND leg=?",
-                (
-                    state,
-                    received,
-                    sha,
-                    round(
-                        elapsed
-                        if elapsed is not None
-                        else (time.monotonic() - started) * 1000,
-                        3,
-                    ),
-                    detail,
-                    retry_at,
-                    *key,
-                    leg,
-                ),
-            )
+            if state == "not_sent":
+                db.execute("DELETE FROM ma_execution_attempts WHERE fixture=? AND kickoff=? AND target=? "
+                           "AND leg=? AND status='sent'", (*key, leg))
+            else:
+                duration = elapsed if elapsed is not None else (time.monotonic() - started) * 1000
+                db.execute(
+                    "UPDATE ma_execution_attempts SET status=?,received=?,sha=?,elapsed_ms=?,detail=?,retry_at=?,tokens=? "
+                    "WHERE fixture=? AND kickoff=? AND target=? AND leg=?",
+                    (state, received, sha, round(duration, 3), detail, retry_at, store.canonical(params["token_ids"]),
+                     *key, leg),
+                )
     return state, observed
 
 
@@ -458,6 +478,7 @@ def capture(root, fixture, *, kickoff, target, deadline, discovery, research=Fal
         pool = ThreadPoolExecutor(max_workers=2)
         jobs = []
         primary_owner = None
+        hedge_request = None
         try:
             if not prior:
                 primary_owner = _claim(root, key, "primary", markets)
@@ -470,6 +491,8 @@ def capture(root, fixture, *, kickoff, target, deadline, discovery, research=Fal
                         root, key, remaining, deadline
                     )
                 state, missing = request.missing(primary, markets, stop)
+                if state == "sent":
+                    hedge_request = partial(request.hedge, primary, stop)
             elif can_resume and prior["status"] == "sent":
                 state, missing = (
                     "sent",
@@ -501,6 +524,7 @@ def capture(root, fixture, *, kickoff, target, deadline, discovery, research=Fal
                         "hedge",
                         {t: markets[t] for t in missing},
                         deadline,
+                        hedge_request,
                     )
                 )
             if jobs:
