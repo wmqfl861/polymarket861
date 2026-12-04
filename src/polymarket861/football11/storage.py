@@ -111,15 +111,19 @@ _SCHEMA_OBJECTS = {(kind.lower(), name) for kind, name in re.findall(
     r"CREATE (?:UNIQUE )?(TABLE|INDEX) IF NOT EXISTS (\w+)", SCHEMA)}
 
 
+def _application_id(db):
+    return db.execute("PRAGMA application_id").fetchone()[0]
+
+
 def _prepare(db):
-    app = db.execute("PRAGMA application_id").fetchone()[0]
+    app = _application_id(db)
     if app == APP_ID:
         objects = {tuple(r) for r in db.execute("SELECT type,name FROM sqlite_master WHERE type IN ('table','index')")}
         if _SCHEMA_OBJECTS <= objects:
             return
     with db:
         db.execute("BEGIN IMMEDIATE")
-        app = db.execute("PRAGMA application_id").fetchone()[0]
+        app = _application_id(db)
         if app not in (0, APP_ID):
             raise ValueError("foreign database application ID")
         if not app:
@@ -156,8 +160,12 @@ def check_root(path):
             if domains._owner(root) != DOMAIN:
                 raise ValueError("football11 requires a dedicated empty directory")
     for name in (DATABASE, DATABASE + "-journal", DATABASE + "-shm", DATABASE + "-wal"):
+        entry = root / name
         try:
-            st = (root / name).lstat()
+            st = entry.lstat()
+            if name == DATABASE + "-journal" and stat.S_ISREG(st.st_mode) and st.st_nlink == 0:
+                # A concurrent SQLite commit may have unlinked this rollback journal.
+                st = entry.lstat()
         except FileNotFoundError:
             continue
         if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
@@ -188,7 +196,7 @@ def database(path, *, write=False):
         db.execute("PRAGMA foreign_keys=ON")
         if write:
             retry_local("open football11 schema", _prepare, db)
-        elif db.execute("PRAGMA application_id").fetchone()[0] != APP_ID:
+        elif retry_local("read football11 application ID", _application_id, db) != APP_ID:
             raise ValueError("unrecognized football11 database")
         yield db
 

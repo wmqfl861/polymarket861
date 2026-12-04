@@ -2,11 +2,13 @@ import copy
 import json
 import socket
 import sqlite3
+import stat
 import tempfile
 import unittest
 from contextlib import ExitStack, closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
@@ -244,6 +246,81 @@ class FootballElevenTests(unittest.TestCase):
         with patch.object(storage.time, "sleep") as retry:
             with self.assertRaisesRegex(sqlite3.OperationalError, "no such table"):
                 storage.store_rows(self.db, "test", "INSERT INTO missing_table VALUES(?)", [(1,)])
+            retry.assert_not_called()
+
+    def test_only_a_retired_rollback_journal_can_be_rechecked(self):
+        journal = self.data / (storage.DATABASE + "-journal")
+        old = SimpleNamespace(st_mode=stat.S_IFREG, st_nlink=0)
+        lstat = Path.lstat
+        target = self.root / "ordinary"
+        target.touch()
+        for kind in ("missing", "regular", "symlink", "hardlink", "directory", "still_unlinked"):
+            with self.subTest(kind=kind):
+                if kind == "regular":
+                    journal.touch()
+                elif kind == "symlink":
+                    journal.symlink_to(target)
+                elif kind == "hardlink":
+                    journal.hardlink_to(target)
+                elif kind == "directory":
+                    journal.mkdir()
+                reads = []
+
+                def sample(path):
+                    if path == journal:
+                        reads.append(path)
+                        if len(reads) == 1 or kind == "still_unlinked":
+                            return old
+                    return lstat(path)
+
+                try:
+                    with patch.object(Path, "lstat", sample):
+                        if kind in ("missing", "regular"):
+                            self.assertEqual(storage.check_root(self.data), self.data)
+                        else:
+                            with self.assertRaisesRegex(ValueError, "invalid linked football11 database"):
+                                storage.check_root(self.data)
+                    self.assertEqual(len(reads), 2)
+                finally:
+                    if kind == "directory":
+                        journal.rmdir()
+                    else:
+                        journal.unlink(missing_ok=True)
+        for name in (storage.DATABASE, storage.DATABASE + "-wal", storage.DATABASE + "-shm"):
+            with self.subTest(name=name), patch.object(Path, "lstat", lambda p: old if p == self.data / name else lstat(p)):
+                with self.assertRaisesRegex(ValueError, "invalid linked football11 database"):
+                    storage.check_root(self.data)
+
+    def test_read_only_application_id_retries_busy_and_preserves_read_mode(self):
+        connect = sqlite3.connect
+
+        def immediate(*args, **kwargs):
+            return connect(*args, **dict(kwargs, timeout=0))
+
+        self.db.execute("BEGIN EXCLUSIVE")
+        with patch.object(storage.sqlite3, "connect", side_effect=immediate) as opened:
+            with patch.object(storage.time, "sleep", side_effect=lambda _: self.db.rollback()) as retry:
+                with storage.database(self.data) as reader:
+                    self.assertEqual(reader.execute("PRAGMA application_id").fetchone()[0], storage.APP_ID)
+                    with self.assertRaisesRegex(sqlite3.OperationalError, "readonly"):
+                        reader.execute("INSERT INTO quota VALUES('test',1)")
+                retry.assert_called_once()
+            self.db.execute("BEGIN EXCLUSIVE")
+            try:
+                with patch.object(storage.time, "sleep") as retry:
+                    with self.assertRaisesRegex(sqlite3.OperationalError, "local SQLite lock persisted for 3 attempts"):
+                        with storage.database(self.data):
+                            self.fail("opened a locked database")
+                    self.assertEqual(retry.call_count, 2)
+            finally:
+                self.db.rollback()
+            self.assertEqual(opened.call_count, 2)
+            self.assertTrue(all(call.args[0].endswith("?mode=ro") for call in opened.call_args_list))
+        self.db.execute("PRAGMA application_id=123")
+        with patch.object(storage.time, "sleep") as retry:
+            with self.assertRaisesRegex(ValueError, "unrecognized football11 database"):
+                with storage.database(self.data):
+                    self.fail("opened a foreign database")
             retry.assert_not_called()
 
     def test_receipt_lock_retries_original_body_once_and_propagates_exhaustion(self):
