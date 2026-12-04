@@ -1,0 +1,278 @@
+{
+  "format": "football11-postmatch-research-public-summary-v1",
+  "forecast_as_of": "2026-12-04T06:25:00.000000Z",
+  "labels_as_of": "2026-12-04T06:25:00.000000Z",
+  "dataset": "peer-results-refresh-football-15",
+  "source_version": "delta-20261203-c7f374ec7ea6",
+  "readback_sha256": "c8b8960871f2633b2af794cd19a2bfe6ec7a7d59342edb320c40dc678a11a295",
+  "manifest_sha256": "9357f5e158ac6dbe322aa094a7e24ec23283d2b2ce35a4635004f8789a72fbd5",
+  "full_cli_sha256": "d241621e2d53c5fade66068ed0212a231921b5b0f0347e48f03015561ad7cecd",
+  "attribution_notice": "Rows used from English and Spanish Wikipedia contributors under CC BY-SA 4.0. Revisions and credit appear per league. Aggregated scores calculated by polymarket861. BSD observations used internally; only counts and research results exported.",
+  "leagues": {
+    "scop": {
+      "denominator": "bsd_observed_active_pregame_versions",
+      "scheduled": 6,
+      "scored": 5,
+      "states": {
+        "scored": 5,
+        "missing_source_round": 1
+      },
+      "means": {
+        "M2": {
+          "log_loss": 0.6858773506412744,
+          "brier": 0.18546512219633626
+        },
+        "M3": {
+          "log_loss": 0.6858773506412744,
+          "brier": 0.18546512219633626
+        }
+      },
+      "attribution": {
+        "0e963f051cd3b50b2f733796ad7862b81e56c866448f5e4bf8b04fbe0ea3110f": {
+          "provider": "English Wikipedia contributors",
+          "title": "2026–27 St Mirren F.C. season",
+          "permalink": "https://en.wikipedia.org/w/index.php?oldid=1389291940",
+          "license": "CC-BY-SA-4.0",
+          "revision": 1389291940,
+          "source_published_at": "2026-12-02T22:19:14Z",
+          "http_requested_at": "2026-12-03T13:36:24.570935Z",
+          "publisher_received_at": "2026-12-03T13:36:25.961470Z"
+        },
+        "385f1b3f24deb409694fdccee5677433afcced97244b850bcae36f3b07ad4282": {
+          "provider": "English Wikipedia contributors",
+          "title": "2026–27 Motherwell F.C. season",
+          "permalink": "https://en.wikipedia.org/w/index.php?oldid=1389287753",
+          "license": "CC-BY-SA-4.0",
+          "revision": 1389287753,
+          "source_published_at": "2026-12-02T21:38:34Z",
+          "http_requested_at": "2026-12-03T13:36:24.569055Z",
+          "publisher_received_at": "2026-12-03T13:36:26.754239Z"
+        },
+        "4ab330f8aff977144f75b20343e81d1b0c02d33da79e9d08c55b4d5868e32752": {
+          "provider": "English Wikipedia contributors",
+          "title": "2026–27 Dundee F.C. season",
+          "permalink": "https://en.wikipedia.org/w/index.php?oldid=1389330709",
+          "license": "CC-BY-SA-4.0",
+          "revision": 1389330709,
+          "source_published_at": "2026-12-03T02:48:41Z",
+          "http_requested_at": "2026-12-03T13:36:22.480131Z",
+          "publisher_received_at": "2026-12-03T13:36:24.456712Z"
+        },
+        "53a087c032b40f28452e9369a3453c7ef24b39e9c2b12d714ff21a3985bfb9cb": {
+          "provider": "English Wikipedia contributors",
+          "title": "2026–27 Dundee United F.C. season",
+          "permalink": "https://en.wikipedia.org/w/index.php?oldid=1389291321",
+          "license": "CC-BY-SA-4.0",
+          "revision": 1389291321,
+          "source_published_at": "2026-12-02T22:12:35Z",
+          "http_requested_at": "2026-12-03T13:36:22.558985Z",
+          "publisher_received_at": "2026-12-03T13:36:24.454526Z"
+        },
+        "a0a65a9d6b36b4711743ffa49ebb6a0b301276042e164dae60ecc2616237f646": {
+          "provider": "English Wikipedia contributors",
+          "title": "2026–27 Aberdeen F.C. season",
+          "permalink": "https://en.wikipedia.org/w/index.php?oldid=1389289449",
+          "license": "CC-BY-SA-4.0",
+          "revision": 1389289449,
+          "source_published_at": "2026-12-02T21:53:30Z",
+          "http_requested_at": "2026-12-03T13:36:22.480131Z",
+          "publisher_received_at": "2026-12-03T13:36:24.456712Z"
+        }
+      },
+      "rows_sha256": "c07cef21110745b680c481d77644bf536eb0b2e3da9dd8c3a92d5c7d53793860",
+      "events": [
+        {
+          "event": 211195,
+          "state": "scored",
+          "trigger_id": "ff261a820d475cfc3829267c0b5d4373dc593d04668b471f4456748e5f54cd56",
+          "as_of_input": "2026-12-02T18:31:18.098121Z",
+          "loss": {
+            "M2": {
+              "log_loss": 0.24589542897716263,
+              "brier": 0.03586607436727276
+            },
+            "M3": {
+              "log_loss": 0.24589542897716263,
+              "brier": 0.03586607436727276
+            }
+          },
+          "attribution_id": "4ab330f8aff977144f75b20343e81d1b0c02d33da79e9d08c55b4d5868e32752"
+        },
+        {
+          "event": 211196,
+          "state": "scored",
+          "trigger_id": "5cf78948bd9586c8ef4623f4af812680d0043a1d9f552b18897a645e0970422e",
+          "as_of_input": "2026-12-02T18:31:18.785383Z",
+          "loss": {
+            "M2": {
+              "log_loss": 1.4045160290891565,
+              "brier": 0.43312156300358534
+            },
+            "M3": {
+              "log_loss": 1.4045160290891565,
+              "brier": 0.43312156300358534
+            }
+          },
+          "attribution_id": "385f1b3f24deb409694fdccee5677433afcced97244b850bcae36f3b07ad4282"
+        },
+        {
+          "event": 211197,
+          "state": "scored",
+          "trigger_id": "32ed2790a22b366f1819e44549fa0ceef17714542d3a2885e4dfa3e15488a69f",
+          "as_of_input": "2026-12-02T18:31:19.189642Z",
+          "loss": {
+            "M2": {
+              "log_loss": 0.6083891508748359,
+              "brier": 0.1558963180839819
+            },
+            "M3": {
+              "log_loss": 0.6083891508748359,
+              "brier": 0.1558963180839819
+            }
+          },
+          "attribution_id": "a0a65a9d6b36b4711743ffa49ebb6a0b301276042e164dae60ecc2616237f646"
+        },
+        {
+          "event": 211198,
+          "state": "missing_source_round",
+          "trigger_id": "3391f30cea1706702fd65e1d9ce7f5a7a02c1ddeab12b29d7578f15740a14f4a",
+          "as_of_input": "2026-12-02T18:31:19.790414Z"
+        },
+        {
+          "event": 211199,
+          "state": "scored",
+          "trigger_id": "a375b000b53116b1d3cdd4fc4d5a33cc81afccee5d02ea5e13d628f188fce515",
+          "as_of_input": "2026-12-02T18:31:20.196786Z",
+          "loss": {
+            "M2": {
+              "log_loss": 0.3345796806460094,
+              "brier": 0.06121960974961918
+            },
+            "M3": {
+              "log_loss": 0.3345796806460094,
+              "brier": 0.06121960974961918
+            }
+          },
+          "attribution_id": "53a087c032b40f28452e9369a3453c7ef24b39e9c2b12d714ff21a3985bfb9cb"
+        },
+        {
+          "event": 211200,
+          "state": "scored",
+          "trigger_id": "13203b391f928d1c25a2b8e4887b3354d8dc982e3f930715c9feb8317cc8e311",
+          "as_of_input": "2026-12-02T18:31:20.582769Z",
+          "loss": {
+            "M2": {
+              "log_loss": 0.8360064636192076,
+              "brier": 0.24122204577722217
+            },
+            "M3": {
+              "log_loss": 0.8360064636192076,
+              "brier": 0.24122204577722217
+            }
+          },
+          "attribution_id": "0e963f051cd3b50b2f733796ad7862b81e56c866448f5e4bf8b04fbe0ea3110f"
+        }
+      ],
+      "verified_input": {
+        "path": "football/sco/2026-27/regulation-delta.json",
+        "sha256": "01b7f2718a0a992104cdc0fafc28072700c3a81f84624722af62d33bb01506e2",
+        "bytes": 49782,
+        "center_received_at": "2026-12-03T14:08:08.004591+00:00",
+        "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+        "ordinary_read_at": "2026-12-03T14:11:14.214573+00:00",
+        "source_published_at": null,
+        "publisher_received_at": null
+      },
+      "prior_probability_or_trigger_differences": 0,
+      "pre_publication_scored": 0
+    },
+    "por": {
+      "denominator": "bsd_observed_active_pregame_versions",
+      "scheduled": 2,
+      "scored": 2,
+      "states": {
+        "scored": 2
+      },
+      "means": {
+        "M2": {
+          "log_loss": 1.1577302985827456,
+          "brier": 0.35820463292946514
+        },
+        "M3": {
+          "log_loss": 1.1577302985827456,
+          "brier": 0.35820463292946514
+        }
+      },
+      "attribution": {
+        "4f85573e1ff6ff941e487658c8145fd0e862d9d355023999b9962557a47bf9ea": {
+          "provider": "Spanish Wikipedia contributors",
+          "title": "Primeira Liga 2026-27",
+          "permalink": "https://es.wikipedia.org/w/index.php?oldid=176567572",
+          "license": "CC-BY-SA-4.0",
+          "revision": 176567572,
+          "source_published_at": "2026-12-02T18:09:24Z",
+          "http_requested_at": "2026-12-03T13:29:34.281724Z",
+          "publisher_received_at": "2026-12-03T13:29:35.852971Z"
+        }
+      },
+      "rows_sha256": "5aa3d31fecb774228fbaf6422935e602949c5f891d0b0723c28b56bdfde9bc8f",
+      "events": [
+        {
+          "event": 215574,
+          "state": "scored",
+          "trigger_id": "5782580ac217b4d1087b9fce05cea70602e6a44f0c14b3f3a4e32668339501f8",
+          "as_of_input": "2026-11-30T19:01:05.321378Z",
+          "loss": {
+            "M2": {
+              "log_loss": 0.8211951600124727,
+              "brier": 0.2357927103432922
+            },
+            "M3": {
+              "log_loss": 0.8211951600124727,
+              "brier": 0.2357927103432922
+            }
+          },
+          "attribution_id": "4f85573e1ff6ff941e487658c8145fd0e862d9d355023999b9962557a47bf9ea"
+        },
+        {
+          "event": 215576,
+          "state": "scored",
+          "trigger_id": "92b97d84ef31a8f7e1ec4106ede6889fbf2870ef1080e993153a1ef752bb7e09",
+          "as_of_input": "2026-11-30T19:01:05.628822Z",
+          "loss": {
+            "M2": {
+              "log_loss": 1.4942654371530182,
+              "brier": 0.4806165555156381
+            },
+            "M3": {
+              "log_loss": 1.4942654371530182,
+              "brier": 0.4806165555156381
+            }
+          },
+          "attribution_id": "4f85573e1ff6ff941e487658c8145fd0e862d9d355023999b9962557a47bf9ea"
+        }
+      ],
+      "verified_input": {
+        "path": "football/por/2026-27/regulation-delta.json",
+        "sha256": "455f2fd144b7abdf048d87b6daaef77f8c8ef7b9c65a49c116be8e00108fe98b",
+        "bytes": 19423,
+        "center_received_at": "2026-12-03T14:08:08.002214+00:00",
+        "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+        "ordinary_read_at": "2026-12-03T14:11:09.606058+00:00",
+        "source_published_at": null,
+        "publisher_received_at": null
+      },
+      "prior_probability_or_trigger_differences": 0,
+      "pre_publication_scored": 0
+    }
+  },
+  "pre_publication": {
+    "forecast_as_of": "2026-12-03T12:00:00.000000Z",
+    "labels_as_of": "2026-12-03T14:11:08.606058Z",
+    "full_cli_sha256": "961210fc604bfbf46b5080c0fd24a19929102a7bc03c1089875c6217f3a02362",
+    "all_eight_forecasts_preserved": true,
+    "labels_exposed": 0,
+    "empty_body_directory": true,
+    "seconds_before_first_member_read": 1
+  }
+}

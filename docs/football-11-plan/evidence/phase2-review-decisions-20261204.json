@@ -1,0 +1,146 @@
+{
+  "original_revision": "17abb0586eb43e9cd4ca372b7cd6f79c6bd0d04e",
+  "repair_revision": "991d8e53b4e7304c36cb3c7f91f130dfa798a9e1",
+  "model_requested": "claude-fable-5-2",
+  "effort_requested": "max",
+  "audit": {
+    "form": {
+      "verdict": "PASS",
+      "text_sha256": "9ac26c5216d312e544c57e807caf2cdf97ebd99dd1092b277ab510a4285141e2",
+      "input_sha256": "9fdf462796c27de01808d1e9d3c0fa9af9fca0acf5dcc6ce44bb4b358ce6e29b",
+      "fast_mode": "off",
+      "tools_denied": 0,
+      "verbatim_conclusion": "PASS（指实现合规，不代表 M2 有效；仅据所贴代码，未运行）\n\n**阻断缺陷：无。**\n\n**已核对**\n- `TeamForm`：攻防因子方向、8 球先验、五场窗口、平方根、保留 rho 均符配方；只存赛前 M1 rates。\n- `replay`：训练仅用 `past`，同日全部预测后才 `observe`；M1/M2 同场同分母；默认参数下 M0/M1 输出不变。\n- `verified_archive`：清单摘要钉住，逐文件 bytes/sha256 对 Git 体，失败即中止；传输路径偏离已在 `kind` 披露。\n\n**非阻断**\n1. 应登记为负结果：对数损失两联赛均变差（+0.006681、+0.002943），4 项 Brier 全劣。勿在同数据回调五场/8 球；M3 沿用 M2 概率须按原登记另裁。\n2. `verified_archive` 返回值无 `clock_scope` 与取得时刻（`load` 有），\"取得时刻独立保存\"在本次实际路径未落报告，归档前应补。\n3. `backtest` 恢复分支 `FILES[c]` 无守卫：`leagues=[\"未登记代码\"], team_form=True` 加 archives 与清单，抛 `KeyError` 而非 `no_pinned_history`；且范围未锁定苏超/葡超。\n4. 回退原因仅有每季计数与哈希，无逐场工件。\n5. 葡超 2142=7×306 自洽；苏超 833 非 228 整倍数，请附逐季场次与 `excluded`。\n6. `_git_body` 建议加 `--no-replace-objects`（纯 Git 的 M0/M1 路径无 sha256 复核）。\n\n**未核实**：`fit_team_model` 衰减基准、`score_probabilities` 对数底、联赛级汇总加权、1253 测试。"
+    },
+    "sheet": {
+      "verdict": "FAIL",
+      "text_sha256": "7e527b15b8490e6bc5b96df09539c0411de202b9be29e0cfcfad0134532155f4",
+      "input_sha256": "d177580a09d12e76c91d39da51c0e16963ba17ee3a5c313acbb0ad0faa00efb1",
+      "fast_mode": "off",
+      "tools_denied": 0,
+      "verbatim_conclusion": "FAIL\n\n依据：只读了所给代码，未运行任何工具。B1 的复现是你方本地反例，其余复现为代码推演，未执行。`timing._histories/_pool/_at`、`TeamForm`、`fixture_forecasts`、`regulation_fits`、`score_audit._version` 未提供，不在结论内。回放模块文件名未随输入给出，下文以函数名定位。\n\n## 阻断\n\n**B1（P0）回放模块 `_schedule`：赛历原件未校验即放行**\n- 根因：只读 `f.data` 和 `r.sha`，不连 `bodies`。\n  - 缺 body 存在性、解压和 SHA-256 比对。\n  - 缺 `http=200` 和赛历回执 subject 校验。\n  - 不比对派生行与原件内的唯一条目。\n  - `schedule_sha256` 却作为证据输出；同类校验 `_sheet` 和 `score_audit._originals` 都有。\n- 影响面：`league_replay` 的首份闸门、`_forecast` 目标场、`_current_form` 对较早场次的两次调用，全部经过此函数。\n- 复现：只损坏赛历原件 body，派生 fixture 不变，双方阵容有效，结果仍为 1 trigger / 1 paired。\n- 验收：\n  1. 该反例得 0 trigger / 0 paired，并有可计数原因码；不得回落到更早的完好版本。\n  2. 以下变体同样为 0：body 缺失、zlib 损坏、SHA 不符、http≠200、subject 不是本联赛赛历、事件在原件中缺失或重复、派生行的开球/主客队/status/replaced_by/赛季与原件条目不一致。\n  3. 较早场次的\"截止时最新版\"或\"开球前版\"原件失败时，该场不进 `form` 和 `verified`，目标场照常触发并记原因。\n  4. 完好对照仍为 1/1；真实库重跑仍为 8 场 / 502 回执，逐场概率和 `trigger_id` 不变，有差异逐条列出。\n\n**B2（P1，当前数值未受影响）`_witnessed` + `score_audit.current_fixtures`：比分见证只凭派生行自报**\n- 根因：已完赛、`bsd-regulation-v2`、无加时点球的行，`current_fixtures` 不走 `_originals`，直接采用派生行里的 `score90_verified` 和 `score90_witness`。\n  - `_witnessed` 只要求 `witness.sha256` 非空、`known_at` ≤ 截止，两者都取自派生 JSON。\n  - 不回查见证回执的 body/SHA 和 `receipts.received_at`，也不验证见证与赛历回执相互独立。\n  - 配方要求\"独立见证\"\"预测时已有\"，取得时刻应读自独立保存处。\n- 实测无合格同期比分，这条路径零覆盖；第一条见证出现时，M2/M3 就由未校验的输入决定。\n- 复现（推演）：隔离库加一场两队同赛季、比赛日之前的 v2 完赛行（赛历回执 ok 且有许可，赛前版本一致，M1 可还原），`score90_verified=[9,0]`，`score90_witness={\"sha256\":\"x\",\"known_at\":<早于截止>}`，库中没有这份见证回执。预期 `prior_form_matches=[1,1]`，概率偏离基线，无任何标记。\n- 验收：\n  1. 见证须回查到回执和 body：SHA 相符，`received_at ≤ cutoff`（读 receipts），与该场赛历回执不同源、不同 sha，具研究许可。\n  2. 伪造见证、回填 `known_at`、自证见证三例均被排除并计原因。\n  3. 派生比分须能由已校验原件重算；若上游写入时已保证，以不变量测试证明。\n  4. 补合成正例：两队各有合格历史时 M2≠基线且计数正确，并覆盖同日排除、跨赛季、replaced、赛前版本不一致、M1 不可还原。\n\n## 应修（P2）\n\n**3. `league_replay`：首份判定在完整性失败时向后顺延**\n- 派生行已标双方 confirmed、但 `_sheet` 返回 `body_digest_mismatch`、`unreadable_body` 或 `invalid_receipt` 的回执被跳过，后一份回执成为 `first_joint_sheet`。\n- `trigger_id` 不变，`as_of_input` 后移，其间新到的赛历、比分和拟合进入预测。\n- B1 修复后，赛历原件失败也会走同一条顺延路径。\n- 复现（推演）：R1(T1) 派生 confirmed、body 损坏；R2(T2) 有效，结果为 1 trigger，as_of=T2。\n- 验收：更早的 confirmed 回执完整性失败时，该版本不触发并记原因；只有内容不合格（predicted、不齐、位置、无许可）才顺延。配方字面对此有解释空间，至少要显式标记并移出配对。\n\n**4. `_forecast` / `_current_form`：as-of 证据只输出不断言**\n- `training_known_at` 没有与 `as_of_input` 比较。\n- 各状态观测所用的 M1 版次和见证没有逐条证据；较早场次被剔除的原因没有计数。\n- 验收：`training_known_at ≤ as_of_input` 不成立时回退并记原因；每行附状态输入摘要（event、见证 sha、M1 证据 sha）和剔除原因计数。\n\n## 非门槛\n\n- `_schedule` 把 `r.source='bsd'` 放在 WHERE 里，与\"先取最新版\"的注释不一致；`current_fixtures` 没有这个过滤，`_current_form` 用的 `game` 也没有与 `_schedule` 校验过的回执绑定。应断言同一 receipt/sha。\n- `receipt_policies` 的 LEFT JOIN 配 `LIMIT 1`/`fetchone`，默认每回执一行，需要 UNIQUE(receipt)。\n- 时间比较全靠字符串（SQL、`timing`、`[:10]` 取日），需断言入库时间均为定宽 UTC。\n- `_witnessed` 只捕获 `ValueError`，`known_at` 为 None 时是否崩溃取决于 `instant`。\n- 有效性按 kick−1µs 判定：开球前状态已转非 OPEN 的场次整场进 `excluded`，此前收到的合格阵容不计触发。报告应注明触发数低于实时口径。\n- `command` 未限定联赛只能是苏超、葡超。\n\n## 可保留\n\n- M3≡M2 是构造结果（`M3 = forecast[\"M2\"]`），配对不含区分信息，\"无生产主张\"成立。\n- 8/502 的数值不受以上缺陷影响，前提是真实原件完好；B1 修复后重跑即可确认。\n- 阵容侧按阅读与配方一致：同一回执双方齐全、各 11 人不重复、恰一门将、改期换队重置、不拼页、以首份收件时刻为截止、同日排除、评分不入特征。"
+    },
+    "B1": {
+      "verdict": "PASS",
+      "reviewed_revision": "991d8e53b4e7304c36cb3c7f91f130dfa798a9e1",
+      "input_sha256": "f69647f126830cbd1544ec08b4f64ea0303ece086ca302fde5914c3c751f8890",
+      "text_sha256": "11e39f630b6486089855c84095dc11ca9531c81f17f7b99926a2f686e06f68d9",
+      "fast_mode": "off",
+      "tools_denied": 0,
+      "verbatim_conclusion": "PASS\n\nB1 is closed for the accepted 8-fixture retrospective label-scoring replay: the shown code fails closed on schedule source, state, HTTP, policy and identity-projection mismatch at both sheet clocks, hash-checks the two-team sheet body, and censors a fixture whose first confirmed sheet is damaged or has no verifiable schedule version. That rests on `_originals` doing the subject, hash and duplicate checks as you describe, since it wasn't shown. No blocker, but two cheap gaps: `_schedule`'s second `except` omits `AttributeError`, so if `sports.fixture(None)` raises it a duplicate event aborts the replay instead of censoring (no duplicate test is listed), and `_sheet` never checks `r.source`, unlike `_schedule`. Official pilot/production is not covered: policy gaps skip rather than censor, sheets the index marks non-confirmed are never opened, and M3 is just M2 (`no_verified_player_effects`), so these triggers are first permitted, verified sheets, not proof of what a live system would fire on."
+    },
+    "B2": {
+      "verdict": "PASS",
+      "reviewed_revision": "991d8e53b4e7304c36cb3c7f91f130dfa798a9e1",
+      "input_sha256": "901445a3321f3e9678005489d360de76bff4501b52c2fe0e3cc80262d17202d3",
+      "text_sha256": "96530185801d4547e5d82e77df57c3d55c3eb1b61e7fa35ca86dd66e5458d5e8",
+      "fast_mode": "off",
+      "tools_denied": 0,
+      "verbatim_conclusion": "PASS\n\nB2 is closed for bounded research: in this excerpt a score reaches `form.observe` or `_league_forecast` only through a parser-emitted witness known by the cutoff, a licensed `official` receipt in (kickoff, cutoff] whose body hash is recomputed, an open pre-kickoff version and a pre-kickoff fit; everything else fails closed, so with 0 eligible results the 8 forecasts carry no score-derived form input. I could not check `sports.fixture`, `score_audit._originals`, `_active`, the label path or the tests, which were not in the excerpt; the training gate shown checks only the clock, and the witness host pin assumes `LEAGUES[code].schedule_url` is the official host and not the bsd origin. This covers only the accepted 8-fixture retrospective label-scoring, where M2 has no form input and so says nothing about the form component; it is not a pass for official pilot or production. Blocker there: the admit path has never run on a real result, and `_independent_receipt` proves only that bytes with a pre-registered digest arrived after kickoff; the shown code never reads the 90-minute score from that body, and does not require receipt after full time or that the receipt be the latest official version."
+    },
+    "postmatch_labels": {
+      "verdict": "PASS",
+      "reviewed_revision": "a7df82f114dc8a121039e582ab60cb15f414d951",
+      "text_sha256": "f7b2b8f3fa920b8fb046da2582e41a1a4a051384eaf63c6cabba20433706cb92",
+      "input_sha256": "5df1c6fb5f433505af903a0fcdadb3d1299732222468a68223dfb27253c35547",
+      "fast_mode": "off",
+      "tools_denied": 0,
+      "verbatim_conclusion": "**PASS** for the fixed eight fixtures, on a static read only: I ran nothing, and the verdict assumes `lineup_replay._schedule` (with the `pages` cache it shares between pregame and label-cutoff calls), `iso` and `_club_key` behave as their call sites require.\n\nThere is no label-to-forecast path in this increment: `league_replay` never receives the bundle and the module writes nothing to the DB. When the cutoff precedes the latest of a member's three center/readback clocks, the body is never opened, BSD finals are never queried, and `member`, `attribution` and `goals90` stay out of the output.\n\nIdentity (league, season 1355/1310, local day, round, directed teams, one-to-one in both directions), the clock chain, the rights checks, two-source 90-minute agreement and the log-loss/Brier/mean arithmetic all match the registration.\n\nOne in-scope but non-blocking gap: §2 says the request clock is stored, yet `http_requested_at` is only validated in `_label` and never emitted, so add it to the `sources` field tuple (`rows_sha256` is unaffected).\n\nOut of scope for these eight, robustness only:\n- **No pins in code:** nothing fixes the eight events, kickoff window, 06:25 cutoff or the original replay's probabilities and triggers, so §1's cross-check exists only as your instrumentation.\n- **Round filter hides duplicates:** `_matches` filters by round before the ambiguity test, so a same-day, same-teams row with a null or different `matchweek` and a conflicting score is silently ignored.\n- **Missing result mislabelled:** a source row with null `h90`/`a90` is reported as `regulation_score_disagreement`.\n- **Mid-match revisions accepted:** `kickoff < published` admits a revision made during the match whose live score happens to equal the final.\n\nTo turn the read into evidence, rerun with `labels_as_of` one second before the earlier of the two members' `ordinary_read_at` and `score_bodies` pointing at an empty directory; it should succeed with all eight rows `result_not_available_at_label_cutoff` and `member: null`. Separately, assert `len(same_fixture) == 1` for each of the eight against the pinned bodies."
+    }
+  },
+  "regressions": {
+    "football11_after_repair": 53,
+    "failed": 0,
+    "skipped": 0,
+    "paper_bindings_checked": 160
+  },
+  "first_replay": {
+    "as_of": "2026-12-04T06:25:00.000000Z",
+    "original_full_sha256": "7eaed9b5e85993d3a99ea439c53c53118b4e9b7348bfeac06f7a5f5a033754f6",
+    "verified_full_sha256": "5489b0d933718ad70304f4f64f8c131be3cfd289f937e9b539b80d2b3d66fddd",
+    "repeat_full_sha256": "5489b0d933718ad70304f4f64f8c131be3cfd289f937e9b539b80d2b3d66fddd",
+    "leagues": {
+      "scop": {
+        "matches": 6,
+        "paired": 6,
+        "verified_receipts": 376,
+        "all_original_fixture_fields_differences": [],
+        "source_row_digest": "b849a1457768b30dfb9ddfa39d5cd25ac44c716814dc46e79aaf89337917cf3b"
+      },
+      "por": {
+        "matches": 2,
+        "paired": 2,
+        "verified_receipts": 126,
+        "all_original_fixture_fields_differences": [],
+        "source_row_digest": "f09cbed2c6cee81d9a27c8f359f51509f66d103af43c3cf706716021d6865926"
+      }
+    }
+  },
+  "scope": "Retrospective M2 and dual-lineup replay; historical fit and label availability require separate clocks. This audit confers no prospective or deployment approval.",
+  "local_full_suite_reference": {
+    "tested_revision": "17abb0586eb43e9cd4ca372b7cd6f79c6bd0d04e",
+    "tests": 1256,
+    "passed": 1253,
+    "skipped_optional_chromium": 3,
+    "failures": 0,
+    "errors": 0
+  },
+  "research_source_check": {
+    "members": 13,
+    "bytes": 286432,
+    "originals_without_historical_clocks": 13,
+    "local_reconstruction": "Git objects verified against archived center release and prior ordinary receipts",
+    "all_league_output_differences": 0,
+    "verified_full_sha256": "3aedd1bfc3433e40bb714a766dd37e7ccb3742ed6561dce578613888f4fa12d9",
+    "historical_output_change": "Only the clock_scope metadata was added."
+  },
+  "postmatch": {
+    "protocol_revision": "21d080976cd381ce4b12664f0e44ae889fc2adab",
+    "implementation_revision": "a7df82f114dc8a121039e582ab60cb15f414d951",
+    "full_cli_sha256": "d241621e2d53c5fade66068ed0212a231921b5b0f0347e48f03015561ad7cecd",
+    "repeat_full_cli_sha256": "d241621e2d53c5fade66068ed0212a231921b5b0f0347e48f03015561ad7cecd",
+    "public_summary_sha256": "3c238e904e8f2866c9b039fbb32e37cca305e2b17805d845ef1b480dc31d7fa4",
+    "tests_passed": 57,
+    "failures": 0,
+    "errors": 0,
+    "historical_full_suite_run_this_round": false,
+    "final_implementation_revision": "e33c3ee684eb6199a6d6c714e7b8f76a5ad810c9",
+    "earlier_empty_directory_cli_sha256": "961210fc604bfbf46b5080c0fd24a19929102a7bc03c1089875c6217f3a02362",
+    "public_history_tests_passed": 13,
+    "candidate_count_before_round_filter": {
+      "211195": {
+        "directed_pair_candidates_before_round_filter": 1,
+        "source_round_known": true
+      },
+      "211196": {
+        "directed_pair_candidates_before_round_filter": 1,
+        "source_round_known": true
+      },
+      "211197": {
+        "directed_pair_candidates_before_round_filter": 1,
+        "source_round_known": true
+      },
+      "211198": {
+        "directed_pair_candidates_before_round_filter": 1,
+        "source_round_known": false
+      },
+      "211199": {
+        "directed_pair_candidates_before_round_filter": 1,
+        "source_round_known": true
+      },
+      "211200": {
+        "directed_pair_candidates_before_round_filter": 1,
+        "source_round_known": true
+      },
+      "215574": {
+        "directed_pair_candidates_before_round_filter": 1,
+        "source_round_known": true
+      },
+      "215576": {
+        "directed_pair_candidates_before_round_filter": 1,
+        "source_round_known": true
+      }
+    }
+  },
+  "execution_scope": "Reviewer performed read-only code review. Local project executed all tests and read the archived observations via the research CLI. Multi-component timeouts produced no audit verdict; successful component reviews are recorded individually."
+}
