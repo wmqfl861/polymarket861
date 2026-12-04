@@ -1,12 +1,15 @@
 """Short-window CLOB snapshots for actual frozen paper orders."""
 
+import errno
 import json
+import os
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from contextlib import closing
 from datetime import timedelta
 from http.client import HTTPException
+from pathlib import Path
 
 from . import market_archive as archive
 from . import market_provider as provider
@@ -106,19 +109,106 @@ def _native_time(book, reply):
     ) <= store.instant(reply.received_at)
 
 
+def _owner_path(root, key):
+    return Path(root).expanduser() / (".execution-primary-" + store.digest(key) + ".lock")
+
+
+def _lock_owner(file):
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            file.seek(0)
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        if exc.errno in {errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK}:
+            return False
+        raise
+    return True
+
+
+def _remove_owner_file(path):
+    try:
+        path.unlink(missing_ok=True)
+    except PermissionError:
+        if os.name != "nt":
+            raise
+        # Windows may still have a peer's probing handle open. An unlocked
+        # file is always recoverable, even if it survived the primary process.
+
+
+def _owner_alive(root, key):
+    path = _owner_path(root, key)
+    try:
+        file = path.open("r+b")
+    except FileNotFoundError:
+        return False  # Legacy claims and coordinators that already exited.
+    with file:
+        if not _lock_owner(file):
+            return True
+    # A primary is claimed only once per slot. An unlocked file left by its
+    # former coordinator can be removed before recovering the durable claim.
+    _remove_owner_file(path)
+    return False
+
+
 def _claim(root, key, leg, tokens):
-    with closing(archive.database(root)) as db, db:
-        return (
-            db.execute(
+    """Reserve one leg. The primary caller keeps its guard open while coordinating the slot."""
+    owner = None
+    try:
+        with closing(archive.database(root)) as db, db:
+            claimed = db.execute(
                 "INSERT OR IGNORE INTO ma_execution_attempts(fixture,kickoff,target,leg,started,tokens,status) "
                 "VALUES(?,?,?,?,?,?,'sent')",
                 (*key, leg, archive.now_utc(), store.canonical(sorted(tokens))),
-            ).rowcount
-            == 1
-        )
+            ).rowcount == 1
+            if claimed and leg == "primary":
+                # Hold the guard before another process can see this claim.
+                owner = _owner_path(root, key).open("a+b")
+                if not _lock_owner(owner):
+                    raise RuntimeError("execution primary coordinator already active")
+        return owner if owner is not None else claimed
+    except BaseException:
+        if owner is not None:
+            owner.close()
+        raise
 
 
-def _attempt(root, key, leg, markets, deadline):
+class _PrimaryRequest:
+    """Start the hedge clock on actual transport and stop it when the read returns."""
+
+    def __init__(self):
+        self.dispatched = Future()
+        self.returned = threading.Event()
+
+    def __call__(self, url, params, *, timeout):
+        self.dispatched.set_result(time.monotonic())
+        try:
+            return provider.get(url, params, timeout=timeout)
+        finally:
+            self.returned.set()
+
+    def missing(self, primary, markets, stop):
+        # A cooldown or an expired slot can finish without dispatching.
+        wait((primary, self.dispatched), timeout=max(0, stop - time.monotonic()), return_when=FIRST_COMPLETED)
+        if not primary.done() and self.dispatched.done():
+            hedge_at = min(stop, self.dispatched.result() + _HEDGE_AFTER)
+            if not self.returned.wait(max(0, hedge_at - time.monotonic())):
+                return "sent", markets.keys()
+            # The original is being archived and validated locally. Only a
+            # documented missing/invalid token needs another request now.
+            wait((primary,), timeout=max(0, stop - time.monotonic()))
+        if primary.done():
+            state, seen = primary.result()
+            return state, markets.keys() - seen
+        return "deadline", set()
+
+
+def _attempt(root, key, leg, markets, deadline, request=None):
     started = time.monotonic()
     received = sha = detail = retry_at = None
     state, observed = "failed", set()
@@ -133,6 +223,7 @@ def _attempt(root, key, leg, markets, deadline):
             {"token_ids": sorted(markets)},
             attempts=1,
             timeout=_TIMEOUT,
+            request=request,
             metadata={
                 "capture_scope": "frozen_execution",
                 "scheduled_kickoff": key[1],
@@ -355,35 +446,35 @@ def capture(root, fixture, *, kickoff, target, deadline, discovery, research=Fal
     in_window = store.instant(key[2]) <= now < store.instant(deadline)
     if in_window and markets:
         with closing(archive.database(root)) as db:
-            prior = db.execute(
-                "SELECT * FROM ma_execution_attempts WHERE fixture=? AND kickoff=? AND target=? AND leg='primary'",
-                key,
-            ).fetchone()
+            lookup = "SELECT * FROM ma_execution_attempts WHERE fixture=? AND kickoff=? AND target=? AND leg='primary'"
+            prior = db.execute(lookup, key).fetchone()
+            can_resume = (prior and prior["status"] == "sent"
+                          and (now - store.instant(prior["started"])).total_seconds() >= _HEDGE_AFTER
+                          and not _owner_alive(root, key))
+            if can_resume:
+                # The other process may have finished and released its guard
+                # after our first lookup. Recover only what is still missing.
+                prior = db.execute(lookup, key).fetchone()
         pool = ThreadPoolExecutor(max_workers=2)
         jobs = []
+        primary_owner = None
         try:
-            if not prior and _claim(root, key, "primary", markets):
-                primary = pool.submit(_attempt, root, key, "primary", markets, deadline)
+            if not prior:
+                primary_owner = _claim(root, key, "primary", markets)
+            if primary_owner:
+                request = _PrimaryRequest()
+                primary = pool.submit(_attempt, root, key, "primary", markets, deadline, request)
                 jobs.append(primary)
                 if research:
                     report["research_submitted"] = _research(
                         root, key, remaining, deadline
                     )
-                done, _ = wait(
-                    jobs, timeout=max(0, min(_HEDGE_AFTER, stop - time.monotonic()))
-                )
-                state, seen = primary.result() if done else ("sent", set())
-                missing = markets.keys() - seen
-            elif (
-                prior
-                and prior["status"] == "sent"
-                and (now - store.instant(prior["started"])).total_seconds()
-                >= _HEDGE_AFTER
-            ):
+                state, missing = request.missing(primary, markets, stop)
+            elif can_resume and prior["status"] == "sent":
                 state, missing = (
                     "sent",
                     markets.keys(),
-                )  # process died or first read is still slow
+                )  # Abandoned or legacy claim. A live coordinator times its own native request.
             elif prior and prior["status"] in (
                 "failed",
                 "invalid",
@@ -416,6 +507,9 @@ def capture(root, fixture, *, kickoff, target, deadline, discovery, research=Fal
                 wait(jobs, timeout=max(0, stop - time.monotonic()))
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
+            if primary_owner:
+                primary_owner.close()
+                _remove_owner_file(_owner_path(root, key))
     elif research and in_window and not frozen and report["batch_error"] is None:
         report["research_submitted"] = _research(root, key, remaining, deadline)
     with closing(archive.database(root)) as db:

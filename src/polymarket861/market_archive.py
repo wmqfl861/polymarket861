@@ -102,7 +102,7 @@ def _log(root, operation, selector, start, end, status, sha=None, detail=None):
         )
 
 
-def _fetch_once(root, op, selector, url, params=None, *, timeout=None, metadata=None):
+def _fetch_once(root, op, selector, url, params=None, *, timeout=None, metadata=None, request=None):
     started = now_utc()
     saved = {}
     try:
@@ -114,11 +114,8 @@ def _fetch_once(root, op, selector, url, params=None, *, timeout=None, metadata=
             timeout = min(
                 timeout or (3.5 if op in ("book", "books") else 25), available
             )
-        reply = (
-            provider.get(url, params)
-            if timeout is None
-            else provider.get(url, params, timeout=timeout)
-        )
+        get = provider.get if request is None else request
+        reply = get(url, params) if timeout is None else get(url, params, timeout=timeout)
         saved = archive_bytes(
             root,
             "polymarket.com",
@@ -191,7 +188,7 @@ def _retry_at(raw, now):
 
 
 def _fetch(
-    root, op, selector, url, params=None, *, attempts=3, timeout=None, metadata=None
+    root, op, selector, url, params=None, *, attempts=3, timeout=None, metadata=None, request=None
 ):
     """Honor host-wide upstream cooldowns, including advertised 503 waits and legacy endpoint rows."""
     uri = urlsplit(url)
@@ -209,7 +206,7 @@ def _fetch(
             )
         try:
             return _fetch_once(
-                root, op, selector, url, params, timeout=timeout, metadata=metadata
+                root, op, selector, url, params, timeout=timeout, metadata=metadata, request=request
             )
         except (OSError, HTTPException) as exc:
             http = getattr(exc, "code", None)

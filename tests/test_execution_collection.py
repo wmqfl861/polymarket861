@@ -1,5 +1,7 @@
 import gzip
 import json
+import subprocess
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -225,6 +227,117 @@ class ExecutionCollectionTests(TestCase):
                 ).fetchone()[0],
                 2,
             )
+
+    def expect_one_native_read_during_local_delay(self, operation):
+        self.order("11")
+        blocked, release, duplicate = threading.Event(), threading.Event(), threading.Event()
+        original = getattr(market_archive, operation)
+        native = receipt([book("11")], market_provider.CLOB + "/books", TARGET, TARGET + 0.25 * SECOND)
+        calls = []
+
+        def get(url, params, *, timeout):
+            calls.append(tuple(params["token_ids"]))
+            if len(calls) > 1:
+                duplicate.set()
+            return native
+
+        def delay_primary(*args, **kwargs):
+            if kwargs["metadata"]["leg"] == "primary":
+                blocked.set()
+                self.assertTrue(release.wait(3))
+            return original(*args, **kwargs)
+
+        with (
+            patch.object(execution_books, "_HEDGE_AFTER", 0.03),
+            patch.object(market_provider, "get", side_effect=get),
+            patch.object(market_archive, operation, side_effect=delay_primary),
+            ThreadPoolExecutor(1) as pool,
+        ):
+            job = pool.submit(self.run_slot)
+            try:
+                self.assertTrue(blocked.wait(2))
+                self.clock.return_value = store.iso(TARGET + SECOND)
+                self.assertFalse(self.run_slot()["hedge_started"])
+                self.assertFalse(duplicate.wait(0.16))
+            finally:
+                release.set()
+            report = job.result(timeout=3)
+        self.assertEqual(calls, [("11",)])
+        self.assertFalse(report["hedge_started"])
+        self.assertEqual(report["observations"][0]["received_at"], native.received_at)
+
+    def test_fast_primary_does_not_hedge_while_its_original_is_being_archived(self):
+        self.expect_one_native_read_during_local_delay("archive_bytes")
+
+    def test_queued_primary_does_not_hedge_before_dispatch(self):
+        self.expect_one_native_read_during_local_delay("_fetch")
+
+    def test_recovery_rechecks_the_result_if_the_primary_finished_during_owner_probe(self):
+        self.order("11")
+        saving, release = threading.Event(), threading.Event()
+        original_archive, owner_alive = market_archive.archive_bytes, execution_books._owner_alive
+        native = receipt([book("11")], market_provider.CLOB + "/books", TARGET, TARGET + 0.25 * SECOND)
+
+        def save(*args, **kwargs):
+            if kwargs["metadata"]["leg"] == "primary":
+                saving.set()
+                self.assertTrue(release.wait(4))
+            return original_archive(*args, **kwargs)
+
+        with (
+            patch.object(market_provider, "get", return_value=native) as get,
+            patch.object(market_archive, "archive_bytes", side_effect=save),
+            ThreadPoolExecutor(1) as pool,
+        ):
+            first = pool.submit(self.run_slot)
+            try:
+                self.assertTrue(saving.wait(2))
+                self.clock.return_value = store.iso(TARGET + 2 * SECOND)
+
+                def finish_before_probe(root, key):
+                    release.set()
+                    first.result(timeout=3)
+                    return owner_alive(root, key)
+
+                with patch.object(execution_books, "_owner_alive", side_effect=finish_before_probe):
+                    second = self.run_slot()
+            finally:
+                release.set()
+        self.assertEqual(get.call_count, 1)
+        self.assertFalse(second["hedge_started"])
+        self.assertEqual(second["observations"], first.result()["observations"])
+
+    def test_persisted_unfinished_primary_can_be_recovered_after_its_process_exits(self):
+        self.order("11")
+        key = FIX, store.iso(KICK), store.iso(TARGET)
+        resume = TARGET + 2 * SECOND
+        self.clock.return_value = store.iso(resume)
+        child = """import sys
+from polymarket861 import execution_books, market_archive
+root, fixture, kickoff, target = sys.argv[1:]
+market_archive.now_utc = lambda: target
+owner = execution_books._claim(root, (fixture, kickoff, target), "primary", ["11"])
+assert owner
+print("claimed", flush=True)
+sys.stdin.buffer.read(1)
+"""
+        with (subprocess.Popen([sys.executable, "-c", child, str(self.root), *key],
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process,
+              ThreadPoolExecutor(1) as pool):
+            try:
+                self.assertEqual(pool.submit(process.stdout.readline).result(timeout=30).strip(), b"claimed")
+                with patch.object(market_provider, "get") as get:
+                    self.assertFalse(self.run_slot()["hedge_started"])
+                    get.assert_not_called()
+            finally:
+                process.kill()  # The kernel releases its guard without any application cleanup.
+                process.wait(timeout=10)
+        native = receipt([book("11")], market_provider.CLOB + "/books", resume, resume + 0.25 * SECOND)
+        with patch.object(market_provider, "get", return_value=native) as get:
+            report = self.run_slot()
+        self.assertEqual(get.call_count, 1)
+        self.assertTrue(report["hedge_started"])
+        self.assertEqual(report["observations"][0]["received_at"], native.received_at)
 
     def test_partial_recovery_only_requests_missing_tokens(self):
         self.order("11")
