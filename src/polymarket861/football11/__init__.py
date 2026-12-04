@@ -200,6 +200,12 @@ def _lineup_replay(args):
     return command(args)
 
 
+def _lineup_score(args):
+    from .lineup_scores import command
+
+    return command(args)
+
+
 def register(commands):
     parser = commands.add_parser("football11", help="十一联赛赛程、首发与只读盘口观测")
     actions = parser.add_subparsers(dest="action", required=True)
@@ -226,11 +232,17 @@ def register(commands):
     form.add_argument("--center-manifest", type=Path, help="已有正式中心 manifest 回应")
     form.set_defaults(func=_form_replay)
     sheets = actions.add_parser("lineup-replay", help="从已有回执回放双方正式首发的首次重算")
-    sheets.add_argument("--league", dest="leagues", choices=("scop", "por"), nargs="+", default=["scop", "por"])
-    sheets.add_argument("--kickoff-from", required=True, help="UTC 或带时区的开球区间起点")
-    sheets.add_argument("--kickoff-until", required=True, help="开球区间终点（不含）")
-    sheets.add_argument("--as-of", required=True, help="截至何时可见的收件")
+    scores = actions.add_parser("lineup-score", help="按固定公共赛果和已存完赛回执给原首发概率打分")
+    for action in (sheets, scores):
+        action.add_argument("--league", dest="leagues", choices=("scop", "por"), nargs="+", default=["scop", "por"])
+        action.add_argument("--kickoff-from", required=True, help="UTC 或带时区的开球区间起点")
+        action.add_argument("--kickoff-until", required=True, help="开球区间终点（不含）")
+        action.add_argument("--as-of", required=True, help="预测回放能看到的最晚收件时间")
     sheets.set_defaults(func=_lineup_replay)
+    scores.add_argument("--labels-as-of", required=True, help="赛后标签能看到的最晚收件时间")
+    scores.add_argument("--score-readback", required=True, type=Path, help="固定第 65 批普通读回回执")
+    scores.add_argument("--score-bodies", required=True, type=Path, help="公开增量的按 SHA 定址原件目录")
+    scores.set_defaults(func=_lineup_score)
     from . import regulation_fits
 
     fit = actions.add_parser("fit-results", help="从核准的定日常规比分发布本联赛研究拟合")
