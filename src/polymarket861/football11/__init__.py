@@ -194,6 +194,12 @@ def _form_replay(args):
     return backtest(args, team_form=True)
 
 
+def _handicap_replay(args):
+    from .history import backtest
+
+    return backtest(args, handicap=True)
+
+
 def _lineup_replay(args):
     from .lineup_replay import command
 
@@ -227,10 +233,13 @@ def register(commands):
     replay.add_argument("--league", dest="leagues", choices=LEAGUES, nargs="+")
     replay.set_defaults(func=_backtest)
     form = actions.add_parser("form-replay", help="从固定公共历史同场回放十一联赛的 M0/M1/M2")
-    form.add_argument("--league", dest="leagues", choices=LEAGUES, nargs="+", default=list(LEAGUES))
-    form.add_argument("--archives", type=Path, help="显式选择本地固定 Git 原件，须配中心清单")
-    form.add_argument("--center-manifest", type=Path, help="正式中心清单回应文件，或存放三套固定清单的目录")
+    handicap = actions.add_parser("handicap-replay", help="用固定公共历史回放四条全场让球线的赢盘概率与校准")
+    for action in (form, handicap):
+        action.add_argument("--league", dest="leagues", choices=LEAGUES, nargs="+", default=list(LEAGUES))
+        action.add_argument("--archives", type=Path, help="显式选择本地固定 Git 原件，须配中心清单")
+        action.add_argument("--center-manifest", type=Path, help="正式中心清单回应文件，或存放三套固定清单的目录")
     form.set_defaults(func=_form_replay)
+    handicap.set_defaults(func=_handicap_replay)
     sheets = actions.add_parser("lineup-replay", help="从已有回执回放双方正式首发的首次重算")
     scores = actions.add_parser("lineup-score", help="按固定公共赛果和已存完赛回执给原首发概率打分")
     for action in (sheets, scores):

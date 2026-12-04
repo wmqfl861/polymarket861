@@ -14,7 +14,7 @@ class Football11StartupTest(unittest.TestCase):
         register(parser.add_subparsers())
         window = ["--kickoff-from", "2026-11-30T00:00Z", "--kickoff-until", "2026-12-04T06:25Z",
                   "--as-of", "2026-12-04T06:25Z"]
-        for action, flags in (("form-replay", []), ("lineup-replay", window),
+        for action, flags in (("form-replay", []), ("handicap-replay", []), ("lineup-replay", window),
                               ("lineup-score", [*window, "--labels-as-of", "2026-12-04T06:25Z"])):
             with self.subTest(action=action):
                 args = ["football11", action, *flags]

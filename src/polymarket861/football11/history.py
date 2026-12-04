@@ -158,8 +158,11 @@ def historic_rows(parent, league, *, public_bodies=None):
     return sorted(rows), dict(excluded)
 
 
-def replay(rows, *, team_form=False):
+def replay(rows, *, team_form=False, handicap_scores=None):
     """Fit once per matchday. Same-day outcomes never enter either forecast."""
+    if handicap_scores is not None:
+        from .handicap_replay import cover_probabilities
+
     by_date = defaultdict(list)
     for row in rows:
         by_date[row[0]].append(row)
@@ -178,7 +181,10 @@ def replay(rows, *, team_form=False):
             ]
             home_rate = max(0.001, sum(r[2] for r in records) / len(records))
             away_rate = max(0.001, sum(r[3] for r in records) / len(records))
-            p0 = fm.probabilities(fm._goals_matrix(home_rate, away_rate, 0.0)[0])[0]
+            league_grid = fm._goals_matrix(home_rate, away_rate, 0.0)[0]
+            p0 = fm.probabilities(league_grid)[0]
+            if handicap_scores is not None:
+                league_covers = cover_probabilities(league_grid, p0)
             model = fm.fit_team_model(records)
             sums = summary.setdefault(
                 season, {"matches": 0, "fallback": 0, "M0": Counter(), "M1": Counter()}
@@ -197,11 +203,15 @@ def replay(rows, *, team_form=False):
                 ):
                     try:
                         rates = model.rates(home, away)
-                        p1 = fm.probabilities(fm._goals_matrix(*rates)[0])[0]
+                        team_grid = fm._goals_matrix(*rates)[0]
+                        p1 = fm.probabilities(team_grid)[0]
                     except ValueError:
                         rates = None
                 sums["fallback"] += p1 is None
                 sums["matches"] += 1
+                if handicap_scores is not None:
+                    team_covers = league_covers if p1 is None else cover_probabilities(team_grid, p1)
+                    handicap_scores.record(day, season, home, away, hg, ag, p1 is None, league_covers, team_covers)
                 arms = {"M0": p0, "M1": p1 or p0}
                 if team_form:
                     adjusted, state = forms[season].predict(home, away, rates)
@@ -226,18 +236,18 @@ def replay(rows, *, team_form=False):
     return summary
 
 
-def backtest(args, *, team_form=False):
+def backtest(args, *, team_form=False, handicap=False):
     leagues = list(dict.fromkeys(args.leagues or LEAGUES))
     selections = [FILES[code] for code in leagues if code in FILES]
     public_bodies, provenance = None, None
-    if team_form and args.archives is not None:
+    if (team_form or handicap) and args.archives is not None:
         from .public_history import verified_archive
 
         if selections and args.center_manifest is None:
             raise ValueError("explicit phase-two archive requires its official center manifest")
         public_bodies, provenance = verified_archive(selections, args.archives, args.center_manifest)
     elif args.archives is None:
-        if team_form and args.center_manifest is not None:
+        if (team_form or handicap) and args.center_manifest is not None:
             raise ValueError("archived center manifest requires explicit --archives")
         from .public_history import load
 
@@ -248,7 +258,15 @@ def backtest(args, *, team_form=False):
             result[code] = {"state": "no_pinned_history"}
             continue
         rows, exclusions = historic_rows(args.archives, code, public_bodies=public_bodies)
-        seasons = replay(rows, team_form=True) if team_form else replay(rows)
+        if handicap:
+            from .handicap_replay import HandicapReplay
+
+            track = HandicapReplay()
+            season_metrics = replay(rows, handicap_scores=track)
+            seasons = {year: {"matches": metrics["matches"], "fallback": metrics["fallback"],
+                              **track.seasons[year].report()} for year, metrics in season_metrics.items()}
+        else:
+            seasons = replay(rows, team_form=True) if team_form else replay(rows)
         result[code] = {
             "state": "historical_score_only",
             "source_rows": len(rows),
@@ -256,6 +274,9 @@ def backtest(args, *, team_form=False):
             "excluded": exclusions,
             "seasons": seasons,
         }
+        if handicap:
+            result[code]["handicaps"] = track.league.report()
+            result[code]["fallback"] = sum(s["fallback"] for s in seasons.values())
     report = {
         "scope": "retrospective_public_scores_not_as_of_receipts",
         "pins": PINS,
@@ -265,4 +286,9 @@ def backtest(args, *, team_form=False):
         report["public_history"] = provenance
     if team_form:
         report["recipe"] = "football11-team-form-v1"
+    if handicap:
+        from .handicap_replay import LINES
+
+        report["recipe"] = "football11-home-handicap-v1"
+        report["home_handicaps"] = LINES
     return report
