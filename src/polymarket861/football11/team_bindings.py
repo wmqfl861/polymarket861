@@ -105,17 +105,39 @@ FIXTURES = {
 }
 
 
-def registered_fixture(code, game, market, at):
-    """Accept only the archived, directed identities after their verification time."""
-    binding = FIXTURES.get((code, game.get("event"), market.get("game_id")))
-    if binding is None or instant(at) < instant(binding.verified_at):
-        return False
-    if (game.get("league") != code or game.get("season_id") != binding.season_id
+def active_registrations(code, at):
+    """Reserve every native identity of each fixture known at the requested cutoff."""
+    active = {}
+    clock = instant(at)
+    for key, binding in FIXTURES.items():
+        league, event, game = key
+        if league == code and instant(binding.verified_at) <= clock:
+            active["bsd", str(event)] = active["gamma", game] = active["slug", binding.gamma_slug] = key
+    return active
+
+
+def claimed_registrations(active, event, market):
+    return (active.get(("bsd", str(event))), active.get(("gamma", str(market.get("game_id")))),
+            active.get(("slug", str(market.get("fixture")))))
+
+
+def registration_status(active, game, market):
+    """Distinguish a verified pair, a conflicting native pair, and a reserved single side."""
+    schedule, venue, slug = claimed_registrations(active, game.get("event"), market)
+    if schedule is None and venue is None and slug is None:
+        return None
+    if schedule is None or schedule not in (venue, slug):
+        return "reserved"
+    binding = FIXTURES[schedule]
+    directed = all((game.get(side + "_id"), game.get(side), market.get(side + "_id"), market.get(side)) == team
+                   for side, team in (("home", binding.home), ("away", binding.away)))
+    if ((game.get("league"), game.get("event"), market.get("game_id")) != schedule
+            or schedule != venue or schedule != slug or game.get("season_id") != binding.season_id
             or game.get("status") not in ("notstarted", "scheduled", "upcoming") or game.get("replaced_by")
-            or game.get("kickoff") != binding.kickoff or market.get("kickoff") != binding.kickoff
-            or market.get("fixture") != binding.gamma_slug):
-        return False
-    return all(
-        (game.get(side + "_id"), game.get(side), market.get(side + "_id"), market.get(side)) == team
-        for side, team in (("home", binding.home), ("away", binding.away))
-    )
+            or game.get("kickoff") != binding.kickoff or market.get("kickoff") != binding.kickoff or not directed):
+        return "conflict"
+    return "verified"
+
+
+def registered_fixture(code, game, market, at):
+    return registration_status(active_registrations(code, at), game, market) == "verified"

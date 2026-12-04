@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .. import market_provider as public
 from ..store import digest, instant, iso
-from . import calendar, markets, pilot_handicaps, storage
+from . import calendar, markets, pilot_handicaps, storage, team_bindings
 from .http import Reader
 from .registry import SLOTS
 
@@ -30,14 +30,42 @@ def _name(text):
     return "".join(c for c in unicodedata.normalize("NFKD", str(text or "")).casefold() if c.isalnum())
 
 
-def _same_names(code, game, market, at):
-    from .team_bindings import registered_fixture
+def _pair_status(registrations, game, market):
+    registration = team_bindings.registration_status(registrations, game, market)
+    if registration in ("verified", "conflict"):
+        return registration
+    for side in ("home", "away"):
+        label = _name(game.get(side))
+        if not label or label not in {_name(market.get(side)), _name(market.get("aliases", {}).get(side))}:
+            return None
+    return "conflict" if registration == "reserved" else "verified"
 
-    return all(
-        _name(game[side]) in {_name(market[side]), _name(market.get("aliases", {}).get(side))}
-        and bool(_name(game[side]))
-        for side in ("home", "away")
-    ) or registered_fixture(code, game, market, at)
+
+def _same_names(code, game, market, at):
+    return _pair_status(team_bindings.active_registrations(code, at), game, market) == "verified"
+
+
+def _candidate_bindings(registrations, bsd, market):
+    candidates, conflicts, blocked_slugs = {}, set(), set()
+    for bid, game in bsd.items():
+        if game["status"] not in PREGAME or game["replaced_by"]:
+            continue
+        choices = candidates[bid] = []
+        pinned = registrations.get(("bsd", str(bid)))
+        for m in market.values():
+            if game["kickoff"] != m["kickoff"] and (not pinned or pinned not in (
+                    registrations.get(("gamma", str(m.get("game_id")))), registrations.get(("slug", m["fixture"])))):
+                continue
+            state = _pair_status(registrations, game, m)
+            if state == "verified":
+                choices.append(m)
+            elif state == "conflict":
+                conflicts.add(bid)
+                blocked_slugs.add(m["fixture"])
+        if bid in conflicts:
+            # A conflicting sibling also disqualifies the otherwise correct pair.
+            blocked_slugs.update(m["fixture"] for m in choices)
+    return candidates, conflicts, blocked_slugs
 
 
 def _archive(db, code, now):
@@ -91,6 +119,8 @@ def _games(db, code, now, *, bsd_rows=None):
     at = iso(now)
     market, scan_id, state = _archive(db, code, now)
     bsd = {r["event"]: r for r in (storage.latest_fixtures(db, code, at) if bsd_rows is None else bsd_rows)}
+    registrations = team_bindings.active_registrations(code, at)
+    candidates, conflicts, blocked_slugs = _candidate_bindings(registrations, bsd, market)
     result, assigned, linked = [], set(), set()
 
     def add(source, key, game, listing, failure=None):
@@ -133,11 +163,18 @@ def _games(db, code, now, *, bsd_rows=None):
             meta["calendar_received_at"] = game["calendar_received_at"]
         result.append((meta, listing))
 
+    official = []
+    claims = Counter()
     for key, game in official_games(db, code, at):
+        listing = market.get(game.get("gamma_slug"))
+        reserved = set(team_bindings.claimed_registrations(
+            registrations, game.get("bsd_event_id"), listing or {"fixture": game.get("gamma_slug")})) - {None}
+        claims.update(reserved)
+        official.append((key, game, listing, reserved))
+    for key, game, listing, reserved in official:
         kick, bid = iso(game["kickoff"]), game.get("bsd_event_id")
         linked.add(bid)
         other = bsd.get(bid)
-        listing = market.get(game.get("gamma_slug"))
         failure = None
         if other and (other["replaced_by"] or other["status"] not in PREGAME):
             failure = "bsd_schedule_withdrawn"
@@ -145,29 +182,35 @@ def _games(db, code, now, *, bsd_rows=None):
             failure = "bsd_schedule_conflict"
         elif listing and not calendar.source_agrees(game, listing, "gamma", kick):
             failure = "official_gamma_identity_conflict"
+        elif listing and team_bindings.registration_status(registrations, other or {"event": bid}, listing) in ("reserved", "conflict"):
+            failure = "registered_fixture_identity_conflict"
+        elif listing and (listing["fixture"] in blocked_slugs or any(claims[r] > 1 for r in reserved)):
+            failure = "ambiguous_fixture"
         elif not game.get("gamma_slug"):
             failure = "no_verified_venue_mapping"
+        if reserved and failure and listing:
+            blocked_slugs.add(listing["fixture"])
         add("official", key, game, listing, failure)
 
-    candidates = {}
     owners = defaultdict(list)
-    for bid, game in bsd.items():
-        if bid in linked or game["status"] not in PREGAME or game["replaced_by"]:
-            continue
-        candidates[bid] = [
-            m for m in market.values() if m["kickoff"] == game["kickoff"] and _same_names(code, game, m, at)
-        ]
-        for listing in candidates[bid]:
-            owners[listing["fixture"]].append(bid)
     for bid, choices in candidates.items():
+        if bid not in linked:
+            for listing in choices:
+                owners[listing["fixture"]].append(bid)
+    for bid, choices in candidates.items():
+        if bid in linked:
+            continue
         listing = choices[0] if len(choices) == 1 else None
-        if listing and (len(owners[listing["fixture"]]) > 1 or listing["fixture"] in assigned):
+        if listing and (len(owners[listing["fixture"]]) > 1 or listing["fixture"] in assigned or listing["fixture"] in blocked_slugs):
             listing = None
-        failure = None if listing else ("ambiguous_fixture" if choices else "no_verified_venue_mapping")
+        failure = None if listing else ("ambiguous_fixture" if choices else
+                  "registered_fixture_identity_conflict" if bid in conflicts else "no_verified_venue_mapping")
         add("bsd_observed", "bsd:" + str(bid), bsd[bid], listing, failure)
     for slug, listing in market.items():
         if slug not in assigned:
-            add("venue_observed", "venue:" + slug, listing, listing)
+            failure = ("registered_fixture_identity_unverified" if slug in blocked_slugs
+                       or team_bindings.registration_status(registrations, {}, listing) else None)
+            add("venue_observed", "venue:" + slug, listing, listing, failure)
     return result
 
 
@@ -352,7 +395,11 @@ def same_schedule(db, code, meta, listing, planned_at, receipt_at):
         (code, planned_at, receipt_at) * 3,
     ).fetchone()
     if not changed:
-        return True
+        # Source rows can stay unchanged as a dated registration takes effect.
+        # A persisted pre-upgrade position must also satisfy today's native binding.
+        active = team_bindings.active_registrations(code, receipt_at)
+        if not any(team_bindings.claimed_registrations(active, meta.get("bsd_event_id"), listing or {})):
+            return True
     for current, observed in _games(db, code, instant(receipt_at)):
         if current["key"] == meta["key"]:
             return bool(
