@@ -76,19 +76,30 @@ def _json(raw):
 
 
 def _registered_machines():
-    terminals = _json(_run(["hc", "ls", "--json"])).get("terminals")
+    registry = _json(_run(["hc", "ls", "--json"]))
+    terminals, remotes = registry.get("terminals"), registry.get("machines")
     _require(isinstance(terminals, list), "unrecognized terminal registry")
+    _require(isinstance(remotes, list) and
+             all(isinstance(row, dict) and isinstance(row.get("name"), str) and row["name"] for row in remotes),
+             "unrecognized remote machine registry")
+    # Herdr's machine.name is the registered alias for --on. A terminal
+    # display label alone can survive without a corresponding machine entry.
+    registered_aliases = {row["name"] for row in remotes}
+    _require(len(registered_aliases) == len(remotes), "ambiguous remote machine registry")
     machines = set()
     for row in terminals:
         if not (isinstance(row, dict) and row.get("agent") == "codex" and isinstance(row.get("where"), str)
                 and re.search(r"(?<![\w.-])polymarket-alpha(?:-lab)?(?![\w.-])", row["where"])):
             continue
         address = row.get("address")
+        if isinstance(address, str) and re.fullmatch(r"t[0-9a-z]+", address):
+            continue  # An unqualified terminal belongs to this core.
         _require(isinstance(address, str) and "/" in address, "invalid project terminal binding")
         machine, terminal = address.split("/", 1)
         _require(bool(terminal) and bool(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*", machine)),
                  "invalid project machine binding")
-        machines.add(machine)
+        if machine in registered_aliases:
+            machines.add(machine)
     return machines
 
 

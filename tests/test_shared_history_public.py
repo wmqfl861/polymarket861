@@ -241,22 +241,42 @@ class PublicBacktestTest(unittest.TestCase):
 
     def test_temporarily_empty_registry_reuses_the_same_discovery_command(self):
         terminal = {"agent": "codex", "address": self.route + "/term", "where": "/example/polymarket-alpha-lab"}
-        replies = [encode({"terminals": []}), encode({"terminals": [terminal]})]
+        remotes = [{"name": self.route}]
+        replies = [encode({"terminals": [], "machines": remotes}), encode({"terminals": [terminal], "machines": remotes})]
         with patch.object(public, "_run", side_effect=replies) as run, patch("time.sleep"):
             self.assertEqual(public._machine(), self.route)
         self.assertEqual(run.call_args_list[0], run.call_args_list[1])
 
+    def test_displayed_project_alias_needs_a_matching_remote_registration(self):
+        other = self.route + "-display-only"
+        terminals = [{"agent": "codex", "address": name + "/term", "where": "polymarket-alpha"}
+                     for name in (other, self.route)]
+        terminals.append({"agent": "codex", "address": "t1b", "where": "polymarket-alpha"})
+        remotes = [{"name": self.route}, {"name": "another-project"}]
+        with patch.object(public, "_run", return_value=encode({"terminals": terminals, "machines": remotes})) as run:
+            self.assertEqual(public._machine(), self.route)
+        run.assert_called_once_with(["hc", "ls", "--json"])
+        for malformed in (None, [{}], [{"name": self.route}, {"name": self.route}]):
+            with self.subTest(machines=malformed), patch.object(public, "_run", return_value=encode({
+                    "terminals": terminals[1:], "machines": malformed})):
+                with self.assertRaisesRegex(ValueError, "remote machine registry"):
+                    public._machine()
+
     def test_unregistered_and_ambiguous_routes_redact_registry_details(self):
         machines = [self.route, self.route + "-other"]
         sets = [
-            [{"agent": "codex", "address": machines[0] + "/term", "where": "/example/polymarket-alpha-lab-backup"}],
-            [{"agent": "codex", "address": m + "/term", "where": "/example/polymarket-alpha-lab"} for m in machines],
+            ([{"agent": "codex", "address": machines[0] + "/term", "where": "/example/polymarket-alpha-lab-backup"}], machines),
+            ([{"agent": "codex", "address": machines[0] + "/term", "where": "/example/polymarket-alpha-lab"}], []),
+            ([{"agent": "codex", "address": m + "/term", "where": "/example/polymarket-alpha-lab"} for m in machines], machines),
         ]
-        for terminals in sets:
-            with self.subTest(count=len(terminals)), patch.object(public, "_run", return_value=encode({"terminals": terminals})):
+        for terminals, registered in sets:
+            registry = {"terminals": terminals, "machines": [{"name": m} for m in registered]}
+            with self.subTest(registrations=len(registered)), patch("time.sleep"), \
+                 patch.object(public, "_run", return_value=encode(registry)) as run:
                 with self.assertRaises(ValueError) as caught:
                     public._machine()
                 self.assertNotIn(self.route, str(caught.exception))
+                self.assertTrue(all(call.args == (["hc", "ls", "--json"],) for call in run.call_args_list))
 
 
 class PublicRequestRetryTest(unittest.TestCase):
