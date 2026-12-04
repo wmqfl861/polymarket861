@@ -166,6 +166,9 @@ class ForwardPaper(unittest.TestCase):
         other["sides"]["away"]["token"]="212"
         self.assertEqual(self.apply([other,self.quote()]), "ineligible_quote_evidence")
         self.assertEqual(self.apply([self.quote()],at=NOW+timedelta(minutes=3)), "ineligible_quote_evidence")
+        expired = paper.record(self.db, self.fid, "T-180m", self.seal, [self.quote()],
+                               NOW + timedelta(minutes=3))
+        self.assertEqual(expired["reason"], "decision_window_closed")
         self.assertEqual(paper.record(self.db, self.fid, "T-180m", self.seal, [self.quote()],
                                       NOW+timedelta(seconds=4), clock=lambda: NOW+timedelta(seconds=62))["state"],
                          "decision_window_or_price_expired")

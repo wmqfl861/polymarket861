@@ -216,6 +216,8 @@ def record(db, fixture_id, window, model, quote_rows, evaluated_at, *, clock=Non
         return {"state": "no_qualified_same_batch_books"}
     evaluated = instant(evaluated_at)
     start, end = pilot.bounds(model["kickoff"], window)
+    if evaluated > end:
+        return {"state": "ineligible_quote_evidence", "reason": "decision_window_closed"}
     try:
         candidate = _rank(quote_rows, model, start, end, evaluated)
     except (KeyError, ValueError, TypeError, ArithmeticError):

@@ -3,7 +3,7 @@
 import json
 from datetime import timedelta
 
-from . import archive_proof, dbscope, fee_registry, jobs, ledger_terms, store
+from . import archive_proof, dbscope, fee_registry, ledger_terms, store
 from .ledger_rules import check_book, digest, fmt, instant, iso
 
 
@@ -104,6 +104,8 @@ def book(db, root, contract, target, kickoff, stage, *, seen_by, fee_check=None)
 
 
 def forecast(root, fixture, cutoff, seen_by):
+    from . import jobs
+
     when = iso(instant(seen_by))
     version = jobs.model_for_decision(
         root,

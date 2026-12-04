@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import ExitStack
@@ -332,6 +334,20 @@ class PilotMarketTests(unittest.TestCase):
             ],
             "unavailable",
         )
+
+    def test_cold_window_cost_does_not_load_forecast_fitting(self):
+        script = """
+import sys
+from polymarket861.football11.markets import cost_20
+stamp = "2026-12-04T18:28:33Z"
+market = {"version": "v1", "condition": "0x" + "a"*64, "fees": None, "fees_enabled": False,
+          "gamma_sha256": "c"*64, "gamma_received_at": stamp}
+book = {"min_order_size": "5", "tick_size": "0.01"}
+fill = cost_20(market, book, [{"price": "0.51", "size": "20"}], stamp, "0.5")
+assert fill["cost_state"] == "ok", fill
+assert not {"numpy", "scipy", "polymarket861.jobs"}.intersection(sys.modules)
+"""
+        subprocess.run([sys.executable, "-B", "-c", script], check=True)
 
     def test_missing_depth_or_fee_does_not_hide_midpoint_but_excludes_cost(self):
         self.events = self.events[:1]
