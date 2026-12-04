@@ -1,0 +1,243 @@
+{
+  "schema": "pm861-football11-local-codex-controls-v1",
+  "observations_through_utc": "2026-12-04T18:39:12.645595Z",
+  "scope": "Dated local Codex reviews and read-only controls for eleven-league regulation handicap research. Test counts below describe their own runs and overlap.",
+  "formal_review_receipts": {
+    "codex-baseline-review.json": {
+      "sha256": "06c182dcf7d83a14538b656712c0b0a9a9d15c6d88b9bcc46a4f01cc1df99b01",
+      "finding": "The initial review verified historical descriptive scoring and formal-account isolation. It identified required work on prospective collection, paper evidence and directed identity."
+    },
+    "codex-core-review.json": {
+      "sha256": "c935a40c9825595fa2202db4d05d246c605480e8fb5dec93a2e40fd84af45e16",
+      "finding": "Fixed-window pregame research, K1 replay scope, identity and segregation accepted on the reviewed candidate."
+    },
+    "codex-settlement-review.json": {
+      "sha256": "350948eb22749bc31b73508f8591553965a5e6d3e3fc577e407142dcd65d8db4",
+      "finding": "Ordinary settlement initially withheld for one timezone issue and one correction-polling issue."
+    },
+    "codex-settlement-fix-review.json": {
+      "sha256": "0dca95afd92475c3a72f9a76c4cf057526c0978d0547a2a8396e2e3dc2e994c0",
+      "finding": "Both issues retested. Ordinary settlement remains conditional on the registered club, match, score and payout evidence."
+    },
+    "codex-live-grid-review.json": {
+      "sha256": "76d83489814953b576add01e44aba5770affca3876fde4db8cbbf7eadf1cfb90",
+      "finding": "Trusted numerical grid, commit visibility, registered stages and publication reviewed on the research route."
+    },
+    "codex-final-identity-review.json": {
+      "sha256": "adfd94e27ebb8afb7acbc1b1694d2af09e56dcc80b38c46c1a241c3e7a376dc7",
+      "finding": "Five further effective-dated bindings and rejection of mismatched native identities accepted."
+    },
+    "codex-book-hedge-review.json": {
+      "sha256": "b5f29ff9b8f2a7a223a0ad4f08b168b607969c7da1a0eb6335bbe5c0216235b6",
+      "finding": "Native dispatch, same-slot recovery and bound on duplicate requests tested on Linux, including actual process death."
+    },
+    "codex-final-margin-scan-review.json": {
+      "sha256": "ea9ee7efb478c759f5a885a12f4d1c8140fa67e0a01bd71553476fa1768ae06d",
+      "finding": "Numerical parity of direct and prepared M1 seals and cold ordinary-scan dispatch accepted on their recorded versions."
+    }
+  },
+  "supporting_receipts_sha256": {
+    "k1-ordinary-original-comparison.json": "888a36868764e912eb10f6b697e7d6a8c2f11493be26105798eeba982ad9b09e",
+    "league-entry-live-check.json": "d75d8aa00219119524afa5ac2da10803fb2f3479fcc9f86bf0f13237382fcba1",
+    "codex-identity-source-readback.json": "14fc6b1d8492fd3d2580e9f2dd4538d35a7ebdab31b66532b8815b95ab30e527",
+    "independent-ordinary-final-fresh.json": "6154f8a43cd5bf4959c34ca4f9c183982a9ab78be68f6265c263460e5a284393",
+    "other-eight-independent-final-check.json": "70c19614e87d4ee867d6688717d6405c20509c73cd31d71c386f3c9146f443e8",
+    "codex-grid-commit-order.json": "c781a69b557122902b0eeec25dd6e295359087c843ce4fc0fe038b498085c5a8",
+    "codex-final-margin-live-role-readback.json": "9bed5a53690dceb1c8fd5e8eb99c30e63f50b8a9b708b6dd3bb6ce213aafe2c2",
+    "codex-final-scan-independent.json": "e8c4f93b9d855a7965c8df89b24c2ffc631a068d660b110ca8d573cdb2e4f7d3",
+    "study-scan-delivery.json": "60661bebf0861ab346a520e43a16e08bcd38489442fe7c568c4d87ab147f9287",
+    "execution-transport-verified-final.log": "b80a5c85ea0419fab20e30d9c27c9ef6119561680cf02144249329aae178a00c",
+    "telstar-window-replay.json": "9c3276f00a4e308bfa63a775835f3bad1cca1592488b51e4f6e64a12ba5b468e",
+    "ordinary-big5-independent-odds-source.json": "eef5169d23ed67a542e3d2d2a5a1ad43e7ace09abfe39919a6b5d8840754909a",
+    "notify-evidence.json": "493ab93e06d83e4ee414afcbc12055f43e598a2b2f125e3397e94ae0c4fd2cbc",
+    "six-preflight.json": "764eea0275a1aaab5688d191b12c7200270eef1179190218e2f78ddf5f69561d"
+  },
+  "league_scope": {
+    "columns": ["league", "OpenFootball_scored", "K1_supplement_scored", "first_group_fixed_identities", "second_group_fixed_identities", "registered_ordinary_score_club_pages", "eligible_research_phase"],
+    "rows": [
+      ["por", 2142, 0, 0, 0, 2, "regular"],
+      ["mls", 6530, 0, 0, 0, 0, "registered ordinary season, Eastern/Western conferences"],
+      ["bra", 1031, 0, 0, 0, 0, "regular"],
+      ["ere", 2067, 0, 1, 2, 0, "regular"],
+      ["scop", 833, 0, 3, 1, 8, "regular, championship or relegation split"],
+      ["bel1", 977, 0, 0, 0, 0, "regular"],
+      ["nor", 284, 0, 0, 1, 2, "regular"],
+      ["jap", 1814, 0, 2, 0, 0, "registered ordinary season only"],
+      ["den", 192, 0, 0, 1, 0, "regular, championship or relegation split"],
+      ["aus", 942, 0, 0, 0, 0, "regular"],
+      ["kor", 0, 198, 1, 0, 0, "pre-split rounds 1–33 only"]
+    ],
+    "openfootball": {
+      "eligible_inputs": 19314,
+      "paired_scored": 16812,
+      "pinned_files": 70,
+      "scored_seasons": 60,
+      "source_and_publisher_clocks_unknown_for_files": 70
+    },
+    "k1": {
+      "registration_commit": "519ba4f18a7fc6a9e23b247bf13a72cf2b5ec02a",
+      "warmup_2025": 198,
+      "scored_2026": 198,
+      "excluded_split_rows_2025_2026": [30, 24],
+      "two_input_routes_same_rows_sha256": "5f6f92a8b58ab7fc75265f93d9c769a113f2f44eefa58cec58e4dfdc140d231c",
+      "future_scope": "A season after 2026 needs an official schedule and matching independent pregame evidence for the same pre-split round, kickoff and directed teams."
+    },
+    "identity": {
+      "effective_utc": ["2026-12-04T16:06:41.064636Z", "2026-12-04T17:41:09.058915Z"],
+      "accepted_commit": "284b8b1edebda25a1d2e663e3b3cc9af27f36f3d",
+      "meaning": "Counts are additional fixture-specific bindings. One microsecond before each group's registration the rows were unbound. At registration the directed identities matched and the duplicate venue rows coalesced.",
+      "rejected_directed_conflicts_on_five_fixtures": 40
+    },
+    "ordinary_final": {
+      "leagues_with_registered_club_pages": 3,
+      "other_leagues": 8,
+      "directly_usable_additional_second_sources_in_other_eight": 0,
+      "requirements": "A registered club-season page must uniquely identify the directed fixture, regulation score and actual kickoff. BSD and both native token payouts must agree. Corrections and withdrawals may invalidate a prior settlement.",
+      "verified_score_example": {
+        "league": "nor",
+        "public_source_match": "nifs/2713784",
+        "score90": [2, 1],
+        "source_body_sha256": "9882777894cfcd5a40be148637fcfaa7fba4c424b086228f60ff6efaaae92de9",
+        "score_corroboration_only": true
+      }
+    }
+  },
+  "registered_research_rule": {
+    "policy": "football11-forward-handicap-paper-v1",
+    "signed_home_lines": ["-1.5", "-0.5", "0.5", "1.5"],
+    "model": "M1",
+    "gross_shares_per_direction": 20,
+    "minimum_net_edge": "0.03",
+    "window": "T−180m or T−30m, with a pre-price seal and executable depth on both sides of one CLOB batch. The close window is a comparison observation.",
+    "net_edge": "Sealed probability of covering minus spent collateral per net share after the archived fee schedule.",
+    "model_grid": {
+      "recipe": "football11-prematch-grid-v1",
+      "available_when": "The numerical output and its later confirmation are both committed and visible by the decision time. Conflicting prepared grids fail closed.",
+      "reviewed_core_commit": "3ef6a98c8cda6243b647062e86578d1dd42c479d",
+      "numeric_margin_terms": 49,
+      "pre_fix_decimal_difference_per_line": "1e-28",
+      "parity_control": {
+        "public_fixture": "bsd:215590",
+        "as_of": "2026-12-04T18:19:12.850793Z",
+        "grid_output_sha256": "607e8e13ad7e5256d1b9c84d98ca7466ee450592c9b5ead9675803897e4064d0",
+        "model_seal_sha256": "b4d46d451df2cb2baa5a47e52f04bba971977e080aae9682a5ca78b1e51257ec",
+        "direct_cached_equal_fields": 23,
+        "cover_lines": 4,
+        "direct_seconds": 43.8863,
+        "cached_seconds": 0.006
+      }
+    }
+  },
+  "isolated_regressions": {
+    "baseline": 28,
+    "pregame_core": 50,
+    "ordinary_settlement_fix": 20,
+    "grid_and_research_publication": 38,
+    "identity_followup": 7,
+    "margin_and_scan": 26,
+    "producer_to_scans": 61,
+    "independent_native_dispatch": 42,
+    "execution_and_archives": {
+      "passed": 52,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 128.69,
+      "tests_by_module": {
+        "test_archive_proof": 8,
+        "test_execution_collection": 17,
+        "test_league_live_inputs": 11,
+        "test_market_archive": 16
+      }
+    },
+    "scan": {
+      "commands": ["pm861-research-scan", "pm861-research-scan --football11-handicap-picks"],
+      "cold_fast_seconds": 1.312635,
+      "leagues": 11,
+      "ttl_seconds": 90.0,
+      "retained_one_microsecond_before_expiry": 1,
+      "retained_at_expiry": 0,
+      "ordinary_ranking_preserved": true
+    }
+  },
+  "telstar_groningen_T30": {
+    "fixture": {
+      "away": "FC Groningen",
+      "home": "Telstar 1963",
+      "kickoff": "2026-12-04T19:00:00.000000Z",
+      "league": "ere",
+      "public_fixture": "bsd:210931",
+      "venue_game": "90111664"
+    },
+    "fee_policy_sha256": "8ae52b7dfb23ed77c9887282d221f2450b319e718647dc1e3bde393ceff201f8",
+    "research_fee_assumption": true,
+    "sealed_at": "2026-12-04T18:28:21.655230Z",
+    "model_seal_sha256": "295406f76396a8f70486786fd9f45d71e1934d54f7570c60d74eca9943b60692",
+    "clob_requested_at": "2026-12-04T18:28:31.657647Z",
+    "clob_received_at": "2026-12-04T18:28:33.272501Z",
+    "clob_request_sha256": "2e22b08eee6460c2d17b49062478880bac113d29486537a6a69662ec0e202c05",
+    "clob_response_sha256": "663b25ffdfe5a4063f89639c478a88bdfee5886554612657921de59b691a73ec",
+    "single_batch_tokens": 4,
+    "price_columns": ["side", "side_handicap", "best_bid", "best_ask", "fee_value_in_collateral_units_for_20_gross", "cost_per_net_share", "sealed_cover_probability", "net_edge_per_share"],
+    "price_rows": [
+      ["home", "-1.5", "0.12", "0.14", "0.13000008", "0.1468164837997448329511560435", "0.1885775450938040402605380220", "0.0417610612940592073093819785"],
+      ["away", "1.5", "0.86", "0.88", "0.11000000", "0.8855345911949685534591194969", "0.8114224549061959597394619780", "-0.0741121362887725937196575189"],
+      ["home", "1.5", "0.75", "0.77", "0.18000059", "0.7791064690980825734473533728", "0.8054117270291141925579874928", "0.0263052579310316191106341200"],
+      ["away", "-1.5", "0.23", "0.25", "0.19000000", "0.2598752598752598752598752599", "0.1945882729708858074420125072", "-0.0652869869043740678178627527"]
+    ],
+    "home_lines_not_listed": ["-0.5", "0.5"],
+    "differing_line_records": 0,
+    "canonical_lines_sha256": "78d1cc6403ec9463d81417e1cebc158332e8ac3f84f9030c330b1f0e96074e5b",
+    "window_end": "2026-12-04T18:30:00.000000Z",
+    "book_ttl_end": "2026-12-04T18:30:03.272501Z",
+    "quote_processing_finished": "2026-12-04T18:30:17.558452Z",
+    "decision_finished": "2026-12-04T18:31:16.861831Z",
+    "quote_processing_seconds_after_end": 17.558452,
+    "historical_decision_invocation_time": null,
+    "historical_state": "ineligible_quote_evidence",
+    "offline_rank_reason_at_earliest_retained_postquote_clock": "outside_decision_window",
+    "sides_at_or_above_minimum_by_price_alone": 1,
+    "recorded_study_positions": 0,
+    "retrospective_fills": 0,
+    "cold_readonly_replay": {
+      "source_base_commit": "621ff46c94688ffb0c7ae5ad2eca3c75ffbaa2d8",
+      "fee_module_sha256": "0e4e358329ac7deeeb414db7b44d716dc6e98328c0ab1b4a61be899bdddfe4e8",
+      "archive_module_sha256": "7290b6729024a4793009ef5f8f1d67837c56760c4ff88ae689e83bfc91442f08",
+      "book_rows_ms": 509.116037,
+      "first_cost_call_ms": 124.505247,
+      "loaded_forecast_jobs_numpy_scipy": false,
+      "historical_function_timing": null,
+      "new_upstream_requests": 0,
+      "production_writes": 0
+    }
+  },
+  "formal_account_and_notifications": {
+    "new_formal_leagues_admitted": 0,
+    "formal_football": {
+      "competition_profiles": 5,
+      "required_independent_comparator": "ESPN / DraftKings",
+      "ordinary_scoreboard_and_summary_checks": 10,
+      "applicable_registered_grants": 0,
+      "network_requests_in_grant_checks": 0,
+      "snapshot_utc": "2026-12-04T18:17:39.256532+00:00",
+      "fixtures_with_probabilities": 22,
+      "fixtures_missing_grant": 22,
+      "fixtures_with_additional_reasons": 22,
+      "recommendations_in_snapshot": 0
+    },
+    "selected_WeChat_research": {
+      "inputs": ["source-approved competition and directed match, sealed model and pregame evidence for both teams", "model, no-news and conservative probabilities", "native token, rule and fee evidence plus two independent executable samples separated by at least the longer of 5 seconds or execution delay"],
+      "study_projection_selected": 0,
+      "qualifying_synthetic_control": 1,
+      "real_sender_calls_in_test": 0
+    },
+    "existing_USD_paper_account": {
+      "archive_inputs_verified": 215,
+      "historical_positions_checked": 6,
+      "redemptions_checked": 6,
+      "engines_compared": 2,
+      "position_differences_per_engine": [0, 0],
+      "account_differences_per_engine": [0, 0],
+      "scope": "The historical USD account and the eleven-league observational study have separate ledgers. A study observation does not authorize a USD position or a selected message."
+    }
+  }
+}
