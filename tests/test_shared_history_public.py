@@ -247,6 +247,21 @@ class PublicBacktestTest(unittest.TestCase):
             self.assertEqual(public._machine(), self.route)
         self.assertEqual(run.call_args_list[0], run.call_args_list[1])
 
+    def test_malformed_terminal_cannot_hide_a_second_registered_project(self):
+        home = {"agent": "codex", "address": self.route + "/term", "where": "polymarket-alpha"}
+        other = {"agent": "codex", "address": "another-registered/term"}
+        remotes = [{"name": self.route}, {"name": "another-registered"}]
+        for broken in (None, other, {**other, "where": 17}, {**other, "where": "  "},
+                       {**other, "address": None}, {"address": "another-registered/term"}):
+            registry = {"terminals": [home, broken], "machines": remotes}
+            with self.subTest(broken=broken), patch.object(public, "_run", return_value=encode(registry)) as run:
+                with self.assertRaises(ValueError):
+                    public._machine()
+                run.assert_called_once_with(["hc", "ls", "--json"])
+        non_project = {"agent": "shell", "address": "another-registered/term"}
+        with patch.object(public, "_run", return_value=encode({"terminals": [home, non_project], "machines": remotes})):
+            self.assertEqual(public._machine(), self.route)
+
     def test_displayed_project_alias_needs_a_matching_remote_registration(self):
         other = self.route + "-display-only"
         terminals = [{"agent": "codex", "address": name + "/term", "where": "polymarket-alpha"}

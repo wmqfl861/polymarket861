@@ -88,13 +88,21 @@ def _registered_machines():
     _require(len(registered_aliases) == len(remotes), "ambiguous remote machine registry")
     machines = set()
     for row in terminals:
-        if not (isinstance(row, dict) and row.get("agent") == "codex" and isinstance(row.get("where"), str)
-                and re.search(r"(?<![\w.-])polymarket-alpha(?:-lab)?(?![\w.-])", row["where"])):
+        _require(isinstance(row, dict) and isinstance(row.get("agent"), str)
+                 and isinstance(row.get("address"), str) and bool(row["address"].strip())
+                 and (row.get("where") is None or isinstance(row["where"], str)), "invalid terminal registry row")
+        if row["agent"] != "codex":
             continue
-        address = row.get("address")
-        if isinstance(address, str) and re.fullmatch(r"t[0-9a-z]+", address):
+        # A project terminal without its declared location cannot rule out a
+        # second eligible remote. Other agents may legitimately omit 'where'.
+        location = row.get("where")
+        _require(isinstance(location, str) and bool(location.strip()), "missing project terminal location")
+        if not re.search(r"(?<![\w.-])polymarket-alpha(?:-lab)?(?![\w.-])", location):
+            continue
+        address = row["address"]
+        if re.fullmatch(r"t[0-9a-z]+", address):
             continue  # An unqualified terminal belongs to this core.
-        _require(isinstance(address, str) and "/" in address, "invalid project terminal binding")
+        _require("/" in address, "invalid project terminal binding")
         machine, terminal = address.split("/", 1)
         _require(bool(terminal) and bool(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*", machine)),
                  "invalid project machine binding")
