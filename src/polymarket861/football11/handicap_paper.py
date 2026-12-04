@@ -17,13 +17,58 @@ K1_REPLAY_VERIFIED_AT = "2026-12-04T16:38:22.057627Z"
 K1_REPLAY_ROWS_SHA = "5f6f92a8b58ab7fc75265f93d9c769a113f2f44eefa58cec58e4dfdc140d231c"
 
 
+def _historical_phase(code, stage, group, rnd):
+    stage, group, rnd = (re.sub(r"[-_\s]+", " ", str(s or "").strip().casefold()) for s in (stage, group, rnd))
+    if re.search(r"qualif|play ?off|knock ?out|final|wild ?card|promotion|placement|is back|\b(cup|ecl)\b", rnd):
+        return None
+    regular = {"regular", "regular season", "league phase"}
+    split = {"championship", "relegation"}
+    if code in {"den", "scop"}:
+        # Both splits occur in these leagues' pinned and scored seasons.
+        named = [re.sub(r" (?:round|group|phase|stage)$", "", s) for s in (stage, group)]
+        if (stage not in regular and named[0] not in split) or (group and named[1] not in split):
+            return None
+        phases = ({*named} & split) | set(re.findall(r"\b(championship|relegation)\b", rnd))
+        return next(iter(phases), "regular") if len(phases) <= 1 else None
+    if stage not in regular or group and not (code == "mls" and group in {"eastern conference", "western conference"}):
+        return None
+    return None if re.search(r"championship|relegation|europe(?:an)? (?:group|round)", rnd) else "regular"
+
+
 def history_scope(db, meta, at):
     code = meta["league"]
     if code in HISTORICAL_GOALS:
+        source = meta.get("source")
+        if source not in {"official", "bsd_observed"}:
+            # Venue-only schedules are already ineligible for a team-model seal.
+            return None
+        independent = meta.get("bsd_competition_phase") or {}
+        season = str(meta.get("season") or "").strip().replace("–", "-").replace("/", "-")
+        if not season:
+            return "unverified_handicap_season_format"
+        if code in {"jap", "mls"}:
+            # A generic regular-stage label also occurs in the Japanese special
+            # competition and the MLS transition. Bind the registered season ID.
+            from .lineup_scores import LEAGUES
+
+            _, current, native_id, _, _ = LEAGUES[code]
+            official_keys = {current}
+            if "-" in current:
+                official_keys.add(current[:5] + str(int(current[:4]) + 1))
+            if (season not in (official_keys if source == "official" else {str(native_id)})
+                    or independent.get("season_id") is not None and str(independent["season_id"]) != str(native_id)):
+                return "unverified_handicap_season_format"
+        phase = _historical_phase(code, meta.get("stage"), meta.get("group"), meta.get("round"))
+        if phase is None:
+            return "outside_registered_handicap_stage"
+        if independent and _historical_phase(code, independent.get("stage") or phase, independent.get("group"),
+                                             independent.get("round")) != phase:
+            return "conflicting_handicap_schedule_stages"
         return None
     if code != "kor" or instant(at) < instant(K1_REPLAY_VERIFIED_AT):
         return "no_registered_handicap_history"
-    if meta.get("source") != "official" or meta.get("stage") not in {"league-phase", "regular-season"}:
+    if (meta.get("source") != "official" or meta.get("group")
+            or meta.get("stage") not in {"league-phase", "regular-season"}):
         return "k1_pre_split_stage_unverified"
     # All 33 regular rounds of the last verified season had finished when the
     # replay first became available. A later fixture needs its own official
@@ -43,7 +88,7 @@ def history_scope(db, meta, at):
     return None
 
 
-def seal(db, meta, listing, at):
+def seal(db, meta, listing, at, *, prepared=False):
     """Freeze M1 using only schedule and training evidence already visible before repricing."""
     from . import fixture_forecasts, regulation_fits
 
@@ -61,9 +106,9 @@ def seal(db, meta, listing, at):
             or not instant(received) <= instant(known) <= instant(checked)):
         return {"state": "missing_as_of_schedule_receipt"}
     forecast = fixture_forecasts._team_forecast(code, meta, listing, checked, regulation_fits.latest(db, code, checked),
-                                              include_margins=True)
+                                              include_margins=True, prepared_db=db if prepared else None)
     if not forecast or forecast.get("model") != "M1" or "handicap_model" not in forecast:
-        return {"state": "missing_team_margin_forecast"}
+        return {"state": (forecast or {}).get("handicap_model_gap", "missing_team_margin_forecast")}
     evidence = forecast["handicap_model"]
     if (evidence["period"] != "regulation" or evidence["evidence_sha256"] != forecast["evidence_sha256"]
             or instant(forecast["input_cutoff"]) > instant(checked)
@@ -204,6 +249,9 @@ def record(db, fixture_id, window, model, quote_rows, evaluated_at, *, clock=Non
         if (not current or tuple(current[:3]) != (model["fixture_key"], model["league"], model["kickoff"])
                 or meta.get("gamma_slug") != model["fixture"] or meta.get("binding_state") != "bound"):
             return {"state": "schedule_or_binding_changed"}
+        scope_reason = history_scope(db, meta, locked_at)
+        if scope_reason:
+            return {"state": scope_reason}
         if clock:
             listing = {"fixture": model["fixture"], "kickoff": model["kickoff"], "game_id": model["venue_game_id"],
                        "home_id": model["home_id"], "away_id": model["away_id"]}
@@ -230,6 +278,34 @@ def positions(db, league, at):
             raise ValueError("handicap research position fingerprint mismatch")
         results.append(position)
     return results
+
+
+def live_positions(db, at):
+    """Read newly committed, still valid positions for the fast public research view."""
+    from . import pilot
+
+    now = instant(at)
+    rows = db.execute("SELECT sha,document FROM handicap_paper_positions WHERE decided_at>? AND decided_at<=? "
+                      "ORDER BY league,venue_game", (iso(now-timedelta(seconds=90)), iso(now)))
+    result = []
+    for sha, data in rows:
+        p = json.loads(data)
+        if digest(p) != sha:
+            raise ValueError("handicap research position fingerprint mismatch")
+        if now >= instant(p["valid_until"]):
+            continue
+        seal = p["model_seal"]
+        current = db.execute("SELECT document FROM pilot_fixtures WHERE league=? AND key=? AND kickoff=? AND active=1",
+                             (p["league"], p["fixture_key"], p["kickoff"])).fetchone()
+        meta = json.loads(current[0]) if current else {}
+        if (meta.get("binding_state") != "bound" or meta.get("gamma_slug") != p["fixture"]
+                or history_scope(db, meta, now)):
+            continue
+        listing = {"fixture": p["fixture"], "kickoff": p["kickoff"], "game_id": seal["venue_game_id"],
+                   "home_id": seal["home_id"], "away_id": seal["away_id"]}
+        if pilot.same_schedule(db, p["league"], meta, listing, seal["as_of"], iso(now)):
+            result.append({**p, "position_sha256": sha})
+    return result
 
 
 def last_attempts(db, league, at):
@@ -267,7 +343,8 @@ def fixture_state(db, league, forecasts, at):
                 str(f.get(field)) == str(holding["model_seal"][native]) for field, native in
                 (("venue_home", "home"), ("venue_away", "away"), ("venue_game_id", "venue_game_id"),
                  ("venue_home_id", "home_id"), ("venue_away_id", "away_id")))):
-            live = (now < instant(holding["valid_until"]) and f.get("model") == "M1" and f["game_id"] == holding["fixture_key"]
+            live = (not f.get("handicap_history_gap") and now < instant(holding["valid_until"])
+                    and f.get("model") == "M1" and f["game_id"] == holding["fixture_key"]
                     and f.get("evidence_sha256") == holding["model_seal"]["evidence_sha256"])
             result = {**holding, "position_sha256": digest(holding),
                       "state": "research_pick" if live else "research_paper_position_open", "mode": "research_only"}

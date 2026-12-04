@@ -152,7 +152,10 @@ class ForwardHandicapBooks(unittest.TestCase):
                              (self.more["id"], str(self.base["gameId"]), self.base["slug"]))
             gamma = self.h.db.execute("SELECT r.url,q.method,b.data FROM receipts r JOIN receipt_requests q ON q.receipt=r.id "
                                       "JOIN bodies b ON b.sha=r.sha WHERE r.id=?", (row["gamma_receipt"],)).fetchone()
-            self.assertEqual((gamma[0].rsplit("/", 1)[1], gamma[1]), (self.more["slug"], "GET"))
+            bucket = int(self.h.now.timestamp()) // 30
+            self.assertEqual((gamma[0], gamma[1]),
+                             ("https://gamma-api.polymarket.com/events/slug/" + self.more["slug"]
+                              + f"?_pm861_asof={bucket}", "GET"))
             gamma_bytes = zlib.decompress(gamma[2])
             self.assertEqual(hashlib.sha256(gamma_bytes).hexdigest(), row["gamma_sha256"])
             actual = next(m for m in json.loads(gamma_bytes)["markets"] if m["id"] == row["market_id"])

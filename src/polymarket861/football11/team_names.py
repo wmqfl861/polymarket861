@@ -1,0 +1,43 @@
+"""Team spellings shared by the historical and pregame football models."""
+
+ALIASES = {
+    "bra": {
+        "Athletico Paranaense": "CA Paranaense",
+        "Atlético Mineiro": "CA Mineiro",
+        "Bahia BA": "EC Bahia",
+        "Botafogo RJ": "Botafogo FR",
+        "Ceará CE": "Ceará SC",
+        "Chapecoense": "Chapecoense AF",
+        "Corinthians SP": "SC Corinthians Paulista",
+        "Coritiba PR": "Coritiba FBC",
+        "Cruzeiro": "Cruzeiro EC",
+        "Flamengo RJ": "CR Flamengo",
+        "Fluminense RJ": "Fluminense FC",
+        "Fortaleza CE": "Fortaleza EC",
+        "Grêmio Porto Alegre": "Grêmio FBPA",
+        "Internacional": "SC Internacional",
+        "Palmeiras": "SE Palmeiras",
+        "Red Bull Bragantino": "RB Bragantino",
+        "Sport Recife PE": "SC Recife",
+        "Vasco da Gama RJ": "CR Vasco da Gama",
+    },
+    "ere": {
+        "AZ Alkmaar": "AZ",
+        "FC Twente": "FC Twente '65",
+        "Feyenoord": "Feyenoord Rotterdam",
+        "NEC Nijmegen": "NEC",
+        "PSV Eindhoven": "PSV",
+        "Vitesse": "SBV Vitesse",
+        "Willem II": "Willem II Tilburg",
+        "sc Heerenveen": "SC Heerenveen",
+    },
+    "mls": {"Impact de Montréal": "CF Montréal"},
+    "por": {
+        "Boavista": "Boavista FC",
+        "GD Estoril": "GD Estoril Praia",
+        "Gil Vicente": "Gil Vicente FC",
+        "SL Benfica": "Sport Lisboa e Benfica",
+        "Sporting Braga": "Sporting Clube de Braga",
+        "Sporting CP": "Sporting Clube de Portugal",
+    },
+}

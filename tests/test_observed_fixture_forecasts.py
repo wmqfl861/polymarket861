@@ -46,6 +46,8 @@ class ObservedForecastTests(unittest.TestCase):
             for row in feed["fixture_forecasts_lookahead"]:
                 self.assertEqual((row["schedule_known_at"], row["as_of"], row["unavailable_reason"]),
                                  (checked, checked, "no_as_of_regulation_training_sample"))
+                self.assertEqual(row["binding_state"], "incomplete_venue_identity")
+                self.assertEqual(row["handicap_research_decision"]["state"], "schedule_or_venue_binding_unverified")
 
         with closing(sqlite3.connect(":memory:")) as db:
             db.row_factory = sqlite3.Row

@@ -26,14 +26,15 @@ def start(db, attempt):
                 '{"state":"attempt_incomplete"}'))
 
 
-def seal(reader, attempt, meta, listing, failure):
+def seal(reader, attempt, meta, listing, failure, prepared=None):
     from . import handicap_paper
 
     if failure:
         model = {"state": failure}
     else:
         try:
-            model = handicap_paper.seal(reader.db, meta, listing, iso(reader.clock()))
+            options = {"prepared": prepared} if prepared is not None else {}
+            model = handicap_paper.seal(reader.db, meta, listing, iso(reader.clock()), **options)
         except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
             model = {"state": "invalid_preprice_model", "error_type": type(exc).__name__}
     storage.store_rows(reader.db, "handicap pre-price seal",
@@ -229,6 +230,7 @@ def capture(reader, profile, item, attempt, subject, pages, failure, model):
     storage.store_rows(reader.db, "handicap window decision",
                        "UPDATE pilot_handicap_attempts SET decision=? WHERE attempt=?",
                        [(canonical({**decision, "evaluated_at": finished}), attempt)])
+    return decision
 
 
 def _observations(db, code, at):

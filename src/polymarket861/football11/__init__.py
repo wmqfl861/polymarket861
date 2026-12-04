@@ -138,7 +138,9 @@ def run(args):
     with http_client() as client:
         if args.action == "pilot-markets":
             return {"mode": "research_only", "started_at": iso(now),
-                    "attempts": pilot.run(args.data_dir, profiles, client, clock=lambda: datetime.now(UTC))}
+                    "attempts": pilot.run(args.data_dir, profiles, client, clock=lambda: datetime.now(UTC),
+                                          prepared=getattr(args, "prepared_forecasts", None),
+                                          on_fill=getattr(args, "publish_handicap_fills", None))}
 
         def run_one(profile):
             with storage.database(args.data_dir, write=True) as db:

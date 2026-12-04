@@ -1,12 +1,14 @@
 """Describe the archived schedule and regulation 1X2 priors independently of tradability."""
 from datetime import timedelta
+import json
 import math
 import re
 import unicodedata
 
-from ..store import digest, instant
+from ..store import canonical, digest, instant, iso
 from . import pilot, regulation_fits, storage
 from .forecast_priors import HISTORICAL_GOALS, INPUTS_KNOWN_AT, VERIFICATION_SHA256
+from .team_names import ALIASES
 
 
 def _score_forecast(home_rate, away_rate, rho, model, evidence_sha256, include_margins):
@@ -98,9 +100,50 @@ def _club_key(value):
     return "".join(words)
 
 
-def _team_forecast(code, meta, listing, checked, edition=None, *, include_rates=False, include_margins=False):
-    from .history import ALIASES
+GRID_RECIPE = "football11-prematch-grid-v1"
 
+
+def register_grids(db, report, clock):
+    """Register numerical outputs directly from the producer's in-memory status computation."""
+    pending = {}
+    for f in report["fixture_forecasts"] + report["fixture_forecasts_lookahead"]:
+        if f.get("model") != "M1" or not f.get("handicap_model"):
+            continue
+        grid = f["handicap_model"]
+        inputs = f["evidence_sha256"]
+        if (f["as_of"] != report["checked_at"] or f.get("research_only") is not True
+                or grid.get("evidence_sha256") != inputs or grid.get("period") != "regulation"):
+            raise ValueError("inconsistent prepared grid provenance")
+        data = {k: f[k] for k in ("probabilities", "handicap_model")}
+        output = digest([GRID_RECIPE, inputs, data])
+        pending[f["league"], inputs, output] = canonical(data)
+    if pending:
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            at = iso(clock())
+            if at < report["checked_at"]:
+                raise ValueError("grid registration precedes computation")
+            db.executemany("INSERT OR IGNORE INTO handicap_prepared_grids VALUES(?,?,?,?,?,?)",
+                           [(GRID_RECIPE, league, inputs, output, at, data)
+                            for (league, inputs, output), data in pending.items()])
+
+
+def _registered_grid(db, code, inputs, at):
+    rows = db.execute("SELECT output_sha,document FROM handicap_prepared_grids "
+                      "WHERE recipe=? AND league=? AND input_sha=? AND prepared_at<=? LIMIT 2",
+                      (GRID_RECIPE, code, inputs, iso(at))).fetchall()
+    if len(rows) != 1:
+        return {"handicap_model_gap": "conflicting_prepared_team_grids" if rows else "current_team_grid_not_prepared"}
+    sha, document = rows[0]
+    data = json.loads(document)
+    if (not isinstance(data, dict) or set(data) != {"probabilities", "handicap_model"}
+            or digest([GRID_RECIPE, inputs, data]) != sha):
+        return {"handicap_model_gap": "invalid_prepared_team_grid"}
+    return data
+
+
+def _team_forecast(code, meta, listing, checked, edition=None, *, include_rates=False,
+                   include_margins=False, prepared_db=None):
     if edition:
         intercept, advantage, rho, teams = edition["parameters"]
         sample, last = edition["sample_matches"], edition["training_last_match_date"]
@@ -133,13 +176,15 @@ def _team_forecast(code, meta, listing, checked, edition=None, *, include_rates=
     aa, ad = teams[away]
     rates = math.exp(intercept + advantage + ha - ad), math.exp(intercept + aa - hd), rho
     sha = digest([fingerprint, code, matched, intercept, advantage, rho, ha, hd, aa, ad])
+    projection = (_score_forecast(*rates, "M1", sha, include_margins) if prepared_db is None
+                  else _registered_grid(prepared_db, code, sha, checked))
     return {"model": "M1", "probability_source": "verified_regulation_team_Dixon_Coles" if edition else "pinned_league_team_Dixon_Coles",
             "forecast_status": "research_baseline", "sample_matches": sample,
             "local_final_matches": 0, "input_cutoff": cutoff, "pinned_inputs_known_at": known,
             "training_last_match_date": last,
             **({"training_edition_sha256": fingerprint} if edition else {}),
             **({"rates": rates} if include_rates else {}),
-            **_score_forecast(*rates, "M1", sha, include_margins),
+            **projection,
             "evidence_sha256": sha}
 
 
@@ -183,7 +228,7 @@ def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
         if listing and meta["binding_state"] == "bound":
             row.update(venue_home=listing["home"], venue_away=listing["away"], venue_game_id=listing["game_id"],
                        venue_home_id=listing["home_id"], venue_away_id=listing["away_id"])
-        if code == "kor":
+        if code == "kor" or meta["source"] in {"official", "bsd_observed"}:
             from .handicap_paper import history_scope
             row["handicap_history_gap"] = history_scope(db, meta, checked)
         collisions = _overlaps_schedule(meta, listing, known)

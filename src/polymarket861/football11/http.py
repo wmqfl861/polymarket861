@@ -20,6 +20,7 @@ ORIGINS = {
     "gamma": "https://gamma-api.polymarket.com",
     "clob": "https://clob.polymarket.com",
     "resolution": "https://data-api.polymarket.com",
+    "wiki_score": "https://en.wikipedia.org",
 }
 MAX_BYTES = 32 * 1024 * 1024
 
@@ -122,7 +123,9 @@ class Reader:
         method = "GET" if request_body is None else "POST"
         if request_body is not None:
             headers["Content-Type"] = "application/json"
-        archive_request = request_body is not None or (source == "gamma" and path.startswith("/events/slug/"))
+        if source == "wiki_score":
+            headers["User-Agent"] = "polymarket861-football11/1 (public match research; https://github.com/wmqfl861/polymarket861)"
+        archive_request = request_body is not None or source == "wiki_score" or (source == "gamma" and path.startswith("/events/slug/"))
         request_headers = {k.lower(): v for k, v in headers.items()}
         response_headers = {}
         state, status, date, age, body, parsed = "ok", None, None, None, None, None

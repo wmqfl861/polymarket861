@@ -8,7 +8,7 @@ import zlib
 
 from .. import ledger_rules as rules, market_provider
 from ..store import instant, iso
-from . import score_audit, storage
+from . import score_audit, sports, storage
 
 ENDPOINT = "https://data-api.polymarket.com/v2/tokens"
 
@@ -51,6 +51,8 @@ def _native(db, position, side, at):
 
 
 def _score(db, p, at):
+    from . import handicap_labels
+
     seal = p["model_seal"]
     event = seal.get("bsd_event_id")
     row = db.execute(
@@ -65,9 +67,14 @@ def _score(db, p, at):
             or [str(game[k]) for k in ("home_id", "away_id")] != seal["bsd_team_ids"]):
         return None
     proof, score = game.get("score90_witness"), game.get("score90_verified")
-    if not proof or not score or instant(proof["known_at"]) > instant(at):
+    if proof and score and instant(proof["known_at"]) <= instant(at):
+        return score, [row["sha"], proof["sha256"]]
+    independent = handicap_labels.witness(db, p, game, at)
+    if not independent:
         return None
-    return score, [row["sha"], proof["sha256"]]
+    if independent["score90"] != game["score90_candidate"] or instant(independent["known_at"]) > instant(at):
+        raise ValueError("independent_regulation_result_disagrees")
+    return independent["score90"], [row["sha"], *independent["original_sha256"]]
 
 
 def value(db, p, at):
@@ -99,20 +106,59 @@ def portfolio(db, positions, at):
             "realized_pnl": str(sum(rules.number(r["realized_pnl"]) for r in settled)) if settled else None}
 
 
+def _in_review(anchor, now):
+    # Use the same inclusive UTC calendar dates as the BSD result correction sweep.
+    return instant(anchor).date() >= (instant(now) - sports.RESULT_LOOKBACK).date()
+
+
+def _first_verified(db, p, at):
+    if value(db, p, at)["state"] != "settled":
+        return None
+    stamp = iso(at)
+    storage.store_rows(db, "first jointly verified handicap settlement",
+                       "INSERT INTO handicap_settlement_reviews VALUES(?,?) ON CONFLICT DO NOTHING",
+                       [(p["condition_id"], stamp)])
+    return db.execute("SELECT first_verified_at FROM handicap_settlement_reviews WHERE condition_id=?",
+                      (p["condition_id"],)).fetchone()[0]
+
+
 def observe(reader, league):
+    from . import handicap_labels
     from .handicap_paper import positions
 
     for p in positions(reader.db, league, reader.clock()):
         now = reader.clock()
         if now < instant(p["kickoff"]) + timedelta(minutes=90):
             continue
+        marker = reader.db.execute("SELECT first_verified_at FROM handicap_settlement_reviews WHERE condition_id=?",
+                                   (p["condition_id"],)).fetchone()
+        reviewed = marker[0] if marker else _first_verified(reader.db, p, now)
+        if reviewed and not _in_review(reviewed, now):
+            continue
+        terminal = {}
         for side in ("token", "opposite"):
-            token = p[side]
             try:
-                if _native(reader.db, p, side, now):
+                terminal[side] = _native(reader.db, p, side, now)
+            except (KeyError, ValueError, TypeError, ArithmeticError, zlib.error):
+                terminal[side] = False
+        # A registered page may first confirm a result days after the venue payout.
+        # Leave that initial verification open. No registered page means there is no
+        # independent endpoint to poll, and the normal result sweep bounds the venue checks.
+        has_pages = bool(handicap_labels._pages(p))
+        if not reviewed and not has_pages and not _in_review(p["kickoff"], now):
+            try:
+                if not _score(reader.db, p, now):
                     continue
             except (KeyError, ValueError, TypeError, ArithmeticError, zlib.error):
                 continue
+        if has_pages:
+            handicap_labels.observe(reader, p)
+        for side, original in terminal.items():
+            if original is False or (original and not reviewed):
+                continue
+            token = p[side]
             slot = iso(now.replace(minute=0, second=0, microsecond=0))
             if storage.reserve_slot(reader.db, "handicap-settlement", token, slot):
                 reader.get("resolution", "handicap-settlement:" + token, "/v2/tokens", {"token_id": token})
+        if not reviewed:
+            _first_verified(reader.db, p, reader.clock())

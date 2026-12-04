@@ -27,6 +27,7 @@ class ForwardPaper(unittest.TestCase):
         self.listing = dict(home="FC Porto", away="Rio Ave FC", game_id="120", fixture="por-por-rav-2026-12-04",
                             home_id="191", away_id="187")
         self.meta = dict(key="official:unique", source="official", league="por", kickoff=KICK, binding_state="bound",
+                         season="2026-27", stage="regular-season",
                          home_id="h1", away_id="a1", bsd_event_id=44, bsd_home_id=12, bsd_away_id=13,
                          calendar_sha256="d" * 64, calendar_received_at=iso(NOW-timedelta(hours=1)),
                          gamma_slug=self.listing["fixture"], home="FC Porto", away="Rio Ave FC")
@@ -57,6 +58,43 @@ class ForwardPaper(unittest.TestCase):
 
     def apply(self, rows, *, at=NOW, model=None, fid=None, window="T-180m"):
         return paper.record(self.db, fid or self.fid, window, model or self.seal, rows, at+timedelta(seconds=4))["state"]
+
+    def test_prepared_grid_reseals_identically_without_loading_the_score_engine(self):
+        from polymarket861.football11 import fixture_forecasts
+
+        earlier = iso(NOW - timedelta(minutes=1))
+        row = fixture_forecasts._team_forecast("por", self.meta, self.listing, earlier, include_margins=True)
+        row.update(league="por", as_of=earlier, research_only=True)
+        report = dict(checked_at=earlier, fixture_forecasts=[row], fixture_forecasts_lookahead=[])
+        with patch.object(fixture_forecasts, "_score_forecast", side_effect=AssertionError("cold score engine")):
+            def cached(at=NOW):
+                return paper.seal(self.db, self.meta, self.listing, at, prepared=True)
+            self.assertEqual(cached()["state"], "current_team_grid_not_prepared")
+            fixture_forecasts.register_grids(self.db, report, lambda: NOW)
+            self.assertEqual(cached(), self.seal)
+            self.assertEqual(cached(NOW-timedelta(seconds=1))["state"], "current_team_grid_not_prepared")
+            # A new model fit has a new numerical-input key, even for the same fixture.
+            self.assertEqual(fixture_forecasts._registered_grid(
+                self.db, "por", "e"*64, NOW)["handicap_model_gap"], "current_team_grid_not_prepared")
+            with self.db:
+                self.db.execute("UPDATE handicap_prepared_grids SET document='{}'")
+            self.assertEqual(cached()["state"], "invalid_prepared_team_grid")
+            with self.db:
+                self.db.execute("INSERT INTO handicap_prepared_grids SELECT recipe,league,input_sha,'another',"
+                                "prepared_at,document FROM handicap_prepared_grids")
+            self.assertEqual(cached()["state"], "conflicting_prepared_team_grids")
+
+    def test_fast_publication_requires_a_current_committed_position_and_active_fixture(self):
+        self.assertEqual(self.apply([self.quote()]), "research_paper_fill_recorded")
+        live_at = NOW + timedelta(seconds=4)
+        self.assertEqual(paper.live_positions(self.db, NOW), [])
+        row, = paper.live_positions(self.db, live_at)
+        self.assertEqual(row.pop("position_sha256"), paper.digest(row))
+        self.assertEqual(row, paper.positions(self.db, "por", live_at)[0])
+        self.assertEqual(paper.live_positions(self.db, row["valid_until"]), [])
+        with self.db:
+            self.db.execute("UPDATE pilot_fixtures SET active=0 WHERE id=?", (self.fid,))
+        self.assertEqual(paper.live_positions(self.db, live_at), [])
 
     def test_first_fill_across_epochs_windows_and_duplicate_ticks(self):
         self.assertEqual(self.apply([self.quote()]), "research_paper_fill_recorded")
@@ -113,6 +151,26 @@ class ForwardPaper(unittest.TestCase):
                          "decision_window_or_price_expired")
         self.assertEqual(self.apply([],model=dict(self.seal,home_cover={})), "invalid_seal")
         self.assertEqual(paper.positions(self.db,"por",NOW+timedelta(days=1)), [])
+
+    def test_stage_change_after_seal_drops_live_status_and_prevents_fills(self):
+        now = NOW + timedelta(seconds=4)
+        changed = dict(self.meta, stage="qualification-round-1")
+        self.assertEqual(paper.seal(self.db, changed, self.listing, NOW)["state"], "outside_registered_handicap_stage")
+        self.assertEqual(self.apply([self.quote()]), "research_paper_fill_recorded")
+        row = dict(game_id=self.meta["key"], league="por", fixture=self.listing["fixture"], kickoff=KICK,
+                   binding_state="bound", venue_home=self.listing["home"], venue_away=self.listing["away"],
+                   venue_game_id="120", venue_home_id="191", venue_away_id="187", model="M1",
+                   evidence_sha256=self.seal["evidence_sha256"], handicap_history_gap="outside_registered_handicap_stage")
+        self.assertEqual(paper.fixture_state(self.db, "por", [row], now)["current_research_picks"], 0)
+        self.assertEqual(row["handicap_research_decision"]["state"], "research_paper_position_open")
+        with self.db:
+            self.db.execute("UPDATE pilot_fixtures SET document=? WHERE id=?", (json.dumps(changed), self.fid))
+        self.assertEqual(paper.live_positions(self.db, now), [])
+        self.assertEqual(len(paper.positions(self.db, "por", now)), 1)
+        with self.db:
+            self.db.execute("DELETE FROM handicap_paper_positions")
+        self.assertEqual(self.apply([self.quote()]), "outside_registered_handicap_stage")
+        self.assertEqual(paper.positions(self.db, "por", now), [])
 
     def test_away_direction_net_cost_and_minimum_edge(self):
         q = self.quote()

@@ -73,6 +73,9 @@ CREATE TABLE IF NOT EXISTS club_rights(
 CREATE TABLE IF NOT EXISTS regulation_fits(
  league TEXT NOT NULL, known_at TEXT NOT NULL, sha TEXT NOT NULL, document TEXT NOT NULL,
  PRIMARY KEY(league,known_at), UNIQUE(league,sha));
+CREATE TABLE IF NOT EXISTS handicap_prepared_grids(
+ recipe TEXT NOT NULL, league TEXT NOT NULL, input_sha TEXT NOT NULL, output_sha TEXT NOT NULL,
+ prepared_at TEXT NOT NULL, document TEXT NOT NULL, PRIMARY KEY(recipe,league,input_sha,output_sha));
 CREATE TABLE IF NOT EXISTS collections(
  id INTEGER PRIMARY KEY, league TEXT NOT NULL, finished TEXT NOT NULL, report TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS collections_by_league ON collections(league,finished);
@@ -98,6 +101,8 @@ CREATE TABLE IF NOT EXISTS handicap_paper_positions(
  league TEXT NOT NULL, venue_game TEXT NOT NULL, fixture_key TEXT NOT NULL, fixture TEXT NOT NULL,
  decided_at TEXT NOT NULL, sha TEXT NOT NULL, document TEXT NOT NULL,
  PRIMARY KEY(league,venue_game), UNIQUE(league,fixture_key), UNIQUE(league,fixture));
+CREATE TABLE IF NOT EXISTS handicap_settlement_reviews(
+ condition_id TEXT PRIMARY KEY, first_verified_at TEXT NOT NULL);
 """
 
 
@@ -250,6 +255,7 @@ def receipt(db, source, subject, url, start, end, status, state, date=None, body
         policy = {
             "bsd": BSD_RESEARCH_POLICY,
             "resolution": "public native token resolution | https://data-api.polymarket.com/v2/tokens",
+            "wiki_score": "English Wikipedia contributors | CC BY-SA 4.0 | https://creativecommons.org/licenses/by-sa/4.0/",
             "gamma": "public market catalog | observation 2026-11-30 | https://docs.polymarket.com/api-reference/events/list-events-keyset-pagination",
             "clob": "public order book | observation 2026-11-30 | https://docs.polymarket.com/api-reference/market-data/get-order-book",
         }[source]

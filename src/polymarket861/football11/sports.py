@@ -7,6 +7,7 @@ from datetime import timedelta
 from ..store import instant, iso
 from . import lineup_timing, storage
 
+RESULT_LOOKBACK = timedelta(days=2)
 
 def positive(value):
     return type(value) is int and value > 0
@@ -123,7 +124,7 @@ def fixture(row, league, *, as_of=None):
 def schedule(reader, league, now, end):
     params = {
         "league_id": league.bsd,
-        "date_from": (now - timedelta(days=2)).date().isoformat(),
+        "date_from": (now - RESULT_LOOKBACK).date().isoformat(),
         "date_to": end.date().isoformat(),
         "limit": 100,
     }

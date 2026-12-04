@@ -1,7 +1,9 @@
 """Prospective fixed-window cash-market observations for the eleven-league pilot."""
 
 import json
+import logging
 import re
+import sqlite3
 import unicodedata
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -97,6 +99,11 @@ def _games(db, code, now, *, bsd_rows=None):
             return
         if listing and not failure:
             assigned.add(listing["fixture"])
+            # Older catalogue snapshots can identify the scheduled match without
+            # carrying the native IDs needed to bind a specific contract.
+            if (not all(listing.get(k) for k in ("game_id", "home_id", "away_id"))
+                    or str(listing["home_id"]) == str(listing["away_id"])):
+                failure = "incomplete_venue_identity"
         meta = {
             "league": code,
             "key": key,
@@ -104,6 +111,7 @@ def _games(db, code, now, *, bsd_rows=None):
             "kickoff": kickoff,
             "season": str(game.get("season") or game.get("season_id") or ""),
             "stage": str(game.get("stage") or ""),
+            "group": game.get("group"),
             "round": str(game.get("round") or ""),
             "home": game.get("home") or game.get("home_id"),
             "away": game.get("away") or game.get("away_id"),
@@ -116,6 +124,9 @@ def _games(db, code, now, *, bsd_rows=None):
             "binding_state": failure or (state if state != "ok" else "bound" if listing else "not_listed"),
         }
         if source == "official":
+            other = bsd.get(meta["bsd_event_id"])
+            if other:
+                meta["bsd_competition_phase"] = {k: other.get(k) for k in ("season_id", "stage", "group", "round")}
             meta["bsd_home_id"] = game.get("bsd_home_id")
             meta["bsd_away_id"] = game.get("bsd_away_id")
             meta["calendar_sha256"] = game["calendar_sha256"]
@@ -235,12 +246,15 @@ def _bindings(reader, profile, listing, subject, start, end, handicap_pages):
     pages = {base, *(slug for slug in ids if slug == base + "-more-markets")}
     items = {slot: {} for slot in SLOTS}
     receipts = []
+    # Use the same 30-second Gamma revalidation key as the domestic fixed-window
+    # reader. Both native URLs share one key and must still pass Date/Age checks.
+    params = {"_pm861_asof": int(instant(reader.clock()).timestamp()) // 30}
     for slug in sorted(pages):
         if instant(reader.clock()) > end:
             return {}, receipts, "window_closed"
         if not re.fullmatch(r"[a-z0-9-]+", slug):
             return {}, receipts, "invalid_slug"
-        sample = reader.get("gamma", subject + ":event:" + slug, "/events/slug/" + slug)
+        sample = reader.get("gamma", subject + ":event:" + slug, "/events/slug/" + slug, params)
         receipts.append(sample.id)
         if sample.state != "ok":
             return {}, receipts, "gamma_" + sample.state
@@ -344,7 +358,9 @@ def same_schedule(db, code, meta, listing, planned_at, receipt_at):
             return bool(
                 current["binding_state"] == "bound"
                 and observed
-                and all(current.get(k) == meta.get(k) for k in ("source", "key", "kickoff", "home_id", "away_id"))
+                and all(current.get(k) == meta.get(k) for k in
+                        ("source", "key", "kickoff", "home_id", "away_id", "season", "stage", "group", "round",
+                         "bsd_competition_phase"))
                 and all(
                     observed.get(k) == listing.get(k)
                     for k in ("fixture", "kickoff", "game_id", "home_id", "away_id")
@@ -361,12 +377,19 @@ def _current_fixture(row, meta):
         "league", "source", "key", "kickoff", "home_id", "away_id", "binding_state", "gamma_slug"))
 
 
-def _capture_handicaps(path, client, clock, profile, item, attempt, subject, pages, failure, model):
+def _capture_handicaps(path, client, clock, profile, item, attempt, subject, pages, failure, model, on_fill):
     with storage.database(path, write=True) as db:
-        pilot_handicaps.capture(Reader(db, client, clock=clock), profile, item, attempt, subject, pages, failure, model)
+        decision = pilot_handicaps.capture(Reader(db, client, clock=clock), profile, item, attempt,
+                                           subject, pages, failure, model)
+        if on_fill and decision["state"] in ("research_paper_fill_recorded", "already_held"):
+            try:
+                on_fill(db)
+            except (OSError, sqlite3.Error, TypeError, KeyError, ValueError) as exc:
+                # The durable decision and the regular summary still need to finish.
+                logging.getLogger(__name__).warning("fast handicap publication unavailable (%s)", type(exc).__name__)
 
 
-def observe(reader, profile, item, *, path=None):
+def observe(reader, profile, item, *, path=None, prepared=None, on_fill=None):
     fid, window, meta, listing = item
     start, end = bounds(meta["kickoff"], window)
     now = reader.clock()
@@ -394,7 +417,7 @@ def observe(reader, profile, item, *, path=None):
     if not failure and not same_schedule(reader.db, profile.code, meta, listing,
                                          meta.get("planned_at", iso(now)), iso(reader.clock())):
         model_failure = "schedule_or_binding_changed"
-    model = pilot_handicaps.seal(reader, attempt, meta, listing, model_failure)
+    model = pilot_handicaps.seal(reader, attempt, meta, listing, model_failure, prepared)
     bindings, gamma, handicap_pages = {}, [], []
     if not failure:
         bindings, gamma, failure = _bindings(reader, profile, listing, subject, start, end, handicap_pages)
@@ -410,7 +433,7 @@ def observe(reader, profile, item, *, path=None):
     # A slow GET in either family cannot consume the other family's fixed observation window.
     with ThreadPoolExecutor(max_workers=1) as extra:
         handicap = extra.submit(_capture_handicaps, path, reader.client, reader.clock, profile, item, attempt,
-                                subject, handicap_pages, failure, model)
+                                subject, handicap_pages, failure, model, on_fill)
         try:
             for slot in SLOTS:
                 values = bindings.get(slot, {})
@@ -452,7 +475,7 @@ def observe(reader, profile, item, *, path=None):
     return "observed"
 
 
-def run(path, profiles, client, *, clock):
+def run(path, profiles, client, *, clock, prepared=None, on_fill=None):
     attempted = []
     with storage.database(path, write=True) as db:
         for profile in profiles:
@@ -461,7 +484,7 @@ def run(path, profiles, client, *, clock):
     def execute(item):
         profile, job = item
         with storage.database(path, write=True) as db:
-            return observe(Reader(db, client, clock=clock), profile, job, path=path)
+            return observe(Reader(db, client, clock=clock), profile, job, path=path, prepared=prepared, on_fill=on_fill)
 
     with ThreadPoolExecutor(max_workers=12) as pool:
         return dict(Counter(pool.map(execute, attempted)))
