@@ -50,9 +50,12 @@ class DescriptiveScores(unittest.TestCase):
         self.assertEqual(actual["rows"][0]["M3"], self.row["M3"])
         self.assertEqual(actual["rows"][0]["as_of_input"], self.predicted)
         self.assertEqual(actual["rows"][0]["known_at"], store.iso(self.member["ordinary_read_at"]))
+        self.assertIn("http_requested_at", next(iter(actual["attribution"].values())))
+        next(iter(self.body["attribution"].values()))["source_published_at"] = "2026-12-02T20:00:00Z"
+        self.assertEqual(self.score()["states"], {"result_not_available_at_label_cutoff": 1})
 
     def test_ambiguous_in_either_direction_and_missing_predictions_keep_the_denominator(self):
-        self.body["rows"].append(dict(self.label))
+        self.body["rows"].append({**self.label, "matchweek": None, "a90": 3})
         self.assertEqual(self.score()["states"], {"ambiguous_source_fixture": 1})
         self.body["rows"].pop()
         result = self.score(self.row, {**self.row, "event": 101})
@@ -62,6 +65,8 @@ class DescriptiveScores(unittest.TestCase):
         self.assertEqual(self.score({**self.row, "M3": None})["states"], {"missing_paired_forecast": 1})
 
     def test_different_source_score_or_unidentified_fixture_is_reported(self):
+        self.label["a90"] = None
+        self.assertEqual(self.score()["states"], {"missing_source_regulation_score": 1})
         self.label["a90"] = 2
         self.assertEqual(self.score()["states"], {"regulation_score_disagreement": 1})
         self.label["home"], self.label["away"] = self.label["away"], self.label["home"]

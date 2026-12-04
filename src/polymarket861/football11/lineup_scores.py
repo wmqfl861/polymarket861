@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 from collections import Counter
+from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from ..store import digest, instant, iso
@@ -67,6 +68,8 @@ def _matches(game, member, body, code):
                     if row["league"] == source and row["season"] == "2026-27" and row.get("stage") == "regular"
                     and row["date"] == day and all(key(game[side]) and key(game[side]) in
                     {key(row[side]), key(row.get("source_" + side))} for side in ("home", "away"))]
+    if len(same_fixture) > 1:
+        return same_fixture, "ambiguous_source_fixture"
     matches = [item for item in same_fixture if str(item[2].get("matchweek")) == str(game["round"])]
     if same_fixture and not matches:
         return [], ("missing_source_round" if all(item[2].get("matchweek") is None for item in same_fixture)
@@ -95,12 +98,15 @@ def _label(db, code, row, candidate, member, body, cutoff, pages):
     published, requested, received = map(iso, (basis["source_published_at"], basis["http_requested_at"], basis["publisher_received_at"]))
     center_received, center_published, read_at = map(iso, (member["center_received_at"], member["center_published_at"], member["ordinary_read_at"]))
     known = max(provider_at, read_at, received)
-    if (not row["as_of_input"] < row["kickoff"] < min(provider_at, published)
+    earliest_final = iso(instant(row["kickoff"]) + timedelta(minutes=90))
+    if (not row["as_of_input"] < row["kickoff"] or min(provider_at, published) < earliest_final
             or published > received or requested > received or received > center_received
             or not center_received <= center_published <= read_at or known > cutoff):
         return {"state": "result_not_available_at_label_cutoff"}
     goals = [label["h90"], label["a90"]]
-    if not all(type(n) is int and n >= 0 for n in goals) or goals != game["score90_candidate"]:
+    if not all(type(n) is int and n >= 0 for n in goals):
+        return {"state": "missing_source_regulation_score"}
+    if goals != game["score90_candidate"]:
         return {"state": "regulation_score_disagreement"}
     return {"state": "scored", "goals90": goals, "known_at": known,
             "provider_score_sha256": game["schedule_sha256"], "provider_score_received_at": provider_at,
@@ -138,7 +144,7 @@ def score_league(db, code, replay, member, body, cutoff):
                    for k in ("log_loss", "brier")} for arm in ("M2", "M3")}
     cited = {r["attribution_id"] for r in scored}
     sources = {k: {f: v[f] for f in ("provider", "title", "permalink", "license", "revision",
-                                      "source_published_at", "publisher_received_at")}
+                                      "source_published_at", "http_requested_at", "publisher_received_at")}
                for k, v in (body["attribution"] if visible else {}).items() if k in cited}
     return {"denominator": replay["denominator"], "scheduled": len(rows), "scored": len(scored),
             "excluded_schedule_versions": replay["excluded_schedule_versions"],
