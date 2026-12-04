@@ -199,12 +199,13 @@ def register(commands):
     sample.add_argument("--stage", nargs="+", required=True)
     sample.set_defaults(func=calendar.sample_command)
     replay = actions.add_parser("backtest", help="用固定版本的公开档案回放 M0/M1")
-    replay.add_argument(
+    sources = replay.add_mutually_exclusive_group()
+    sources.add_argument(
         "--archives",
-        required=True,
         type=Path,
-        help="包含 football.json、europe 和 world 的目录",
+        help="显式读取本地固定版本 Git 档案目录",
     )
+    sources.add_argument("--shared-public", action="store_true", help="从固定公共中心版本读取（默认）")
     replay.add_argument("--league", dest="leagues", choices=LEAGUES, nargs="+")
     replay.set_defaults(func=_backtest)
     from . import regulation_fits

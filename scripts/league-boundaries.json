@@ -596,6 +596,9 @@
   "shadow.py": [
     "if not key[0] or type(key[1]) != int or not 1 <= key[1] <= 38:"
   ],
+  "shared_history.py": [
+    "filename = league_registry.profile(args.league or \"epl\").source_file"
+  ],
   "store.py": [
     "PROTOCOL = \"epl-v1.1\"",
     "if isinstance(rnd, bool) or not isinstance(rnd, int) or not 1 <= rnd <= 38:",

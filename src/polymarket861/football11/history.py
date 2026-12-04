@@ -92,22 +92,28 @@ FILES = {
 }
 
 
-def historic_rows(parent, league):
+def _git_body(parent, repo, pathname):
+    cmd = ["git", "-C", str(parent / repo), "show", f"{PINS[repo]}:{pathname}"]
+    blob = subprocess.run(cmd, capture_output=True, check=False)
+    if blob.returncode:
+        raise ValueError(f"missing pinned file {repo}/{pathname} at {PINS[repo]}")
+    return blob.stdout
+
+
+def historic_rows(parent, league, *, public_bodies=None):
     repo, template, seasons = FILES[league]
     rows, excluded = [], Counter()
     for season in seasons:
         pathname = template.format(season=season)
-        cmd = ["git", "-C", str(parent / repo), "show", f"{PINS[repo]}:{pathname}"]
-        blob = subprocess.run(cmd, capture_output=True, check=False)
-        if blob.returncode:
-            raise ValueError(f"missing pinned file {repo}/{pathname} at {PINS[repo]}")
+        body = (_git_body(parent, repo, pathname) if public_bodies is None
+                else public_bodies[(repo, pathname)])
         parse = (
             openfootball.read_txt
             if pathname.endswith(".txt")
             else openfootball.read_json
         )
         seen = set()
-        for r in parse(blob.stdout.decode("utf-8"), league, season):
+        for r in parse(body.decode("utf-8"), league, season):
             label = (r["stage"] + " " + r["round"]).lower()
             if not r["has_score"] or not r["date"] or r["h90"] is None:
                 excluded["incomplete"] += 1
@@ -199,12 +205,18 @@ def replay(rows):
 
 
 def backtest(args):
+    leagues = list(dict.fromkeys(args.leagues or LEAGUES))
+    public_bodies, provenance = None, None
+    if args.archives is None:
+        from .public_history import load
+
+        public_bodies, provenance = load(FILES[code] for code in leagues if code in FILES)
     result = {}
-    for code in args.leagues or LEAGUES:
+    for code in leagues:
         if code not in FILES:
             result[code] = {"state": "no_pinned_history"}
             continue
-        rows, exclusions = historic_rows(args.archives, code)
+        rows, exclusions = historic_rows(args.archives, code, public_bodies=public_bodies)
         seasons = replay(rows)
         result[code] = {
             "state": "historical_score_only",
@@ -213,8 +225,11 @@ def backtest(args):
             "excluded": exclusions,
             "seasons": seasons,
         }
-    return {
+    report = {
         "scope": "retrospective_public_scores_not_as_of_receipts",
         "pins": PINS,
         "leagues": result,
     }
+    if provenance is not None:
+        report["public_history"] = provenance
+    return report
