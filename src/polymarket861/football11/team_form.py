@@ -3,9 +3,6 @@
 from collections import defaultdict, deque
 from math import sqrt
 
-from .. import football_model
-
-
 class TeamForm:
     def __init__(self):
         self.recent = defaultdict(lambda: deque(maxlen=5))
@@ -20,6 +17,7 @@ class TeamForm:
             return None, "no_team_fit"
         if not self.recent.get(home) or not self.recent.get(away):
             return None, "missing_prior_team_form"
+        from .. import football_model
 
         def factors(rows):
             scored, expected, conceded, expected_against = map(sum, zip(*rows))

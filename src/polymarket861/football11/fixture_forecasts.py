@@ -126,12 +126,21 @@ def register_grids(db, report, clock):
             db.executemany("INSERT OR IGNORE INTO handicap_prepared_grids VALUES(?,?,?,?,?,?)",
                            [(GRID_RECIPE, league, inputs, output, at, data)
                             for (league, inputs, output), data in pending.items()])
+        # This timestamp is taken only after the numerical original is durably
+        # committed. An interrupted publisher confirms it on its next publication.
+        with db:
+            confirmed = iso(clock())
+            if confirmed < at:
+                raise ValueError("grid confirmation precedes registration")
+            db.executemany("INSERT OR IGNORE INTO handicap_grid_confirmations VALUES(?,?)",
+                           [(output, confirmed) for _, _, output in pending])
 
 
 def _registered_grid(db, code, inputs, at):
     rows = db.execute("SELECT output_sha,document FROM handicap_prepared_grids "
-                      "WHERE recipe=? AND league=? AND input_sha=? AND prepared_at<=? LIMIT 2",
-                      (GRID_RECIPE, code, inputs, iso(at))).fetchall()
+                      "JOIN handicap_grid_confirmations USING(output_sha) "
+                      "WHERE recipe=? AND league=? AND input_sha=? AND prepared_at<=? AND confirmed_at<=? LIMIT 2",
+                      (GRID_RECIPE, code, inputs, iso(at), iso(at))).fetchall()
     if len(rows) != 1:
         return {"handicap_model_gap": "conflicting_prepared_team_grids" if rows else "current_team_grid_not_prepared"}
     sha, document = rows[0]

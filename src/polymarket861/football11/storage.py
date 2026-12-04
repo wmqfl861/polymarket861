@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS regulation_fits(
 CREATE TABLE IF NOT EXISTS handicap_prepared_grids(
  recipe TEXT NOT NULL, league TEXT NOT NULL, input_sha TEXT NOT NULL, output_sha TEXT NOT NULL,
  prepared_at TEXT NOT NULL, document TEXT NOT NULL, PRIMARY KEY(recipe,league,input_sha,output_sha));
+CREATE TABLE IF NOT EXISTS handicap_grid_confirmations(output_sha TEXT PRIMARY KEY, confirmed_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS collections(
  id INTEGER PRIMARY KEY, league TEXT NOT NULL, finished TEXT NOT NULL, report TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS collections_by_league ON collections(league,finished);

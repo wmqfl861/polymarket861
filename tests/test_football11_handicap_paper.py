@@ -70,7 +70,8 @@ class ForwardPaper(unittest.TestCase):
             def cached(at=NOW):
                 return paper.seal(self.db, self.meta, self.listing, at, prepared=True)
             self.assertEqual(cached()["state"], "current_team_grid_not_prepared")
-            fixture_forecasts.register_grids(self.db, report, lambda: NOW)
+            clocks = iter((NOW-timedelta(seconds=1), NOW))
+            fixture_forecasts.register_grids(self.db, report, lambda: next(clocks))
             self.assertEqual(cached(), self.seal)
             self.assertEqual(cached(NOW-timedelta(seconds=1))["state"], "current_team_grid_not_prepared")
             # A new model fit has a new numerical-input key, even for the same fixture.
@@ -82,6 +83,7 @@ class ForwardPaper(unittest.TestCase):
             with self.db:
                 self.db.execute("INSERT INTO handicap_prepared_grids SELECT recipe,league,input_sha,'another',"
                                 "prepared_at,document FROM handicap_prepared_grids")
+                self.db.execute("INSERT INTO handicap_grid_confirmations VALUES('another',?)", (iso(NOW),))
             self.assertEqual(cached()["state"], "conflicting_prepared_team_grids")
 
     def test_fast_publication_requires_a_current_committed_position_and_active_fixture(self):
