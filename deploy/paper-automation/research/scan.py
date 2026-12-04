@@ -15,7 +15,7 @@ from tempfile import NamedTemporaryFile
 
 from polymarket861 import ledger_rules as rules, pregame_evidence
 from fixture_results import project_rows
-from handicap_results import project_handicaps
+from handicap_results import expire_forward_picks, project_forward_research, project_handicaps
 from research_quotes import BOOK_TTL, CONTRACT_FIELDS, ranked
 
 DAY = timedelta(days=1)
@@ -496,6 +496,45 @@ def collect_legacy_observations(feed_path):
     return discover.run(discover.store.now_utc(), observations_only=True)
 
 
+def study_publications(args, parser):
+    if args.football11_data_dir:
+        from polymarket861.football11 import status
+        return status(args.football11_data_dir), None
+    path = args.football11_observations or FOOTBALL11_SUMMARY
+    live = None
+    # For an exported edition, only the canonical pair in the same directory
+    # can supply an index. Read the complete schedule last so a newer edition
+    # can withdraw or supersede the indexed fixture.
+    if path == FOOTBALL11_SUMMARY or path.name == "observations.json":
+        try:
+            live = json.loads(path.with_name("handicap-forward-latest.json").read_bytes())
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError) as exc:
+            print(f"eleven-league live handicap index unavailable: {type(exc).__name__}", file=sys.stderr)
+    try:
+        return read_football11_summary(path), live
+    except (OSError, ValueError, ImportError, OverflowError) as exc:
+        if args.football11_observations:
+            parser.error(f"{path}: {exc}")
+        if not isinstance(exc, FileNotFoundError):
+            print(f"eleven-league observations unavailable: {path}: {exc}", file=sys.stderr)
+        return None, None
+
+
+def print_scan(output, *, study_only=False):
+    while True:
+        view = ({"football11_handicap_research_picks": output["football11_handicap_research_picks"],
+                 "football11_handicap_research_coverage": output["football11_handicap_research_coverage"]}
+                if study_only else output)
+        encoded = json.dumps(view, default=str, ensure_ascii=False, allow_nan=False)
+        # Rendering a large full scan or writing its archive can consume the last
+        # seconds of a fixed quote. Each retry removes at least one expired pick.
+        if not expire_forward_picks(output, datetime.now(UTC)):
+            print(encoded)
+            return
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--football-feed", type=Path, help="published football feed.json")
@@ -503,6 +542,8 @@ def main():
     parser.add_argument("--nba-feed", type=Path, help="JSON file from export_nba.py")
     parser.add_argument("--sports-odds", type=Path, help="read a published Polymarket sports odds snapshot")
     parser.add_argument("--odds-detail", action="store_true", help="include each listed line and both token prices")
+    parser.add_argument("--football11-handicap-picks", action="store_true",
+                        help="show current eleven-league handicap research picks and decisions from the study snapshot")
     parser.add_argument("--archive-decisions", type=Path,
                         help="save private pregame prices, evidence and hold decisions in this 0700 directory")
     study = parser.add_mutually_exclusive_group()
@@ -519,21 +560,19 @@ def main():
         parser.error("supplemental collection requires a football feed and an explicit archive")
     if bool(args.football_feed) != bool(args.football_account):
         parser.error("supply --football-feed and --football-account together")
-    observations = None
-    if args.football11_data_dir:
-        from polymarket861.football11 import status
-        observations = status(args.football11_data_dir)
-    else:
-        path = args.football11_observations or FOOTBALL11_SUMMARY
-        try:
-            observations = read_football11_summary(path)
-        except (OSError, ValueError, ImportError, OverflowError) as exc:
-            if args.football11_observations:
-                parser.error(f"{path}: {exc}")
-            if not isinstance(exc, FileNotFoundError):
-                print(f"eleven-league observations unavailable: {path}: {exc}", file=sys.stderr)
+    if args.football11_handicap_picks:
+        if (args.football_feed or args.nba_feed or args.sports_odds or args.odds_detail or args.archive_decisions
+                or args.collect_missing_football_observations or args.require_fixture_results):
+            parser.error("--football11-handicap-picks accepts only the optional football11 input")
+        observations, live = study_publications(args, parser)
+        at = datetime.now(UTC)
+        projected = project_rows(at, {"eleven": observations}, {"research_picks": [], "evidence_holds": []})
+        project_forward_research(projected, at, live_index=live)
+        print_scan(projected, study_only=True)
+        return
     odds_path = args.sports_odds or SPORTS_ODDS
-    if not (args.football_feed or args.nba_feed or observations or args.sports_odds or odds_path.is_file()):
+    study_input = args.football11_data_dir or args.football11_observations or FOOTBALL11_SUMMARY.is_file()
+    if not (args.football_feed or args.nba_feed or study_input or args.sports_odds or odds_path.is_file()):
         parser.error("supply football inputs, an NBA feed, football11 observations or a sports odds snapshot")
     supplement = None
     observation_error = None
@@ -562,8 +601,6 @@ def main():
     if observation_error and not football_batch.get("has_model_market_observations"):
         output["football_model_market_coverage"]["collection_error"] = observation_error
     output["provenance"] = provenance()
-    if observations is not None:
-        output["football11_observations"] = observations
     odds_evidence = {}
     try:
         output["sports_odds"] = read_sports_odds(odds_path, checked, args.odds_detail, evidence=odds_evidence)
@@ -575,18 +612,31 @@ def main():
     archive = args.archive_decisions
     if not archive and os.environ.get("PM861_SCAN_ARCHIVE"):
         archive = Path(os.environ["PM861_SCAN_ARCHIVE"])
+    # The unrelated markets may take longer than a study quote's entire
+    # lifetime. Acquire the current publication after pricing those markets.
+    observations, live = study_publications(args, parser)
+    projection_at = datetime.now(UTC)
+    # The edition can first appear after the last formal quote check. Keep the
+    # original pricing clock and date the combined publication at its own cutoff.
+    output["pricing_checked_at"] = output["checked_at"]
+    output["checked_at"] = projection_at.isoformat()
+    picks = [p for p in picks if projection_at < rules.instant(p["valid_until"])]
+    output["research_picks"] = [p for p in output["research_picks"] if projection_at < rules.instant(p["valid_until"])]
+    if observations is not None:
+        output["football11_observations"] = observations
     if observations is not None or not args.football11_data_dir and not args.football11_observations:
         snapshots["eleven"] = observations
-    output.update(project_rows(checked, snapshots, output, archive))
-    output["handicap_coverage"] = project_handicaps(output, odds_evidence, checked, detail=args.odds_detail)
+    output.update(project_rows(projection_at, snapshots, output, archive))
+    output["handicap_coverage"] = project_handicaps(output, odds_evidence, projection_at, detail=args.odds_detail,
+                                                   live_index=live)
     if archive is not None:
         coverage = ({"football_gate_fixtures":football_batch["fixtures"], "football_feed_checked_at":football_batch["feed_checked_at"]}
                     if "fixtures" in football_batch else {})
         if observation_checked_at:
             coverage["football_observation_checked_at"] = observation_checked_at
-        archive_decisions(archive, checked, picks, candidates, output=output, gaps=gaps,
+        archive_decisions(archive, projection_at, picks, candidates, output=output, gaps=gaps,
                           football_observations=football_batch.get("observations", []), fixture_coverage=coverage)
-    print(json.dumps(output, default=str, ensure_ascii=False, allow_nan=False))
+    print_scan(output)
     repair = output["fixture_result_coverage"]["repair_needed"]
     if args.require_fixture_results and repair:
         print("fixture coverage requires retry " + json.dumps(repair, separators=(",", ":")), file=sys.stderr)

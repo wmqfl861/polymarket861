@@ -225,14 +225,15 @@ def _evaluate(row, venue, markets, picks, detail, checked_at, models, gap):
     return result
 
 
-def _forward_decision(row, now):
+def _forward_decision(row, now, *, publication=None):
     """Display the independent window collector with the clock of this scan."""
     from polymarket861.store import digest
 
     held = "research_paper_position_open"
     observed = row.get("handicap_research_decision")
     unavailable = {"state": "forward_decision_unavailable", "mode": "research_only"}
-    if not isinstance(observed, dict) or observed.get("mode") != "research_only":
+    if (not isinstance(observed, dict) or observed.get("mode") != "research_only"
+            or not isinstance(observed.get("state"), str) or not observed["state"]):
         return unavailable
     if observed.get("state") not in ("research_pick", held):
         return {k: observed[k] for k in ("mode", "state", "latest_window_attempt") if k in observed}
@@ -247,6 +248,7 @@ def _forward_decision(row, now):
         gamma = rules.instant(observed["gamma_received_at"])
         book = rules.instant(observed["book_received_at"])
         decided, until = (rules.instant(observed[k]) for k in ("decided_at", "valid_until"))
+        cutoff = rules.instant(publication or row.get("schedule_publication_at") or now)
         kickoff = rules.instant(row["kickoff"])
         minutes = {"T-180m": 180, "T-30m": 30}[window]
         end = kickoff - timedelta(minutes=minutes)
@@ -261,7 +263,7 @@ def _forward_decision(row, now):
                 any(str(row[key]) != str(model[native]) for key, native in
                     (("venue_game_id", "venue_game_id"), ("venue_home_id", "home_id"), ("venue_away_id", "away_id"))) or
                 any(model[k] != observed[k] for k in ("league", "fixture_key", "venue_game_id", "fixture", "kickoff")) or
-                model["model"] != "M1" or side not in ("home", "away") or row["game_id"] != observed["fixture_key"]
+                model["state"] != "sealed" or model["model"] != "M1" or side not in ("home", "away") or row["game_id"] != observed["fixture_key"]
                 or observed["team"] != model[side] or
                 rules.number(observed["team_handicap"]) != (line if side == "home" else -line) or
                 probability != (cover if side == "home" else 1-cover) or
@@ -270,21 +272,138 @@ def _forward_decision(row, now):
                 not CONDITION.fullmatch(observed["condition_id"]) or not SHA.fullmatch(observed["rule_sha256"]) or
                 not end-timedelta(minutes=2) <= rules.instant(model["as_of"]) <= rules.instant(observed["gamma_requested_at"])
                 <= gamma <= rules.instant(observed["book_requested_at"]) <= book <= decided <= until <= end or
-                until > book+timedelta(seconds=90) or decided > now or not 0 < cost < 1 or not 0 <= probability <= 1 or
+                until > book+timedelta(seconds=90) or not decided <= cutoff <= now or not 0 < cost < 1 or not 0 <= probability <= 1 or
                 edge != probability - cost or edge < Decimal(".03")):
             return unavailable
         live = (now < until and observed["state"] == "research_pick" and row.get("schedule_status") == "published"
                 and not row.get("recovered_from_archive") and row.get("model") == "M1"
                 and row["game_id"] == observed["fixture_key"] and row.get("evidence_sha256") == model["evidence_sha256"])
         fields = ("direction", "team", "team_handicap", "window", "probability", "net_edge", "cost_per_net_share",
-                  "spent", "gross_shares", "net_shares", "decided_at", "valid_until", "condition_id", "book_sha256",
-                  "position_sha256")
+                  "spent", "gross_shares", "net_shares", "fees_paid", "fee_policy", "research_fee_assumption",
+                  "decided_at", "valid_until", "condition_id", "book_sha256", "position_sha256")
         return {**{k: observed[k] for k in fields}, "mode": "research_only", "state": "research_pick" if live else held}
-    except (KeyError, ValueError, TypeError, ArithmeticError):
+    except (AttributeError, KeyError, ValueError, TypeError, ArithmeticError):
         return unavailable
 
 
-def project_handicaps(output, odds, now, *, detail=False):
+def _summarize_forward(output, now):
+    schedules = output["fixture_result_coverage"]["leagues"]
+    by_league = {league: {"schedule_status": schedules.get(league, {}).get("schedule_status", "unavailable"),
+                          "publication_at": schedules.get(league, {}).get("publication_at"),
+                          "known_fixtures": 0, "date_only": 0, "decision_states": Counter(),
+                          "latest_window_decisions": Counter()} for league in STUDY_LEAGUES}
+    picks = []
+    for row in output["fixture_results"] + output["kickoff_unconfirmed"]:
+        if row["league"] not in by_league:
+            continue
+        result = row["handicap_research_decision"]
+        group = by_league[row["league"]]
+        group["known_fixtures" if row.get("kickoff") else "date_only"] += 1
+        group["decision_states"][result["state"]] += 1
+        attempt = result.get("latest_window_attempt")
+        if isinstance(attempt, dict) and isinstance(attempt.get("decision"), dict):
+            cause = attempt["decision"].get("state")
+            if isinstance(cause, str) and cause:
+                group["latest_window_decisions"][cause] += 1
+        if result["state"] == "research_pick":
+            picks.append({k: row[k] for k in ("league", "game_id", "fixture", "kickoff", "home", "away")} | result)
+    output["football11_handicap_research_picks"] = picks
+    output["football11_handicap_research_coverage"] = {"checked_at": rules.iso(now), "mode": "research_only",
+                                                      "leagues": by_league}
+
+
+def _forward_keys(row, *, position):
+    fields = ("fixture_key", "fixture", "venue_game_id") if position else ("game_id", "fixture", "venue_game_id")
+    return [(row["league"], i, str(row[k])) for i, k in enumerate(fields)
+            if type(row.get(k)) in (str, int) and str(row[k]).strip()]
+
+
+def _unique_forward_keys(records, *, position):
+    unique = {}
+    for record in records:
+        for key in _forward_keys(record, position=position):
+            unique[key] = record if key not in unique else None
+    return unique
+
+
+def _current_index_picks(rows, index, now):
+    """Join a new fill only to its unique, still-published schedule and M1 evidence."""
+    if (not isinstance(index, dict) or index.get("schema") != "football11-live-handicap-v1"
+            or index.get("mode") != "research_only" or not isinstance(index.get("positions"), list)
+            or not index["positions"]):
+        return {}
+    positions = index["positions"]
+    try:
+        published = rules.instant(index["checked_at"])
+        if published > now or any(not isinstance(p, dict) or p.get("league") not in STUDY_LEAGUES for p in positions):
+            return {}
+        schedules = _unique_forward_keys(rows, position=False)
+        holdings = _unique_forward_keys(positions, position=True)
+    except (KeyError, ValueError, TypeError, OverflowError):
+        return {}
+    picks = {}
+    for p in positions:
+        keys = _forward_keys(p, position=True)
+        if len(keys) != 3 or any(k in p for k in ("state", "mode", "latest_window_attempt")):
+            continue
+        row = schedules.get(keys[0])
+        if row is None or any(schedules.get(k) is not row or holdings[k] is not p for k in keys):
+            continue
+        try:
+            # An edition at or after the fill is authoritative, including when it
+            # has withdrawn the fixture, changed its model, or retained a hold.
+            previous = row["handicap_research_decision"]
+            model = p["model_seal"]
+            if (previous.get("mode") != "research_only" or previous.get("state") not in (
+                    "awaiting_decision_window", "awaiting_verified_window_receipt", "awaiting_second_decision_window")
+                    or row["forecast_status"] != "research_baseline"
+                    or row["schedule_source"] not in ("official_calendar_receipt", "bsd_fixture_receipt")
+                    or row["schedule_source"] != model["schedule_source"]
+                    or not SHA.fullmatch(row["schedule_receipt_sha256"]) or row["schedule_receipt_sha256"] != model["schedule_sha256"]
+                    or not SHA.fullmatch(row["evidence_sha256"]) or row["evidence_sha256"] != model["evidence_sha256"]
+                    or not rules.instant(model["input_cutoff"]) <= rules.instant(model["as_of"])
+                    or not rules.instant(model["schedule_received_at"]) <= rules.instant(model["as_of"])
+                    or not rules.instant(row["schedule_received_at"]) <= rules.instant(row["schedule_known_at"])
+                    <= rules.instant(row["schedule_publication_at"]) < rules.instant(p["decided_at"])
+                    <= published <= now < rules.instant(p["valid_until"])):
+                continue
+            candidate = dict(row, handicap_research_decision=dict(p, mode="research_only", state="research_pick"))
+            decision = _forward_decision(candidate, now, publication=published)
+            if decision["state"] == "research_pick":
+                picks[id(row)] = decision
+        except (AttributeError, KeyError, ValueError, TypeError, ArithmeticError):
+            continue
+    return picks
+
+
+def project_forward_research(output, now, *, live_index=None):
+    rows = output["fixture_results"] + output["kickoff_unconfirmed"]
+    live = _current_index_picks(rows, live_index, now)
+    for row in rows:
+        if row["league"] in STUDY_LEAGUES:
+            result = live.get(id(row)) or (_forward_decision(row, now) if row.get("kickoff") else
+                      {"mode": "research_only", "state": "kickoff_unconfirmed"})
+            row["handicap_research_decision"] = result
+            if "handicap" in row:
+                row["handicap"]["forward_research"] = result
+    _summarize_forward(output, now)
+
+
+def expire_forward_picks(output, now):
+    """Recheck at delivery after a slow archive write or serialization."""
+    expired = {p["position_sha256"] for p in output["football11_handicap_research_picks"]
+               if now >= rules.instant(p["valid_until"])}
+    if not expired:
+        return False
+    for row in output["fixture_results"]:
+        decision = row.get("handicap_research_decision") or {}
+        if decision.get("state") == "research_pick" and decision.get("position_sha256") in expired:
+            decision["state"] = "research_paper_position_open"
+    _summarize_forward(output, now)
+    return True
+
+
+def project_handicaps(output, odds, now, *, detail=False, live_index=None):
     """Use one catalogue and its matching book observations for every fixture in this scan."""
     report = {}
     leagues = odds.get("leagues", {})
@@ -356,10 +475,6 @@ def project_handicaps(output, odds, now, *, detail=False):
                 row["handicap"] = {"state": state, "recommendation": "not_recommended", "reasons": [state],
                                    "listed_lines": 0, "verified_lines": 0, "two_sided_lines": 0, "priced_model_lines": 0}
             row["handicap"]["model_reference"] = _reference(models, row["model"]) if models else None
-            if league in STUDY_LEAGUES:
-                forward = _forward_decision(row, now)
-                row["handicap_research_decision"] = forward
-                row["handicap"]["forward_research"] = forward
             if model_gap and model_gap not in row["handicap"]["reasons"]:
                 row["handicap"]["reasons"].append(model_gap)
             counts[state] += 1
@@ -377,10 +492,7 @@ def project_handicaps(output, odds, now, *, detail=False):
                           "priced_model_lines": sum(r["handicap"]["priced_model_lines"] for r in games),
                           "unbound_venue_fixtures": unbound, "invalid_catalogue_fixtures": bad_fixtures[league],
                           "fixture_states": dict(counts)}
-    output["football11_handicap_research_picks"] = [
-        {key: row[key] for key in ("league", "game_id", "fixture", "kickoff", "home", "away")} |
-        row["handicap_research_decision"] for row in rows
-        if row.get("handicap_research_decision", {}).get("state") == "research_pick"]
+    project_forward_research(output, now, live_index=live_index)
     return {"checked_at": rules.iso(now), "odds_checked_at": odds.get("checked_at"),
             "comparison": "model_probability_minus_same_batch_best_ask_before_fees",
             "known_games": len(rows), "leagues": report}
