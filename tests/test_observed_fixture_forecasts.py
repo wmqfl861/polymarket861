@@ -127,6 +127,10 @@ class ObservedForecastTests(unittest.TestCase):
             self.assertEqual(set(first[0]["model_probabilities"]),{"N1","N2"})
             self.assertEqual(first[0]["probabilities"],first[0]["model_probabilities"]["N1"])
             self.assertEqual(first[0]["sport"], "nba")
+            with patch.object(nba, "_handicap_model", side_effect=KeyError("counts")):
+                held, = nba.snapshot(db, {}, export_nba.due_window, now)
+            self.assertEqual(held["probabilities"], first[0]["probabilities"])
+            self.assertEqual(held["handicap_model_gap"], "invalid_nba_joint_score_distribution")
             spread = first[0]["handicap_model"]
             self.assertEqual((spread["evidence_sha256"], spread["period"]), (first[0]["evidence_sha256"], "including_overtime"))
             for arm, weights in spread["margins"].items():

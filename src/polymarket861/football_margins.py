@@ -24,6 +24,11 @@ def score_margin_pmf(matrix, probabilities):
     return {str(m): p for m, p in margins.items() if p > 0}
 
 
-def handicap_model(matrix, probabilities, model, evidence_sha256):
-    return {"period": "regulation", "evidence_sha256": evidence_sha256,
-            "margins": {model: score_margin_pmf(matrix, probabilities)}}
+def handicap_fields(matrix, probabilities, model, evidence_sha256):
+    """An optional margin projection must not invalidate an admitted 1X2 forecast."""
+    try:
+        weights = score_margin_pmf(matrix, probabilities)
+    except (KeyError, ValueError, TypeError, ArithmeticError):
+        return {"handicap_model_gap": "invalid_sealed_score_distribution"}
+    return {"handicap_model": {"period": "regulation", "evidence_sha256": evidence_sha256,
+                               "margins": {model: weights}}}

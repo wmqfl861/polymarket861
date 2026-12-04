@@ -157,21 +157,29 @@ def _line(market, venue, row, distributions, checked_at):
             "outcomes": quotes}
 
 
+def _identities(market):
+    """Reserve every surviving identifier, including those on a malformed sibling."""
+    for key in ("condition_id", "market_id"):
+        value = market.get(key)
+        if isinstance(value, str) and value:
+            yield key, value.lower() if key == "condition_id" else value
+    try:
+        yield "line", rules.number(market["line"])
+    except (KeyError, ValueError, TypeError):
+        pass
+    outcomes = market.get("outcomes")
+    if isinstance(outcomes, list):
+        for outcome in outcomes:
+            if isinstance(outcome, dict) and isinstance(outcome.get("token_id"), str):
+                yield "token", outcome["token_id"]
+
+
 def _evaluate(row, venue, markets, picks, detail, checked_at, models, gap):
     lines, invalid = [], 0
-    # Treat duplicate native identities or home lines as ambiguous even in a damaged export.
-    counts = Counter()
-    def identities(m):
-        return (("line", rules.number(m["line"])), ("condition", m["condition_id"]), ("market", m["market_id"]),
-                *(("token", o["token_id"]) for o in m["outcomes"]))
+    counts = Counter(key for m in markets for key in _identities(m))
     for m in markets:
         try:
-            counts.update(identities(m))
-        except (ValueError, KeyError, TypeError, ArithmeticError):
-            pass
-    for m in markets:
-        try:
-            if any(counts[k] != 1 for k in identities(m)):
+            if any(counts[k] != 1 for k in _identities(m)):
                 raise ValueError
             lines.append(_line(m, venue, row, models, checked_at))
         except (ValueError, KeyError, TypeError, ArithmeticError):
@@ -199,7 +207,9 @@ def _evaluate(row, venue, markets, picks, detail, checked_at, models, gap):
                 best = dict(q, team=row[side], line=item["line"], condition_id=item["condition_id"],
                             period=item["period"], ot_basis=item["ot_basis"], quote_sha256=item["quote_sha256"])
             pick = picks.get((row["sport"], row["league"], row["game_id"], item["condition_id"], q["token_id"]))
-            if (pick and row["recommendation"] == "recommended" and row.get("seal_sha256") == pick.get("seal")
+            if (pick and row["sport"] == "football" and row["league"] not in STUDY_LEAGUES
+                    and row["forecast_status"] == "registered_model" and row["recommendation"] == "recommended"
+                    and SHA.fullmatch(row.get("seal_sha256") or "") and row["seal_sha256"] == pick.get("seal")
                     and rules.instant(pick["kickoff"]) == rules.instant(row["kickoff"])
                     and pick.get("rule") == item["rule_sha256"] and rules.number(pick["line"]) == Decimal(item["line"])):
                 result.update(recommendation="recommended", recommended_direction=pick["display"])
@@ -257,6 +267,7 @@ def project_handicaps(output, odds, now, *, detail=False):
         cat_state = cat.get("state", "unavailable")
         counts = Counter()
         for row in games:
+            row.pop("handicap", None)
             models, model_gap = _margin_distributions(row)
             matching = matches[id(row)]
             candidates = catalogs.get((league, row.get("kickoff")), [])

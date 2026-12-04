@@ -11,14 +11,14 @@ from .forecast_priors import HISTORICAL_GOALS, INPUTS_KNOWN_AT, VERIFICATION_SHA
 
 def _score_forecast(home_rate, away_rate, rho, model, evidence_sha256, include_margins):
     from .. import football_model
-    from ..football_margins import handicap_model
+    from ..football_margins import handicap_fields
 
     matrix, _ = football_model._goals_matrix(home_rate, away_rate, rho)
     outcomes, _ = football_model.probabilities(matrix)
     probabilities = {"home": outcomes["home_win"], "draw": outcomes["draw"], "away": outcomes["away_win"]}
     result = {"probabilities": probabilities}
     if include_margins:
-        result["handicap_model"] = handicap_model(matrix, probabilities, model, evidence_sha256)
+        result.update(handicap_fields(matrix, probabilities, model, evidence_sha256))
     return result
 
 

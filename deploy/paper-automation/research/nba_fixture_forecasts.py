@@ -130,7 +130,7 @@ def snapshot(db, groups, due_window, now, *, horizon=timedelta(days=1)):
                 arms = _arms(seal["forecast"], game)
                 if type(seal["forecast"]["training_games"]) is not int:
                     raise ValueError("invalid sealed NBA sample count")
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, AttributeError, KeyError, TypeError):
             seal = None
             row["registered_model_gap"] = "invalid_sealed_forecast"
         try:
@@ -150,12 +150,16 @@ def snapshot(db, groups, due_window, now, *, horizon=timedelta(days=1)):
                 row["handicap_model"] = _handicap_model(forecast, game, row["evidence_sha256"])
             except ValueError as exc:
                 row["handicap_model_gap"] = str(exc)
+            except (AttributeError, KeyError, TypeError, ArithmeticError):
+                row["handicap_model_gap"] = "invalid_nba_joint_score_distribution"
             market_schedule = seal.get("market_schedule") if seal else None
             if (isinstance(market_schedule, dict) and market_schedule.get("status") == "exact"
                     and market_schedule.get("venue_kickoff") == game["kickoff"] == market_schedule.get("source_kickoff")
                     and isinstance(seal.get("schedule_verification"), dict)
                     and seal["schedule_verification"].get("complete") is True
-                    and all(game.get(key) == seal["game"].get(key) for key in ("home_abbr", "away_abbr"))
+                    and isinstance(seal.get("game"), dict)
+                    and all(isinstance(game.get(key), str) and game[key].strip() and game[key] == seal["game"].get(key)
+                            for key in ("home_abbr", "away_abbr"))
                     and isinstance(market_schedule.get("venue_event_id"), str)
                     and market_schedule["venue_event_id"].isascii() and market_schedule["venue_event_id"].isdigit()):
                 row["venue_event_id"] = market_schedule["venue_event_id"]

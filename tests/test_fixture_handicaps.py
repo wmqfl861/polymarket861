@@ -50,11 +50,11 @@ def market(venue, i=1, line="-1.5"):
     return m
 
 
-def scan(rows, venues, markets, *, age=0, state="ok", detail=True):
+def scan(rows, venues, markets, *, age=0, state="ok", detail=True, picks=()):
     data = dict(checked_at=rules.iso(NOW-timedelta(seconds=age)), window_end=rules.iso(NOW+timedelta(days=1)),
                 leagues={c: dict(state=state, fixtures=[v for v in venues if v["league"] == c], issues={},
                                  listed_families={"spread": sum(m["league"] == c for m in markets)}) for c in SERIES}, markets=markets)
-    output = dict(fixture_results=rows, kickoff_unconfirmed=[], research_picks=[],
+    output = dict(fixture_results=rows, kickoff_unconfirmed=[], research_picks=picks,
                   fixture_result_coverage={"leagues": {c: {"schedule_status": "ok"} for c in SERIES}})
     return project_handicaps(output, data, NOW, detail=detail)
 
@@ -153,3 +153,34 @@ class FixtureHandicaps(unittest.TestCase):
         self.assertEqual(r["handicap"]["invalid_lines"], 2)
         self.assertEqual(r["handicap"]["priced_model_lines"],1)
         self.assertNotIn("lines",r["handicap"])
+
+    def test_refresh_replaces_old_quote_and_recommendation(self):
+        r, v = game()
+        scan([r], [v], [market(v)])
+        self.assertEqual(r["handicap"]["state"], "evaluated")
+        scan([r], [v], [market(v)], age=400)
+        self.assertEqual(r["handicap"]["state"], "catalogue_stale")
+        self.assertNotIn("largest_model_minus_ask", r["handicap"])
+        self.assertEqual(r["handicap"]["priced_model_lines"], 0)
+
+    def test_formal_pick_requires_registered_eligible_league_and_nonempty_exact_seal(self):
+        for code, seal, expected in (("nba", HASH, False), ("por", HASH, False),
+                                     ("lal", None, False), ("lal", HASH, True)):
+            r, v = game(code)
+            r.update(recommendation="recommended", seal_sha256=seal)
+            m = market(v)
+            pick = dict(sport=r["sport"], league=code, family="spread", game_id=r["game_id"],
+                        condition=m["condition_id"], token=m["outcomes"][0]["token_id"], display="Home -1.5",
+                        kickoff=KICK, rule=HASH, seal=seal, line="-1.5")
+            scan([r], [v], [m], picks=[pick])
+            self.assertEqual(r["handicap"]["recommendation"] == "recommended", expected)
+
+    def test_broken_sibling_still_reserves_its_native_identifiers(self):
+        r, v = game()
+        first, damaged, other = market(v), market(v, 2, "1.5"), market(v, 3, "2.5")
+        del damaged["market_id"]
+        damaged["condition_id"] = first["condition_id"]
+        del damaged["outcomes"][0]["token_id"]
+        scan([r], [v], [first, damaged, other])
+        self.assertEqual(r["handicap"]["invalid_lines"], 2)
+        self.assertEqual(r["handicap"]["priced_model_lines"], 1)

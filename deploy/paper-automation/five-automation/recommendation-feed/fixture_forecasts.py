@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from polymarket861 import football, league_live_inputs, league_openfootball_refresh, league_registry
 from polymarket861 import league_wiki_cache, store
-from polymarket861.football_margins import handicap_model
+from polymarket861.football_margins import handicap_fields
 from polymarket861.score_bounds import valid_score
 
 
@@ -89,7 +89,7 @@ def registered_forecast(model, cutoff, before):
             rates = arm["rates"]
             matrix, _ = football._goals_matrix(rates["home"], rates["away"], rates["rho"])
         if matrix is not None:
-            result["handicap_model"] = handicap_model(matrix, probabilities, info["model"], info["digest"])
+            result.update(handicap_fields(matrix, probabilities, info["model"], info["digest"]))
         else:
             result["handicap_model_gap"] = "sealed_score_distribution_unavailable"
     except (ValueError, KeyError, TypeError, ArithmeticError):
@@ -244,7 +244,7 @@ def historical_forecast(engine, f, cutoff):
     if model == "B0" and any(v == 1 for v in probabilities.values()):
         raise ValueError("empirical_history_has_only_one_observed_outcome")
     return {"forecast_status": "research_baseline", "model": model, "probabilities": probabilities,
-            "handicap_model": handicap_model(matrix, probabilities, model, info["input_sha256"]),
+            **handicap_fields(matrix, probabilities, model, info["input_sha256"]),
             "probability_source": reason, "input_cutoff": cutoff, "training_matches": info["training_matches"],
             "training_sha256": info["input_sha256"],
             "latest_result_available_at": store.iso(info["latest_result_available_at"]),
