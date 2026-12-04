@@ -1,0 +1,608 @@
+{
+  "format": "pm861-live-match-handicaps-20261204-v1",
+  "installed_source_revision": "65f02c5d4ea9e85eda3765c38d5c94d6d8c81c20",
+  "scope": "16 registered football leagues and the NBA; regulation goals for football and full-game including overtime for NBA; half-integer lines",
+  "normal_command": "pm861-research-scan",
+  "detail_command": "pm861-research-scan --odds-detail",
+  "deployment": {
+    "football11": {
+      "activated_at": "2026-12-04T12:19:48.545600+00:00",
+      "verified_files": 2,
+      "source_sha256": {
+        "src/polymarket861/football11/fixture_forecasts.py": "73be28a9f15e4199b4d04505034fc65d39ec4b4a90000aedd01c3dc21abd3667",
+        "src/polymarket861/football_margins.py": "a7f4258dc96381fe6b5f8bc2376b92cf235fd5130327f50f12a35808678f0375"
+      },
+      "candidate_read_only_test": {
+        "clock": "2026-12-04T12:14:32.653039Z",
+        "leagues": 11,
+        "rows": 13,
+        "models": 13
+      }
+    },
+    "nba": {
+      "activated_at": "2026-12-04T12:19:49.245780+00:00",
+      "verified_files": 1,
+      "source_sha256": {
+        "deploy/paper-automation/research/nba_fixture_forecasts.py": "3df30435fb8e8e3b97c07b93baaf1b2564a81b95a68c5ca03ee67a3b0f6a3ffe"
+      },
+      "candidate_read_only_test": {
+        "clock": "2026-12-04T12:15:34.762893+00:00",
+        "rows": 2,
+        "models": 2
+      }
+    },
+    "five_and_scanner": {
+      "package_files": 185,
+      "local_code_files": 14,
+      "active_handicap_reader_sha256": "f75ccf41a9c5ca2976dcded8ee81d8ab5f38cf4200a466cb7190d90736e2b9c6",
+      "activation_log_sha256": "a8e5a07651f994a60a0d8ef52af8bd4c4f3705841bf90710a49de6342c51394d",
+      "verification_log_sha256": "3251fd36bc852ae91b7e2889e56fc84f58b8a14225a518c77707b50236aa9ef1"
+    }
+  },
+  "published_feeds": {
+    "five": {
+      "published_at": "2026-12-04T12:37:59.054646Z",
+      "sha256": "d6b799e45cc5822a10c30c0c5d76ebc50dce5616c6637bf4cfc28a11563064a6",
+      "confirmed_kickoff_24h": 5,
+      "confirmed_with_distribution": 5
+    },
+    "eleven": {
+      "published_at": "2026-12-04T12:34:40.360434Z",
+      "sha256": "aca4a46d2d348947c383d0d998284d06473c0f03db163aa3bb662edbf930b721",
+      "confirmed_kickoff_24h": 13,
+      "confirmed_with_distribution": 13,
+      "pilot": {
+        "por": {
+          "elapsed_close_fixtures": 2,
+          "official_calendar_registered": false
+        },
+        "scop": {
+          "elapsed_close_fixtures": 6,
+          "official_calendar_registered": false
+        }
+      }
+    },
+    "nba": {
+      "published_at": "2026-12-04T12:37:51.657273+00:00",
+      "sha256": "602fa85f976481b4caeb9942a3c6a36d20d6914c20fe914ec8cad9e10fcff420",
+      "confirmed_kickoff_24h": 2,
+      "confirmed_with_distribution": 2
+    }
+  },
+  "subsequent_nba_schedule": {
+    "checked_at": "2026-12-04T12:40:53.135660+00:00",
+    "source": "balldontlie",
+    "days": {
+      "2026-12-04": {
+        "state": "ok",
+        "complete": true,
+        "checked_at": "2026-12-04T12:39:15.838454Z"
+      },
+      "2026-12-05": {
+        "state": "ok",
+        "complete": true,
+        "checked_at": "2026-12-04T12:39:15.838454Z"
+      }
+    },
+    "fixtures": 2,
+    "with_probability": 2,
+    "feed_sha256": "ca679850374e0ffda7d2899c73e5f6c785996ad07149861fbf23bc9a14912259"
+  },
+  "ordinary": {
+    "output_sha256": "9ae0090c7c280f91568e48b66d95d7846ed87ab2f348384270945dcadc77b706",
+    "checked_at": "2026-12-04T12:39:07.239693+00:00",
+    "window_end": "2026-12-05T12:39:07.239693Z",
+    "odds_snapshot_at": "2026-12-04T12:37:22.753030Z",
+    "registered_leagues": 17,
+    "confirmed_kickoff": {
+      "fixtures": 20,
+      "with_match_result_probabilities": 20,
+      "with_model_reference_handicap": 20,
+      "with_same_batch_model_and_prices": 15,
+      "formally_recommended_handicap": 0,
+      "handicap_states": {
+        "evaluated": 15,
+        "fixture_binding_unverified": 4,
+        "no_verified_listing": 1
+      }
+    },
+    "local_date_only": {
+      "fixtures": 0,
+      "with_match_result_probabilities": 0,
+      "with_model_reference_handicap": 0,
+      "with_same_batch_model_and_prices": 0,
+      "formally_recommended_handicap": 0,
+      "handicap_states": {}
+    },
+    "catalogue_lines": {
+      "football": 170,
+      "nba": 67
+    },
+    "bound_lines": 197,
+    "same_batch_two_sided_lines": 132,
+    "same_batch_two_sided_lines_with_model": 132,
+    "forecast_repair_needed": {},
+    "nba_schedule_at_scan": {
+      "state": "partial",
+      "dates": {
+        "2026-12-04": "running",
+        "2026-12-05": "running"
+      }
+    },
+    "football_formal_feed": {
+      "state": "unavailable",
+      "reason": "football research feed unavailable (no_reviewed_free_ESPN_DraftKings_grant)"
+    },
+    "live_repricing_public_http_deadlines": 2,
+    "leagues": {
+      "epl": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 10,
+        "bound_lines": 10,
+        "priced_model_lines": 6,
+        "confirmed_kickoff": 1,
+        "confirmed_with_model_reference": 1,
+        "local_date_only": 0
+      },
+      "lal": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 10,
+        "bound_lines": 10,
+        "priced_model_lines": 6,
+        "confirmed_kickoff": 1,
+        "confirmed_with_model_reference": 1,
+        "local_date_only": 0
+      },
+      "bun": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 10,
+        "bound_lines": 10,
+        "priced_model_lines": 7,
+        "confirmed_kickoff": 1,
+        "confirmed_with_model_reference": 1,
+        "local_date_only": 0
+      },
+      "sea": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 10,
+        "bound_lines": 10,
+        "priced_model_lines": 5,
+        "confirmed_kickoff": 1,
+        "confirmed_with_model_reference": 1,
+        "local_date_only": 0
+      },
+      "fl1": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 10,
+        "bound_lines": 10,
+        "priced_model_lines": 5,
+        "confirmed_kickoff": 1,
+        "confirmed_with_model_reference": 1,
+        "local_date_only": 0
+      },
+      "por": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 10,
+        "bound_lines": 10,
+        "priced_model_lines": 6,
+        "confirmed_kickoff": 1,
+        "confirmed_with_model_reference": 1,
+        "local_date_only": 0
+      },
+      "mls": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 0,
+        "bound_lines": 0,
+        "priced_model_lines": 0,
+        "confirmed_kickoff": 0,
+        "confirmed_with_model_reference": 0,
+        "local_date_only": 0
+      },
+      "bra": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 0,
+        "bound_lines": 0,
+        "priced_model_lines": 0,
+        "confirmed_kickoff": 0,
+        "confirmed_with_model_reference": 0,
+        "local_date_only": 0
+      },
+      "ere": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 10,
+        "bound_lines": 0,
+        "priced_model_lines": 0,
+        "confirmed_kickoff": 1,
+        "confirmed_with_model_reference": 1,
+        "local_date_only": 0
+      },
+      "scop": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 0,
+        "bound_lines": 0,
+        "priced_model_lines": 0,
+        "confirmed_kickoff": 0,
+        "confirmed_with_model_reference": 0,
+        "local_date_only": 0
+      },
+      "bel1": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 0,
+        "bound_lines": 0,
+        "priced_model_lines": 0,
+        "confirmed_kickoff": 0,
+        "confirmed_with_model_reference": 0,
+        "local_date_only": 0
+      },
+      "nor": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 10,
+        "bound_lines": 10,
+        "priced_model_lines": 6,
+        "confirmed_kickoff": 1,
+        "confirmed_with_model_reference": 1,
+        "local_date_only": 0
+      },
+      "jap": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 50,
+        "bound_lines": 30,
+        "priced_model_lines": 15,
+        "confirmed_kickoff": 5,
+        "confirmed_with_model_reference": 5,
+        "local_date_only": 0
+      },
+      "den": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 0,
+        "bound_lines": 0,
+        "priced_model_lines": 0,
+        "confirmed_kickoff": 0,
+        "confirmed_with_model_reference": 0,
+        "local_date_only": 0
+      },
+      "aus": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 10,
+        "bound_lines": 10,
+        "priced_model_lines": 5,
+        "confirmed_kickoff": 1,
+        "confirmed_with_model_reference": 1,
+        "local_date_only": 0
+      },
+      "kor": {
+        "schedule": "ok",
+        "catalogue": "ok",
+        "listed_lines": 30,
+        "bound_lines": 20,
+        "priced_model_lines": 9,
+        "confirmed_kickoff": 4,
+        "confirmed_with_model_reference": 4,
+        "local_date_only": 0
+      },
+      "nba": {
+        "schedule": "partial",
+        "catalogue": "ok",
+        "listed_lines": 67,
+        "bound_lines": 67,
+        "priced_model_lines": 62,
+        "confirmed_kickoff": 2,
+        "confirmed_with_model_reference": 2,
+        "local_date_only": 0
+      }
+    },
+    "unpriced_confirmed_games": [
+      {
+        "league": "ere",
+        "home": "SC Telstar",
+        "away": "FC Groningen",
+        "kickoff": "2026-12-04T19:00:00.000000Z",
+        "market_state": "fixture_binding_unverified",
+        "reasons": [
+          "fixture_binding_unverified"
+        ],
+        "has_reference": true
+      },
+      {
+        "league": "jap",
+        "home": "JEF United Chiba",
+        "away": "Kashima Antlers",
+        "kickoff": "2026-12-05T04:00:00.000000Z",
+        "market_state": "fixture_binding_unverified",
+        "reasons": [
+          "fixture_binding_unverified"
+        ],
+        "has_reference": true
+      },
+      {
+        "league": "kor",
+        "home": "Jeju SK",
+        "away": "Bucheon FC 1995",
+        "kickoff": "2026-12-05T05:00:00.000000Z",
+        "market_state": "fixture_binding_unverified",
+        "reasons": [
+          "fixture_binding_unverified"
+        ],
+        "has_reference": true
+      },
+      {
+        "league": "jap",
+        "home": "Cerezo Osaka",
+        "away": "Mito Hollyhock",
+        "kickoff": "2026-12-05T06:00:00.000000Z",
+        "market_state": "fixture_binding_unverified",
+        "reasons": [
+          "fixture_binding_unverified"
+        ],
+        "has_reference": true
+      },
+      {
+        "league": "kor",
+        "home": "Seoul E-Land FC",
+        "away": "Daegu FC",
+        "kickoff": "2026-12-05T07:30:00.000000Z",
+        "market_state": "no_verified_listing",
+        "reasons": [
+          "no_verified_listing"
+        ],
+        "has_reference": true
+      }
+    ],
+    "model_reference_examples": [
+      {
+        "league": "bun",
+        "home": "FC Bayern München",
+        "away": "SC Paderborn 07",
+        "kickoff": "2026-12-04T19:30:00.000000Z",
+        "model_reference": {
+          "source": "pregame_model_half_line",
+          "home_handicap": "-2.5",
+          "away_handicap": "2.5",
+          "primary_model": "B1",
+          "probabilities": {
+            "B1": {
+              "home": "0.43311367",
+              "away": "0.56688633"
+            }
+          }
+        },
+        "market_state": "evaluated",
+        "recommendation": "not_recommended",
+        "reasons": [
+          "no_registered_handicap_pick_with_fee_depth_and_evidence_checks"
+        ]
+      },
+      {
+        "league": "nba",
+        "home": "Atlanta Hawks",
+        "away": "Philadelphia 76ers",
+        "kickoff": "2026-12-05T00:00:00.000000Z",
+        "model_reference": {
+          "source": "pregame_model_half_line",
+          "home_handicap": "-4.5",
+          "away_handicap": "4.5",
+          "primary_model": "N1",
+          "probabilities": {
+            "N1": {
+              "home": "0.49655766",
+              "away": "0.50344234"
+            },
+            "N2": {
+              "home": "0.49356223",
+              "away": "0.50643777"
+            }
+          }
+        },
+        "market_state": "evaluated",
+        "recommendation": "not_recommended",
+        "reasons": [
+          "nba_team_models_without_player_adjustment"
+        ]
+      },
+      {
+        "league": "nba",
+        "home": "Dallas Mavericks",
+        "away": "San Antonio Spurs",
+        "kickoff": "2026-12-05T02:30:00.000000Z",
+        "model_reference": {
+          "source": "pregame_model_half_line",
+          "home_handicap": "8.5",
+          "away_handicap": "-8.5",
+          "primary_model": "N1",
+          "probabilities": {
+            "N1": {
+              "home": "0.51656754",
+              "away": "0.48343246"
+            },
+            "N2": {
+              "home": "0.51494449",
+              "away": "0.48505551"
+            }
+          }
+        },
+        "market_state": "evaluated",
+        "recommendation": "not_recommended",
+        "reasons": [
+          "nba_team_models_without_player_adjustment"
+        ]
+      },
+      {
+        "league": "epl",
+        "home": "Chelsea FC",
+        "away": "Liverpool FC",
+        "kickoff": "2026-12-05T12:30:00.000000Z",
+        "model_reference": {
+          "source": "pregame_model_half_line",
+          "home_handicap": "0.5",
+          "away_handicap": "-0.5",
+          "primary_model": "B1",
+          "probabilities": {
+            "B1": {
+              "home": "0.58806607",
+              "away": "0.41193393"
+            }
+          }
+        },
+        "market_state": "evaluated",
+        "recommendation": "not_recommended",
+        "reasons": [
+          "no_registered_handicap_pick_with_fee_depth_and_evidence_checks"
+        ]
+      }
+    ]
+  },
+  "ordinary_detail": {
+    "output_sha256": "602afaa004b17ae49c6984ecb16c3ca056f3e71defb68c2c3f558cd1a99287e3",
+    "checked_at": "2026-12-04T12:39:54.237885+00:00",
+    "window_end": "2026-12-05T12:39:54.237885Z",
+    "odds_snapshot_at": "2026-12-04T12:37:22.753030Z",
+    "registered_leagues": 17,
+    "confirmed_kickoff": {
+      "fixtures": 20,
+      "with_match_result_probabilities": 20,
+      "with_model_reference_handicap": 20,
+      "with_same_batch_model_and_prices": 15,
+      "formally_recommended_handicap": 0,
+      "handicap_states": {
+        "evaluated": 15,
+        "fixture_binding_unverified": 4,
+        "no_verified_listing": 1
+      }
+    },
+    "local_date_only": {
+      "fixtures": 0,
+      "with_match_result_probabilities": 0,
+      "with_model_reference_handicap": 0,
+      "with_same_batch_model_and_prices": 0,
+      "formally_recommended_handicap": 0,
+      "handicap_states": {}
+    },
+    "catalogue_lines": {
+      "football": 170,
+      "nba": 67
+    },
+    "bound_lines": 197,
+    "same_batch_two_sided_lines": 131,
+    "same_batch_two_sided_lines_with_model": 131,
+    "forecast_repair_needed": {}
+  },
+  "scheduled": {
+    "unit": "pm861-decision-audit.service",
+    "upstream": "pm861-recommendation-feed.service",
+    "started_at": "Fri 2026-12-04 12:38:05 UTC",
+    "finished_at": "Fri 2026-12-04 12:39:48 UTC",
+    "exit_code": 0,
+    "archive_sha256": "8644d4ecea5c05afdc6f3ff2b76205a72ef8a69d0b9018a344d39b9370c0b6a5",
+    "checked_at": "2026-12-04T12:39:42.053861+00:00",
+    "window_end": "2026-12-05T12:39:42.053861Z",
+    "odds_snapshot_at": "2026-12-04T12:37:22.753030Z",
+    "registered_leagues": 17,
+    "confirmed_kickoff": {
+      "fixtures": 20,
+      "with_match_result_probabilities": 20,
+      "with_model_reference_handicap": 20,
+      "with_same_batch_model_and_prices": 15,
+      "formally_recommended_handicap": 0,
+      "handicap_states": {
+        "evaluated": 15,
+        "fixture_binding_unverified": 4,
+        "no_verified_listing": 1
+      }
+    },
+    "local_date_only": {
+      "fixtures": 0,
+      "with_match_result_probabilities": 0,
+      "with_model_reference_handicap": 0,
+      "with_same_batch_model_and_prices": 0,
+      "formally_recommended_handicap": 0,
+      "handicap_states": {}
+    },
+    "catalogue_lines": {
+      "football": 170,
+      "nba": 67
+    },
+    "bound_lines": 197,
+    "same_batch_two_sided_lines": 131,
+    "same_batch_two_sided_lines_with_model": 131,
+    "forecast_repair_needed": {}
+  },
+  "ci": {
+    "run_id": 47331991355,
+    "result": "success",
+    "unit_tests": {
+      "3.11": {
+        "run": 1277,
+        "skipped": 0,
+        "passed": true,
+        "failures": 0,
+        "errors": 0
+      },
+      "3.12": {
+        "run": 1277,
+        "skipped": 0,
+        "passed": true,
+        "failures": 0,
+        "errors": 0
+      },
+      "3.13": {
+        "run": 1277,
+        "skipped": 0,
+        "passed": true,
+        "failures": 0,
+        "errors": 0
+      }
+    },
+    "jobs": {
+      "systemd-deploy": "success",
+      "unittest (3.12)": "success",
+      "unittest (3.13)": "success",
+      "unittest (3.11)": "success",
+      "recipe-identity": "success"
+    }
+  },
+  "claude_code": {
+    "model": "claude-fable-5-2",
+    "effort": "max",
+    "fast_mode": "off",
+    "first_review": {
+      "reader": "HOLD",
+      "producer": "HOLD"
+    },
+    "verification": {
+      "reader-fix": {
+        "result": "PASS",
+        "response_text_sha256": "31fd137f67813781385694d360d93d09898d40009602217b60ec20a980461f45"
+      },
+      "producer-fix": {
+        "result": "PASS",
+        "response_text_sha256": "8dff2b99ee1b07b631b6474530f53ea4cf510030558ae43b170c5235d19d2df0"
+      },
+      "supplement-fix": {
+        "result": "PASS",
+        "response_text_sha256": "3585fdccd478aa3f3ff848f2f9d50026ab6aecc666b98228e2126b48d75db601"
+      }
+    }
+  },
+  "six_position_control": {
+    "as_of": "2026-12-04T11:32:28.243945Z",
+    "archived_inputs": 215,
+    "positions_checked": 6,
+    "redemptions_checked": 6,
+    "result": "match"
+  }
+}
