@@ -1,0 +1,1223 @@
+{
+  "format": "pm861-football11-operational-readback-v1",
+  "generated_utc": "2026-12-04T19:49:58.261416+00:00",
+  "football11_installed": {
+    "operation": "activate",
+    "previous": "621ff46c94688ffb0c7ae5ad2eca3c75ffbaa2d8",
+    "current": "867049e2cd23b58efd4fd9ff1d809edac7154fe2",
+    "checked_utc": "2026-12-04T18:50:27.859463+00:00"
+  },
+  "aggregate_installed": {
+    "checked_utc": "2026-12-04T19:04:44.461776+00:00",
+    "commit": "95bb644ac7835b9c23c98509de950d270d2d9db0",
+    "package_files": 193,
+    "local_code_files": 14,
+    "verified_role_sha256": {
+      "decision_scan": "5b6d96b12828e393c3ea669b3aa2398419f4e12fe8a741c266631d32dc3009ac",
+      "shadow": "4ef133cab94c726f89f8957c4a11604073ce504434b6bf0daec118cff8ceb171",
+      "recommendation": "cbb47794573693ab0b6e37b7d9d9424534ebbf2424af4d49c8ac1633701c0386",
+      "open": "95d57202d3bc55055429256224d755b165d2e9bdfeb7579b75b754fe9e0f5ba9",
+      "watch": "ddf85ae229e6b88d02e8feedcebee4b09a363ca3b3adfa1e1c2306dc02defccb",
+      "daily": "cbb94eefb5d22352dd050ab696d8cde76d23defb34eb615d615e101f54bdcfdf"
+    },
+    "stage_verify_sha256": "17283c1444133b23c21c195a925b9cc8c70541802281da97c2059f9bea1e541f",
+    "installed_verify_sha256": "6d77c2797190c56940ad048b488603b266029cdc78141684fdac821141af261a",
+    "pre_post_six_positions_and_redemptions_equal": true
+  },
+  "timers": {
+    "checked_utc": "2026-12-04T19:04:44.950161+00:00",
+    "timers": {
+      "pm861-football11-collect.timer": {
+        "LastTriggerUSec": "Fri 2026-12-04 19:00:00 UTC",
+        "ActiveState": "active",
+        "SubState": "waiting"
+      },
+      "pm861-football11-lineups.timer": {
+        "LastTriggerUSec": "Fri 2026-12-04 19:04:37 UTC",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "pm861-football11-scan.timer": {
+        "LastTriggerUSec": "Fri 2026-12-04 18:37:00 UTC",
+        "ActiveState": "active",
+        "SubState": "waiting"
+      },
+      "pm861-football11-pilot-markets.timer": {
+        "LastTriggerUSec": "Fri 2026-12-04 19:04:36 UTC",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "pm861-research-weixin.timer": {
+        "LastTriggerUSec": "Fri 2026-12-04 19:01:00 UTC",
+        "ActiveState": "active",
+        "SubState": "waiting"
+      }
+    }
+  },
+  "source_code_audit": "local independent Codex",
+  "background_timing": "existing fixed-window study and existing aggregate scan",
+  "ci": {
+    "commit": "95bb644ac7835b9c23c98509de950d270d2d9db0",
+    "run_id": 47403499681,
+    "conclusion": "success",
+    "jobs": {
+      "systemd-deploy": "success",
+      "unittest (3.12)": "success",
+      "unittest (3.11)": "success",
+      "unittest (3.13)": "success",
+      "recipe-identity": "success"
+    },
+    "unittest": {
+      "unittest (3.12)": {
+        "tests_run": 1357,
+        "seconds": "256.164",
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "unittest (3.11)": {
+        "tests_run": 1357,
+        "seconds": "240.856",
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      },
+      "unittest (3.13)": {
+        "tests_run": 1357,
+        "seconds": "359.678",
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0
+      }
+    },
+    "checked_utc": "2026-12-04T19:07:02.536557+00:00",
+    "log_sha256": "8a99aa4ba304618336309a07d35036c3742b932d2d9e3251326527ae17541672"
+  },
+  "ordinary_scan": {
+    "command": "pm861-research-scan",
+    "read_at": "2026-12-04T19:48:19.766101+00:00",
+    "output_sha256": "d45cb37fd0381a4178727d56c957e5e9cfddeba9a70b20c3fdf8d333d6d6ea29",
+    "rolling_24h": {
+      "state": "complete",
+      "window_start": "2026-12-04T19:48:19.766101Z",
+      "window_end": "2026-12-05T19:48:19.766101Z",
+      "known_fixtures": 50,
+      "with_probability": 50,
+      "recommended": 0,
+      "not_recommended": 50,
+      "date_only": 0,
+      "repair_needed": {}
+    },
+    "sports": {
+      "football": 48,
+      "nba": 2
+    },
+    "selected_research_picks": 0,
+    "sources": {
+      "football": {
+        "initial": {
+          "state": "unavailable",
+          "reason": "football research feed unavailable (no_reviewed_free_ESPN_DraftKings_grant)"
+        },
+        "publication": {
+          "state": "unavailable",
+          "reason": "football research feed unavailable (no_reviewed_free_ESPN_DraftKings_grant)"
+        }
+      },
+      "nba": {
+        "initial": {
+          "state": "ok",
+          "candidate_directions": 4
+        },
+        "publication": {
+          "state": "ok",
+          "candidate_directions": 4
+        }
+      }
+    },
+    "fixture_prediction_and_explicit_decision_count": 50,
+    "original_five_league_snapshot": {
+      "fixtures_by_league": {
+        "bun": 6,
+        "epl": 6,
+        "fl1": 5,
+        "lal": 4,
+        "sea": 3
+      },
+      "with_probability": 24,
+      "missing_reviewed_free_sportsbook_grant": 24,
+      "missing_both_starters": 24
+    }
+  },
+  "fast_command": {
+    "command": "pm861-research-scan --football11-handicap-picks",
+    "public_snapshot_utc": "2026-12-04T19:47:45.257759Z",
+    "registered_leagues": 11,
+    "live_study_picks": 0,
+    "output_sha256": "129b6c7b243744374049fc7eedf45a632aea37a9ae7164d91c3cce4a66768315"
+  },
+  "eleven_study_publication": {
+    "publication_utc": "2026-12-04T19:46:22.951756Z",
+    "by_league": {
+      "por": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 1,
+          "simulated_spend": "12.400000",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {
+          "M1": 3
+        },
+        "binding": {
+          "bound": 3
+        },
+        "schedule_status": "ok",
+        "known_fixtures": 3,
+        "decision_states": {
+          "research_paper_position_open": 1,
+          "awaiting_decision_window": 2
+        },
+        "latest_window_decisions": {}
+      },
+      "mls": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 0,
+          "simulated_spend": "0",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {},
+        "binding": {},
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "decision_states": {},
+        "latest_window_decisions": {}
+      },
+      "bra": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 0,
+          "simulated_spend": "0",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {},
+        "binding": {},
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "decision_states": {},
+        "latest_window_decisions": {}
+      },
+      "ere": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 0,
+          "simulated_spend": "0",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {
+          "M1": 3
+        },
+        "binding": {
+          "bound": 3
+        },
+        "schedule_status": "ok",
+        "known_fixtures": 3,
+        "decision_states": {
+          "awaiting_decision_window": 3
+        },
+        "latest_window_decisions": {}
+      },
+      "scop": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 0,
+          "simulated_spend": "0",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {
+          "M1": 5
+        },
+        "binding": {
+          "bound": 5
+        },
+        "schedule_status": "ok",
+        "known_fixtures": 5,
+        "decision_states": {
+          "awaiting_decision_window": 5
+        },
+        "latest_window_decisions": {}
+      },
+      "bel1": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 0,
+          "simulated_spend": "0",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {},
+        "binding": {},
+        "schedule_status": "ok",
+        "known_fixtures": 0,
+        "decision_states": {},
+        "latest_window_decisions": {}
+      },
+      "nor": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 0,
+          "simulated_spend": "0",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {
+          "M1": 2
+        },
+        "binding": {
+          "bound": 2
+        },
+        "schedule_status": "ok",
+        "known_fixtures": 2,
+        "decision_states": {
+          "awaiting_decision_window": 2
+        },
+        "latest_window_decisions": {}
+      },
+      "jap": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 0,
+          "simulated_spend": "0",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {
+          "M1": 5
+        },
+        "binding": {
+          "bound": 5
+        },
+        "schedule_status": "ok",
+        "known_fixtures": 5,
+        "decision_states": {
+          "awaiting_decision_window": 5
+        },
+        "latest_window_decisions": {}
+      },
+      "den": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 0,
+          "simulated_spend": "0",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {
+          "M1": 1
+        },
+        "binding": {
+          "bound": 1
+        },
+        "schedule_status": "ok",
+        "known_fixtures": 1,
+        "decision_states": {
+          "awaiting_decision_window": 1
+        },
+        "latest_window_decisions": {}
+      },
+      "aus": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 0,
+          "simulated_spend": "0",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {
+          "M1": 1
+        },
+        "binding": {
+          "bound": 1
+        },
+        "schedule_status": "ok",
+        "known_fixtures": 1,
+        "decision_states": {
+          "awaiting_decision_window": 1
+        },
+        "latest_window_decisions": {}
+      },
+      "kor": {
+        "scope": "research_only",
+        "forward_simulation": {
+          "positions": 0,
+          "simulated_spend": "0",
+          "settled_positions": 0,
+          "realized_pnl": null,
+          "current_research_picks": 0
+        },
+        "forecast_models": {
+          "M0": 1,
+          "M1": 3
+        },
+        "binding": {
+          "bound": 3,
+          "no_verified_venue_mapping": 1
+        },
+        "schedule_status": "ok",
+        "known_fixtures": 4,
+        "decision_states": {
+          "k1_pre_split_stage_unverified": 4
+        },
+        "latest_window_decisions": {}
+      }
+    },
+    "formal_leagues_admitted": 0
+  },
+  "observational_ledger": {
+    "read_utc": "2026-12-04T19:49:02.162612+00:00",
+    "position_count": 1,
+    "positions": [
+      {
+        "league": "por",
+        "decided_at": "2026-12-04T19:44:05.848888Z",
+        "sha": "5e1a458cdb9ddcf33f65b8bb02c01aaf8e63a2e2e33cd1177ad50d7b095c700f"
+      }
+    ],
+    "total_simulated_spend_in_quoted_units_at_publication": "12.400000",
+    "settled_at_publication": 0,
+    "realized_pnl_known_at_publication": false,
+    "confirmed_grid_counts": [
+      {
+        "league": "aus",
+        "confirmed": 1
+      },
+      {
+        "league": "den",
+        "confirmed": 1
+      },
+      {
+        "league": "ere",
+        "confirmed": 5
+      },
+      {
+        "league": "jap",
+        "confirmed": 5
+      },
+      {
+        "league": "kor",
+        "confirmed": 3
+      },
+      {
+        "league": "nor",
+        "confirmed": 2
+      },
+      {
+        "league": "por",
+        "confirmed": 4
+      },
+      {
+        "league": "scop",
+        "confirmed": 5
+      }
+    ]
+  },
+  "portuguese_decision_economics": {
+    "read_utc": "2026-12-04T19:45:42.360781+00:00",
+    "natural_decision_windows": [
+      {
+        "started_utc": "2026-12-04T19:44:00.351886Z",
+        "quote_processing_finished_utc": "2026-12-04T19:44:05.758304Z",
+        "model_state": "sealed",
+        "model_seal_sha256": "de0047c6f48dbabf5a1d01ed107dde673a16d749dff242480784498338fb1e35",
+        "decision": {
+          "evaluated_at": "2026-12-04T19:44:05.856818Z",
+          "state": "research_paper_fill_recorded"
+        },
+        "lines": {
+          "-0.5": {
+            "state": "not_listed",
+            "executable_20": false
+          },
+          "-1.5": {
+            "state": "two_sided_observed",
+            "executable_20": true,
+            "side_checks": {
+              "away": {
+                "state": "two_sided_observed",
+                "cost_state": "ok"
+              },
+              "home": {
+                "state": "two_sided_observed",
+                "cost_state": "ok"
+              }
+            },
+            "book_sha256": "df528f84aa4a83c01aafee3c6cf1e229bba89af4fde79abb6b3a757f3e779303",
+            "book_requested_at": "2026-12-04T19:44:05.357607Z",
+            "book_received_at": "2026-12-04T19:44:05.544245Z",
+            "away": {
+              "team": "CS Marítimo",
+              "team_handicap": "1.5",
+              "model_probability": "0.2707680602378907216797087155",
+              "cost_per_net_share": "0.4023809603647015945377300504",
+              "net_edge": "-0.1316129001268108728580213349",
+              "best_ask": "0.39",
+              "gross_shares": "20",
+              "research_fee_assumption": true
+            },
+            "home": {
+              "team": "Sporting CP",
+              "team_handicap": "-1.5",
+              "model_probability": "0.7292319397621092783202912845",
+              "cost_per_net_share": "0.6322368493843058317272052995",
+              "net_edge": "0.0969950903778034465930859850",
+              "best_ask": "0.62",
+              "gross_shares": "20",
+              "research_fee_assumption": true
+            }
+          },
+          "0.5": {
+            "state": "not_listed",
+            "executable_20": false
+          },
+          "1.5": {
+            "state": "two_sided_observed",
+            "executable_20": true,
+            "side_checks": {
+              "away": {
+                "state": "two_sided_observed",
+                "cost_state": "ok"
+              },
+              "home": {
+                "state": "two_sided_observed",
+                "cost_state": "ok"
+              }
+            },
+            "book_sha256": "df528f84aa4a83c01aafee3c6cf1e229bba89af4fde79abb6b3a757f3e779303",
+            "book_requested_at": "2026-12-04T19:44:05.357607Z",
+            "book_received_at": "2026-12-04T19:44:05.544245Z",
+            "away": {
+              "team": "CS Marítimo",
+              "team_handicap": "-1.5",
+              "model_probability": "0.0100782535190045288587313127",
+              "cost_per_net_share": "0.01591755399583384553415708816",
+              "net_edge": "-0.00583930047682931667542577546",
+              "best_ask": "0.014",
+              "gross_shares": "20",
+              "research_fee_assumption": true
+            },
+            "home": {
+              "team": "Sporting CP",
+              "team_handicap": "1.5",
+              "model_probability": "0.9899217464809954711412686873",
+              "cost_per_net_share": "0.9935002770645158369496960194",
+              "net_edge": "-0.0035785305835203658084273321",
+              "best_ask": "0.993",
+              "gross_shares": "20",
+              "research_fee_assumption": true
+            }
+          }
+        }
+      }
+    ],
+    "durable_study_positions": [
+      {
+        "decided_at": "2026-12-04T19:44:05.848888Z",
+        "valid_until": "2026-12-04T19:45:00.000000Z",
+        "team": "Sporting CP",
+        "team_handicap": "-1.5",
+        "direction": "home",
+        "probability": "0.7292319397621092783202912845",
+        "gross_shares": "20",
+        "net_shares": "19.612903",
+        "fees_paid": "0.24000014",
+        "spent": "12.400000",
+        "net_edge": "0.0969950903778034465930859850",
+        "cost_per_net_share": "0.6322368493843058317272052995",
+        "research_fee_assumption": true,
+        "fee_policy": "40d2acf9e610805b9dfa2798001d1edf59b5aa67b134c957dcaae26799168f78",
+        "book_sha256": "df528f84aa4a83c01aafee3c6cf1e229bba89af4fde79abb6b3a757f3e779303",
+        "position_sha256": "5e1a458cdb9ddcf33f65b8bb02c01aaf8e63a2e2e33cd1177ad50d7b095c700f"
+      }
+    ]
+  },
+  "visible_portuguese_study_pick": {
+    "read_at": "2026-12-04T19:44:12.365737+00:00",
+    "public_rows": [
+      {
+        "fixture": "por-spo-csm-2026-12-04",
+        "league": "por",
+        "home": "Sporting CP",
+        "away": "CS Marítimo",
+        "team": "Sporting CP",
+        "team_handicap": "-1.5",
+        "window": "T-30m",
+        "probability": "0.7292319397621092783202912845",
+        "net_edge": "0.0969950903778034465930859850",
+        "cost_per_net_share": "0.6322368493843058317272052995",
+        "decided_at": "2026-12-04T19:44:05.848888Z",
+        "valid_until": "2026-12-04T19:45:00.000000Z",
+        "research_fee_assumption": true,
+        "position_sha256": "5e1a458cdb9ddcf33f65b8bb02c01aaf8e63a2e2e33cd1177ad50d7b095c700f"
+      }
+    ]
+  },
+  "natural_windows_since_170833_utc": [
+    {
+      "league": "por",
+      "key": "bsd:215590",
+      "window": "T-180m",
+      "kickoff": "2026-12-04T20:15:00.000000Z",
+      "started": "2026-12-04T17:13:32.770974Z",
+      "evaluated_at": "2026-12-04T17:15:22.670784Z",
+      "model": {
+        "state": "sealed",
+        "home": "Sporting CP",
+        "away": "CS Marítimo",
+        "as_of": "2026-12-04T17:13:33.167635Z",
+        "seal_sha256": "ee36253d7e58f9434d2fce695f71bfceee104e2e52760592403758610f806982"
+      },
+      "decision": {
+        "state": "no_qualified_same_batch_books",
+        "evaluated_at": "2026-12-04T17:15:22.863374Z"
+      },
+      "gamma": [],
+      "lines": {
+        "-0.5": {
+          "state": "window_closed"
+        },
+        "-1.5": {
+          "state": "window_closed"
+        },
+        "0.5": {
+          "state": "window_closed"
+        },
+        "1.5": {
+          "state": "window_closed"
+        }
+      }
+    },
+    {
+      "league": "nor",
+      "key": "bsd:207136",
+      "window": "T-30m",
+      "kickoff": "2026-12-04T18:00:00.000000Z",
+      "started": "2026-12-04T17:28:33.146632Z",
+      "evaluated_at": "2026-12-04T17:29:51.958386Z",
+      "model": {
+        "state": "sealed",
+        "home": "Molde FK",
+        "away": "Viking FK",
+        "as_of": "2026-12-04T17:28:33.254418Z",
+        "seal_sha256": "661660d056759e247d307916cfb06f4f3e059218d823a2da268ee6f1b2b1abb7"
+      },
+      "decision": {
+        "state": "no_qualified_same_batch_books",
+        "evaluated_at": "2026-12-04T17:29:51.967792Z"
+      },
+      "gamma": [
+        {
+          "requested_at": "2026-12-04T17:29:51.163917Z",
+          "received_at": "2026-12-04T17:29:51.562704Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 17:26:27 GMT",
+          "age": "204",
+          "sha": "fbcbcd1cb5011b8dd3dd5fdb108a414b86c129cc909c3691e41f6d08c854c998"
+        }
+      ],
+      "lines": {
+        "-0.5": {
+          "state": "stale_gamma_http"
+        },
+        "-1.5": {
+          "state": "stale_gamma_http"
+        },
+        "0.5": {
+          "state": "stale_gamma_http"
+        },
+        "1.5": {
+          "state": "stale_gamma_http"
+        }
+      }
+    },
+    {
+      "league": "nor",
+      "key": "bsd:207136",
+      "window": "close",
+      "kickoff": "2026-12-04T18:00:00.000000Z",
+      "started": "2026-12-04T17:58:18.855329Z",
+      "evaluated_at": "2026-12-04T18:00:15.258500Z",
+      "model": {
+        "state": "sealed",
+        "home": "Molde FK",
+        "away": "Viking FK",
+        "as_of": "2026-12-04T17:58:19.163796Z",
+        "seal_sha256": "de506e8d5d3fccf55c5a94c78ede644931f23ce1583bd2f1a7d86f4b4057b048"
+      },
+      "decision": {
+        "state": "closing_comparison_only",
+        "evaluated_at": "2026-12-04T18:00:15.759019Z"
+      },
+      "gamma": [],
+      "lines": {
+        "-0.5": {
+          "state": "window_closed"
+        },
+        "-1.5": {
+          "state": "window_closed"
+        },
+        "0.5": {
+          "state": "window_closed"
+        },
+        "1.5": {
+          "state": "window_closed"
+        }
+      }
+    },
+    {
+      "league": "ere",
+      "key": "bsd:210931",
+      "window": "T-30m",
+      "kickoff": "2026-12-04T19:00:00.000000Z",
+      "started": "2026-12-04T18:28:21.175865Z",
+      "evaluated_at": "2026-12-04T18:30:17.558452Z",
+      "model": {
+        "state": "sealed",
+        "home": "Telstar 1963",
+        "away": "FC Groningen",
+        "as_of": "2026-12-04T18:28:21.655230Z",
+        "seal_sha256": "295406f76396a8f70486786fd9f45d71e1934d54f7570c60d74eca9943b60692"
+      },
+      "decision": {
+        "state": "ineligible_quote_evidence",
+        "evaluated_at": "2026-12-04T18:31:16.861831Z"
+      },
+      "gamma": [
+        {
+          "requested_at": "2026-12-04T18:28:21.771884Z",
+          "received_at": "2026-12-04T18:28:22.278141Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 18:28:22 GMT",
+          "age": null,
+          "sha": "1667bdd9264e6a2f4fe9081cd17d9e0237212608fb5c625cd06e4dc2e1636cf2"
+        },
+        {
+          "requested_at": "2026-12-04T18:28:22.561041Z",
+          "received_at": "2026-12-04T18:28:22.856805Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 18:28:22 GMT",
+          "age": null,
+          "sha": "23e0a19f21af73e1f98bddb23a5aec29ebea54e40b7ff542ab72968df66dd6ea"
+        }
+      ],
+      "lines": {
+        "-0.5": {
+          "state": "not_listed"
+        },
+        "-1.5": {
+          "state": "two_sided_observed",
+          "executable_20": true,
+          "book_requested_at": "2026-12-04T18:28:31.657647Z",
+          "book_received_at": "2026-12-04T18:28:33.272501Z",
+          "book_sha256": "663b25ffdfe5a4063f89639c478a88bdfee5886554612657921de59b691a73ec"
+        },
+        "0.5": {
+          "state": "not_listed"
+        },
+        "1.5": {
+          "state": "two_sided_observed",
+          "executable_20": true,
+          "book_requested_at": "2026-12-04T18:28:31.657647Z",
+          "book_received_at": "2026-12-04T18:28:33.272501Z",
+          "book_sha256": "663b25ffdfe5a4063f89639c478a88bdfee5886554612657921de59b691a73ec"
+        }
+      }
+    },
+    {
+      "league": "ere",
+      "key": "bsd:210931",
+      "window": "close",
+      "kickoff": "2026-12-04T19:00:00.000000Z",
+      "started": "2026-12-04T18:58:05.356177Z",
+      "evaluated_at": "2026-12-04T18:58:11.348028Z",
+      "model": {
+        "state": "sealed",
+        "home": "Telstar 1963",
+        "away": "FC Groningen",
+        "as_of": "2026-12-04T18:58:05.635850Z",
+        "seal_sha256": "3e1556b058fe66ed5f1a71d9e9098807640458184ac153974bbfba922cf28006"
+      },
+      "decision": {
+        "state": "closing_comparison_only",
+        "evaluated_at": "2026-12-04T18:58:11.931135Z"
+      },
+      "gamma": [
+        {
+          "requested_at": "2026-12-04T18:58:05.644560Z",
+          "received_at": "2026-12-04T18:58:06.057266Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 18:58:05 GMT",
+          "age": null,
+          "sha": "e395dec842e7df256909f1b7b63e91dc548d530d66d833d93d4f8f4ce6e4b02a"
+        },
+        {
+          "requested_at": "2026-12-04T18:58:06.142838Z",
+          "received_at": "2026-12-04T18:58:06.633673Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 18:58:06 GMT",
+          "age": null,
+          "sha": "e7bf1d48f190dd8228ed84976536a97154a4f6e3535f28d00f6073ca4ced30a7"
+        }
+      ],
+      "lines": {
+        "-0.5": {
+          "state": "not_listed"
+        },
+        "-1.5": {
+          "state": "two_sided_observed",
+          "executable_20": true,
+          "book_requested_at": "2026-12-04T18:58:10.553288Z",
+          "book_received_at": "2026-12-04T18:58:10.933963Z",
+          "book_sha256": "9ecb20dd78a85ac6b52f9b26b05b217ea125a1b9cbb59685086f700a8a7fb2cf"
+        },
+        "0.5": {
+          "state": "not_listed"
+        },
+        "1.5": {
+          "state": "two_sided_observed",
+          "executable_20": true,
+          "book_requested_at": "2026-12-04T18:58:10.553288Z",
+          "book_received_at": "2026-12-04T18:58:10.933963Z",
+          "book_sha256": "9ecb20dd78a85ac6b52f9b26b05b217ea125a1b9cbb59685086f700a8a7fb2cf"
+        }
+      }
+    },
+    {
+      "league": "ere",
+      "key": "bsd:210931",
+      "window": "close",
+      "kickoff": "2026-12-04T19:00:00.000000Z",
+      "started": "2026-12-04T18:59:17.579519Z",
+      "evaluated_at": "2026-12-04T18:59:18.640491Z",
+      "model": {
+        "state": "sealed",
+        "home": "Telstar 1963",
+        "away": "FC Groningen",
+        "as_of": "2026-12-04T18:59:17.609642Z",
+        "seal_sha256": "08996f1648671159ac387bec5b9d6c228453f0e243c71b6b5b031d5a4b8e225e"
+      },
+      "decision": {
+        "state": "closing_comparison_only",
+        "evaluated_at": "2026-12-04T18:59:18.705855Z"
+      },
+      "gamma": [
+        {
+          "requested_at": "2026-12-04T18:59:17.618699Z",
+          "received_at": "2026-12-04T18:59:17.832437Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 18:59:17 GMT",
+          "age": null,
+          "sha": "8d59318eeefa0980ff81ee6fe905d83c3df7e492c47bb281050a94c8084f281d"
+        },
+        {
+          "requested_at": "2026-12-04T18:59:17.854517Z",
+          "received_at": "2026-12-04T18:59:18.071196Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 18:59:17 GMT",
+          "age": null,
+          "sha": "efddee411efea8f20d0c88f74f40061b9ac585d82fc4388c83f89c376f61bfa7"
+        }
+      ],
+      "lines": {
+        "-0.5": {
+          "state": "not_listed"
+        },
+        "-1.5": {
+          "state": "two_sided_observed",
+          "executable_20": true,
+          "book_requested_at": "2026-12-04T18:59:18.385440Z",
+          "book_received_at": "2026-12-04T18:59:18.592654Z",
+          "book_sha256": "ee115cf7d406ed5e564a6029512f4bbd89c357b786d308102de0963d7fbe6650"
+        },
+        "0.5": {
+          "state": "not_listed"
+        },
+        "1.5": {
+          "state": "two_sided_observed",
+          "executable_20": true,
+          "book_requested_at": "2026-12-04T18:59:18.385440Z",
+          "book_received_at": "2026-12-04T18:59:18.592654Z",
+          "book_sha256": "ee115cf7d406ed5e564a6029512f4bbd89c357b786d308102de0963d7fbe6650"
+        }
+      }
+    },
+    {
+      "league": "ere",
+      "key": "bsd:210931",
+      "window": "close",
+      "kickoff": "2026-12-04T19:00:00.000000Z",
+      "started": "2026-12-04T18:59:38.692900Z",
+      "evaluated_at": "2026-12-04T18:59:41.020216Z",
+      "model": {
+        "state": "sealed",
+        "home": "Telstar 1963",
+        "away": "FC Groningen",
+        "as_of": "2026-12-04T18:59:38.744030Z",
+        "seal_sha256": "74829ea4e129044b1e20f8cbcabc32ec9a4d8d508a9c4c98a0a594b0a789e331"
+      },
+      "decision": {
+        "state": "closing_comparison_only",
+        "evaluated_at": "2026-12-04T18:59:41.036783Z"
+      },
+      "gamma": [
+        {
+          "requested_at": "2026-12-04T18:59:38.765633Z",
+          "received_at": "2026-12-04T18:59:38.989676Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 18:59:38 GMT",
+          "age": null,
+          "sha": "8d59318eeefa0980ff81ee6fe905d83c3df7e492c47bb281050a94c8084f281d"
+        },
+        {
+          "requested_at": "2026-12-04T18:59:39.006442Z",
+          "received_at": "2026-12-04T18:59:39.267148Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 18:59:39 GMT",
+          "age": null,
+          "sha": "efddee411efea8f20d0c88f74f40061b9ac585d82fc4388c83f89c376f61bfa7"
+        }
+      ],
+      "lines": {
+        "-0.5": {
+          "state": "not_listed"
+        },
+        "-1.5": {
+          "state": "two_sided_observed",
+          "executable_20": true,
+          "book_requested_at": "2026-12-04T18:59:39.785079Z",
+          "book_received_at": "2026-12-04T18:59:40.987947Z",
+          "book_sha256": "706e82602806d8c439853614be19e5314f81f98ab9ad9cb84e444528e2e024bd"
+        },
+        "0.5": {
+          "state": "not_listed"
+        },
+        "1.5": {
+          "state": "two_sided_observed",
+          "executable_20": true,
+          "book_requested_at": "2026-12-04T18:59:39.785079Z",
+          "book_received_at": "2026-12-04T18:59:40.987947Z",
+          "book_sha256": "706e82602806d8c439853614be19e5314f81f98ab9ad9cb84e444528e2e024bd"
+        }
+      }
+    },
+    {
+      "league": "por",
+      "key": "bsd:215590",
+      "window": "T-30m",
+      "kickoff": "2026-12-04T20:15:00.000000Z",
+      "started": "2026-12-04T19:44:00.351886Z",
+      "evaluated_at": "2026-12-04T19:44:05.758304Z",
+      "model": {
+        "state": "sealed",
+        "home": "Sporting CP",
+        "away": "CS Marítimo",
+        "as_of": "2026-12-04T19:44:00.365755Z",
+        "seal_sha256": "de0047c6f48dbabf5a1d01ed107dde673a16d749dff242480784498338fb1e35"
+      },
+      "decision": {
+        "state": "research_paper_fill_recorded",
+        "evaluated_at": "2026-12-04T19:44:05.856818Z"
+      },
+      "gamma": [
+        {
+          "requested_at": "2026-12-04T19:44:00.467185Z",
+          "received_at": "2026-12-04T19:44:01.055637Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 19:44:00 GMT",
+          "age": null,
+          "sha": "36e1e11e94974b3150f784eac2c7bf69628e66a9114be918cd42165560a235ac"
+        },
+        {
+          "requested_at": "2026-12-04T19:44:01.147451Z",
+          "received_at": "2026-12-04T19:44:01.844852Z",
+          "http": 200,
+          "state": "ok",
+          "server_date": "Fri, 04 Dec 2026 19:44:01 GMT",
+          "age": null,
+          "sha": "00c2d5bca18af28fb6ec9e70dafa2f0e089b0f56f6bfd60e0fd2640524bdbf26"
+        }
+      ],
+      "lines": {
+        "-0.5": {
+          "state": "not_listed"
+        },
+        "-1.5": {
+          "state": "two_sided_observed",
+          "executable_20": true,
+          "book_requested_at": "2026-12-04T19:44:05.357607Z",
+          "book_received_at": "2026-12-04T19:44:05.544245Z",
+          "book_sha256": "df528f84aa4a83c01aafee3c6cf1e229bba89af4fde79abb6b3a757f3e779303"
+        },
+        "0.5": {
+          "state": "not_listed"
+        },
+        "1.5": {
+          "state": "two_sided_observed",
+          "executable_20": true,
+          "book_requested_at": "2026-12-04T19:44:05.357607Z",
+          "book_received_at": "2026-12-04T19:44:05.544245Z",
+          "book_sha256": "df528f84aa4a83c01aafee3c6cf1e229bba89af4fde79abb6b3a757f3e779303"
+        }
+      }
+    }
+  ],
+  "independent_inputs": {
+    "active_seal_control_on_compute_revision": {
+      "checked_at": "2026-12-04T18:50:30.238590Z",
+      "league": "por",
+      "fixture": "bsd:215590",
+      "kickoff": "2026-12-04T20:15:00.000000Z",
+      "competition_teams": [
+        "Sporting CP",
+        "CS Marítimo"
+      ],
+      "mode": "read_only_same_fixture_and_as_of_no_quote_or_fill",
+      "input_sha256": "69fe090c66afe2e956ef20ce92e42de171847d7fb2be8eb1121f344185278282",
+      "grid_registered_at": "2026-12-04T18:10:53.555271Z",
+      "grid_output_sha256": "607e8e13ad7e5256d1b9c84d98ca7466ee450592c9b5ead9675803897e4064d0",
+      "durable_grid_first_confirmed_at": "2026-12-04T18:10:53.560712Z",
+      "cold_process_prepared_seconds": 0.003564,
+      "full_calculation_seconds": 27.490475,
+      "numerical_packages_loaded_after_fast_path": [],
+      "four_line_probabilities_identical": true,
+      "entire_model_seal_identical": true,
+      "seal_sha256": "5f83522e78674559859870a69960d82508b5a9abc1ddec95b042921280688409"
+    },
+    "native_window_replay_sha256": "9c3276f00a4e308bfa63a775835f3bad1cca1592488b51e4f6e64a12ba5b468e",
+    "new_study_identity_review_sha256": "adfd94e27ebb8afb7acbc1b1694d2af09e56dcc80b38c46c1a241c3e7a376dc7",
+    "storage_readback_review_sha256": "029db0dcc5c3892fb1b44842b316ea96785f9634dab44077dd2366f993a49a44",
+    "final_transport_audit_sha256": "204f0d052a48df2b24c4313815d31a33be65227cbe3271e0e49c905b1e486d4b",
+    "final_model_recipes_audit_sha256": "91e225bdedf5f6a1daf4b133cbf819eb60e6042e1beb127064d8d4e178fb1719",
+    "recipe_references_sha256": "d8e9b20b75f54ff3594169609ed2e95324393fdda18b404ac01c2aac875b2640",
+    "fixed_recipes_sha256": "e6c15f914b48ed0f6182d15460d19cacdde411ea6b007abd61e223900040d952",
+    "isolated_simulation_and_public_consumer": {
+      "ordinary_scan_valid_rows": 1,
+      "fast_scan_valid_rows": 1,
+      "ordinary_and_fast_rows_equal": true,
+      "at_exact_expiry_valid_rows": 0,
+      "formal_picks": 0,
+      "outbound_deliveries": 0
+    },
+    "natural_portuguese_ordinary_index": {
+      "fixture": "bsd:215590",
+      "window": "T-30m",
+      "window_start": "2026-12-04T19:43:00+00:00",
+      "window_end": "2026-12-04T19:45:00+00:00",
+      "checks": 57,
+      "first_observed_index": "2026-12-04T19:44:07.448673+00:00",
+      "completed_at": "2026-12-04T19:44:12.957426+00:00",
+      "matching_index_reads": [
+        {
+          "indexed_at": "2026-12-04T19:44:05.861376Z",
+          "wall_observed_utc": "2026-12-04T19:44:07.448736+00:00",
+          "identifiers": [
+            "5e1a458cdb9ddcf33f65b8bb02c01aaf8e63a2e2e33cd1177ad50d7b095c700f"
+          ],
+          "output_utc": "2026-12-04T19:44:12.957118+00:00",
+          "fast_command_exit": 0,
+          "index_sha256": "9d8a9ceaf1aeca9b3c5a1a731ba3ef0ffeaf8f0d610305dd7853ae73374b4712",
+          "ordinary_fast_output_sha256": "bf28ac38d842faa8cebe49ddd6afa893b7625d82dc89ebc97428be0813c5c6bf",
+          "matching_ordinary_fast_rows": 1
+        }
+      ],
+      "scope": "Only installed public index observed. SQLite window and actual attempt are reported independently."
+    }
+  },
+  "formal_preflight": {
+    "verified_archived_inputs": 215,
+    "positions_matched": 6,
+    "redemptions_matched": 6,
+    "deploy_receipt_sha256": "764eea0275a1aaab5688d191b12c7200270eef1179190218e2f78ddf5f69561d"
+  },
+  "telstar_before_fix": {
+    "fixture": {
+      "away": "FC Groningen",
+      "home": "Telstar 1963",
+      "kickoff": "2026-12-04T19:00:00.000000Z",
+      "league": "ere",
+      "public_fixture": "bsd:210931",
+      "venue_game": "90111664"
+    },
+    "decision": {
+      "eligible_at_receipt_diagnostic_only": true,
+      "minimum_net_edge": "0.03",
+      "offline_rank_rejection_at_first_retained_postquote_clock": "outside_decision_window",
+      "persisted_paper_positions": 0,
+      "receipt_time_priced_sides_above_or_at_minimum": 1,
+      "saved": "ineligible_quote_evidence",
+      "writes_or_fills_in_replay": 0
+    },
+    "timing": {
+      "attempt_started": "2026-12-04T18:28:21.175865Z",
+      "book_receipt_to_quote_processing_s": 104.285951,
+      "book_receipt_to_window_end_s": 86.727499,
+      "book_received": "2026-12-04T18:28:33.272501Z",
+      "book_ttl_end": "2026-12-04T18:30:03.272501Z",
+      "clock_note": "quote_processing_finished is a lower bound for decision evaluation. The persisted decision clock is its completion; the exact historical invocation was not retained.",
+      "decision_write_completed_at": "2026-12-04T18:31:16.861831Z",
+      "end": "2026-12-04T18:30:00.000000Z",
+      "historical_decision_invocation_clock": null,
+      "model_sealed_at": "2026-12-04T18:28:21.655230Z",
+      "name": "T-30m",
+      "quote_processing_finished": "2026-12-04T18:30:17.558452Z",
+      "start": "2026-12-04T18:28:00.000000Z",
+      "ttl_end_to_quote_processing_s": 14.285951,
+      "usable_until": "2026-12-04T18:30:00.000000Z",
+      "window_end_to_decision_write_s": 76.861831,
+      "window_end_to_quote_processing_s": 17.558452
+    },
+    "direction_at_receipt_only": {
+      "team": "Telstar 1963",
+      "side_handicap": "-1.5",
+      "ask": "0.14",
+      "gross_shares": "20",
+      "sealed_cover_probability": "0.1885775450938040402605380220",
+      "cost_per_net_share": "0.1468164837997448329511560435",
+      "net_edge_per_share": "0.0417610612940592073093819785",
+      "research_fee_assumption": true
+    },
+    "archived_vs_replayed": {
+      "differing_lines": 0,
+      "archived_lines_canonical_sha256": "78d1cc6403ec9463d81417e1cebc158332e8ac3f84f9030c330b1f0e96074e5b",
+      "replayed_lines_canonical_sha256": "78d1cc6403ec9463d81417e1cebc158332e8ac3f84f9030c330b1f0e96074e5b"
+    },
+    "cold_replay_processing_milliseconds": 509.116037,
+    "original_per_function_timing": "unobserved"
+  },
+  "telstar_post_switch_close": [
+    {
+      "received_utc": "2026-12-04T18:58:10.933963Z",
+      "decision_utc": "2026-12-04T18:58:11.931135Z",
+      "elapsed_seconds": 0.997172,
+      "decision": "closing_comparison_only",
+      "executable_home_lines": [
+        "-1.5",
+        "1.5"
+      ]
+    },
+    {
+      "received_utc": "2026-12-04T18:59:18.592654Z",
+      "decision_utc": "2026-12-04T18:59:18.705855Z",
+      "elapsed_seconds": 0.113201,
+      "decision": "closing_comparison_only",
+      "executable_home_lines": [
+        "-1.5",
+        "1.5"
+      ]
+    },
+    {
+      "received_utc": "2026-12-04T18:59:40.987947Z",
+      "decision_utc": "2026-12-04T18:59:41.036783Z",
+      "elapsed_seconds": 0.048836,
+      "decision": "closing_comparison_only",
+      "executable_home_lines": [
+        "-1.5",
+        "1.5"
+      ]
+    }
+  ],
+  "existing_formal_simulation": {
+    "currency": "simulated_USD",
+    "as_of": "2026-12-04T19:46:58.552784Z",
+    "state": "ok",
+    "total_available_cash": "9595.912714",
+    "total_unredeemed_cost": "0",
+    "total_settled_paper_pnl": "-404.087286",
+    "redemption_events": {
+      "positions_redeemed": 6
+    },
+    "settlement_counts": {
+      "settled": 6
+    },
+    "position_count": 6,
+    "preflight": {
+      "originals_verified": 215,
+      "positions": 6,
+      "redemptions": 6,
+      "engine_discrepancies": [
+        {
+          "account_difference_count": 0,
+          "position_difference_count": 0
+        },
+        {
+          "account_difference_count": 0,
+          "position_difference_count": 0
+        }
+      ]
+    },
+    "five_league_comparison_source": {
+      "checked_utc": "2026-12-04T18:31:50.353021Z",
+      "registered_grants": 0,
+      "snapshot": {
+        "checked_at": "2026-12-04T18:17:39.256532+00:00",
+        "fixtures": 22,
+        "fixtures_with_additional_reasons": 22,
+        "input_sha256": "ddc3d6b8eb1c5914e554c96252175f1377a1feab959c604ae19be222221951a1",
+        "league_counts": {
+          "bun": 7,
+          "epl": 6,
+          "fl1": 2,
+          "lal": 4,
+          "sea": 3
+        },
+        "missing_bookmaker_grant": 22,
+        "published_fixture_probabilities": 22,
+        "recommended": 0
+      },
+      "source_proof_sha256": "eef5169d23ed67a542e3d2d2a5a1ad43e7ace09abfe39919a6b5d8840754909a"
+    }
+  },
+  "official_denominator_and_release_requirements": {
+    "checked_utc": "2026-12-04T17:38:29.156117+00:00",
+    "admitted_leagues": 0,
+    "league_count": 11,
+    "registered_official_calendars": 0,
+    "requirements": [
+      "full official competition, season and stage denominator with directed identity, actual kickoff and venue timezone",
+      "at least four complete comparable rounds and 20 games before nominating timing, followed by independent rounds",
+      "predeclared endpoints and power, independent paired same-window coverage, after-fee depth, calibration, settlement and named approval"
+    ]
+  },
+  "receipt_readbacks": {
+    "ordinary_full_and_quick_commands_exit": 0,
+    "first_post_scan_sql_read_exit": 1,
+    "first_post_scan_sql_read_error_detail": null,
+    "repeat_same_read_only_sql_exit": 0,
+    "repeat_same_read_only_sql_utc": "2026-12-04T19:49:02.162612+00:00"
+  }
+}

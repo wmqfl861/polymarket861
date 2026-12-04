@@ -133,3 +133,17 @@ sudo systemctl start pm861-football11@lineups.service
 十一联赛使用 `research_only`。完整官方阶段赛历和逐队来源许可的本机登记数在此次验收时均为 0。正式预测、推荐和资金分配按先导协议另行审核，须持续收满相应轮次的真实首发和可核验报价。[四轮先导要求](PILOT.md)
 
 独立停用十一联赛时，以 `sudo systemctl disable --now pm861-football11-{collect,lineups,scan,pilot-markets}.timer` 停止触发，以 `sudo systemctl stop pm861-football11@{collect,lineups,scan,pilot-markets}.service` 等待正在执行的实例停止。保留数据盘原件。程序回退可将 `current` 原子指回已验收且与现有数据库兼容的版本，再启用同组定时器。综合扫描器默认读取已发布的摘要，判断新鲜度请使用各来源记录的时间。
+
+## 2026-12-04 启用逐场让球研究建议和模拟仓位
+
+逐场盘口定时器在开球前 182 至 180 分钟、32 至 30 分钟的两个窗口做决定。研究程序先封存球队模型的四条让球概率，再核同场合约和同一批双边报价。决策时仍可成交 20 份、模型概率减每净份含费成本至少 3 个百分点时，每场记第一笔观察性模拟仓。临开球的报价用于收盘对照。每次决定、报价收件时刻、费用口径和有效期保存在独立研究库。
+
+| 日常入口 | 可见结果 |
+| --- | --- |
+| `pm861-research-scan` | `fixture_results` 显示未来 24 小时逐场预测、推荐状态及原因。十一联赛的让球研究决定在各场的 `handicap_research_decision`。 |
+| `pm861-research-scan --football11-handicap-picks` | `football11_handicap_research_picks` 给出读取时仍有效的研究方向。`football11_handicap_research_coverage.leagues` 给出十一联赛各自的赛程状态、场数和最近决策。 |
+| 按本页安装命令使用专用研究库的 `pm861 football11 status` | 各联赛的 `handicap_forward_paper` 给出已记研究仓数、模拟花费、结算状态及盈亏。有效期过后仍可在这里核对之前的决定。 |
+
+韩国 K1 的补充回放覆盖分组前 33 轮，两季分别有 198 场用于预热和评分。普通扫描保留分组后比赛的预测及其研究范围提示。正式组合仍按官方阶段赛程、至少四个同阶段轮次且 20 场、后续独立轮次验证及原放行条件验收。现有精选微信使用其已登记的推荐来源和双方赛前资讯核验。此次独立审核由本地 Codex 承担，直至机主另有指示。[K1 回放登记](K1-HANDICAP-SUPPLEMENT.md) · [前向研究规则](HANDICAP-FORWARD-PAPER.md) · [放行协议](PILOT.md)
+
+12 月 4 日 19:44:05 UTC，葡超葡萄牙体育对马里迪莫的主队 −1.5 在自然决策窗记入一笔研究模拟仓。同批卖一为 0.62，20 份毛份额模拟支出 12.40 个报价单位，按研究费率计算每净份成本 0.63224。模型赢盘概率 72.92%，净优势 9.70 个百分点。日常快速入口在 19:44:12 读到相同仓位指纹，报价于 19:45:00 到期。各方向成本、窗口时钟、到期后的仓位以及独立审核均可复核。[运行回执](evidence/handicap-forward-live-20261204.json) · [本地 Codex 审核](evidence/handicap-local-codex-controls-20261204.json)
