@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from polymarket861 import football, league_live_inputs, league_openfootball_refresh, league_registry
 from polymarket861 import league_wiki_cache, store
+from polymarket861.football_margins import handicap_model
 from polymarket861.score_bounds import valid_score
 
 
@@ -61,6 +62,7 @@ def before_publication(output, at):
         report["predicted"] -= 1
         report["unavailable"] += 1
         row.update(forecast_status="unavailable", probabilities=None, model=None, probability_source=None)
+        row.pop("handicap_model", None)
         row["reasons"].append("fixture_started_or_local_match_day_began_before_feed_completion")
     return output
 
@@ -71,14 +73,28 @@ def registered_forecast(model, cutoff, before):
     if (not inputs <= published <= cutoff or published >= before or info["training"] <= 0
             or not re.fullmatch(r"[0-9a-f]{64}", info["digest"])):
         raise ValueError("invalid_registered_forecast_clocks_or_digest")
-    return {
+    arm = model["with"]
+    probabilities = result_probabilities(arm["probabilities"])
+    result = {
         "forecast_status": "registered_model", "model": info["model"],
-        "probabilities": result_probabilities(model["with"]["probabilities"]),
+        "probabilities": probabilities,
         "probability_source": info["kind"], "input_cutoff": inputs,
         "model_published_at": published, "seal_sha256": info["digest"],
         "training_matches": info["training"], "horizon": info["horizon"],
         "news_facts_applied": info.get("news_applied"),
     }
+    matrix = arm.get("matrix")
+    try:
+        if matrix is None and arm.get("rates"):
+            rates = arm["rates"]
+            matrix, _ = football._goals_matrix(rates["home"], rates["away"], rates["rho"])
+        if matrix is not None:
+            result["handicap_model"] = handicap_model(matrix, probabilities, info["model"], info["digest"])
+        else:
+            result["handicap_model_gap"] = "sealed_score_distribution_unavailable"
+    except (ValueError, KeyError, TypeError, ArithmeticError):
+        result["handicap_model_gap"] = "invalid_sealed_score_distribution"
+    return result
 
 
 def epl_history(watch, season, cutoff):
@@ -228,6 +244,7 @@ def historical_forecast(engine, f, cutoff):
     if model == "B0" and any(v == 1 for v in probabilities.values()):
         raise ValueError("empirical_history_has_only_one_observed_outcome")
     return {"forecast_status": "research_baseline", "model": model, "probabilities": probabilities,
+            "handicap_model": handicap_model(matrix, probabilities, model, info["input_sha256"]),
             "probability_source": reason, "input_cutoff": cutoff, "training_matches": info["training_matches"],
             "training_sha256": info["input_sha256"],
             "latest_result_available_at": store.iso(info["latest_result_available_at"]),
@@ -323,6 +340,7 @@ def league_forecasts(watch, league, scheduled, schedule_error, verified, start, 
         except ERRORS as exc:
             reasons.append(error_code(exc))
             row.update(forecast_status="unavailable", probabilities=None, model=None, probability_source=None)
+            row.pop("handicap_model", None)
             generated = store.now_utc()
         row.update(generated_at=generated, reasons=reasons)
         rows.append(row)

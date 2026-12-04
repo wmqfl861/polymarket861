@@ -1,4 +1,5 @@
 """Point-in-time NBA schedule coverage, independent of the presence of tradeable markets."""
+from collections import Counter
 from datetime import timedelta
 import json
 import math
@@ -53,6 +54,39 @@ def _arms(forecast, game):
                for v in pair.values()) or abs(sum(pair.values())-1) > 1e-8 for pair in values.values()):
         raise ValueError("invalid two-outcome NBA forecast")
     return values
+
+
+def _handicap_model(forecast, game, evidence_sha256):
+    """Project the same final-score pairs as N1/N2 onto signed home margin."""
+    if any(game.get(key) is None or forecast.get(key) != game[key]
+           for key in ("game_id", "home", "away", "game_date", "season")):
+        raise ValueError("nba_handicap_fixture_mismatch")
+    margins = {}
+    for name in ("N1", "N2"):
+        arm = forecast["models"][name]
+        joint = arm.get("joint_distribution")
+        if joint is None:
+            raise ValueError("nba_joint_score_distribution_unavailable")
+        if not isinstance(joint, dict) or not all(isinstance(joint.get(k), list) for k in ("home", "away", "counts")):
+            raise ValueError("invalid_nba_joint_score_distribution")
+        home, away, counts = joint["home"], joint["away"], joint["counts"]
+        if not home or len(home) != len(away) or len(home) != len(counts):
+            raise ValueError("invalid_nba_joint_score_distribution")
+        weights = Counter()
+        seen = set()
+        for h, a, count in zip(home, away, counts, strict=True):
+            if (type(h) is not int or type(a) is not int or type(count) is not int
+                    or min(h, a) < 0 or h == a or count <= 0 or (h, a) in seen):
+                raise ValueError("invalid_nba_joint_score_distribution")
+            seen.add((h, a))
+            weights[h - a] += count
+        total = weights.total()
+        if (type(arm.get("joint_samples")) is not int or total != arm["joint_samples"]
+                or not math.isclose(sum(w for m, w in weights.items() if m > 0) / total,
+                                    arm["p_home_win"], rel_tol=0, abs_tol=1e-9)):
+            raise ValueError("nba_joint_score_distribution_disagrees_with_forecast")
+        margins[name] = {str(m): weights[m] / total for m in sorted(weights)}
+    return {"period": "including_overtime", "evidence_sha256": evidence_sha256, "margins": margins}
 
 
 def _historical_home_frequency(history, game, now):
@@ -112,10 +146,24 @@ def snapshot(db, groups, due_window, now, *, horizon=timedelta(days=1)):
                        probability_source="sha256_verified_N1_N2_seal" if seal else "unsealed_point_in_time_N1_N2",
                        sealed_at=active["sealed_at"] if seal else None,
                        horizon=active["horizon"] if seal else None)
+            try:
+                row["handicap_model"] = _handicap_model(forecast, game, row["evidence_sha256"])
+            except ValueError as exc:
+                row["handicap_model_gap"] = str(exc)
+            market_schedule = seal.get("market_schedule") if seal else None
+            if (isinstance(market_schedule, dict) and market_schedule.get("status") == "exact"
+                    and market_schedule.get("venue_kickoff") == game["kickoff"] == market_schedule.get("source_kickoff")
+                    and isinstance(seal.get("schedule_verification"), dict)
+                    and seal["schedule_verification"].get("complete") is True
+                    and all(game.get(key) == seal["game"].get(key) for key in ("home_abbr", "away_abbr"))
+                    and isinstance(market_schedule.get("venue_event_id"), str)
+                    and market_schedule["venue_event_id"].isascii() and market_schedule["venue_event_id"].isdigit()):
+                row["venue_event_id"] = market_schedule["venue_event_id"]
         except ValueError as exc:
             backup = _historical_home_frequency(history, game, now)
             if backup:
                 row.update(backup)
+                row["handicap_model_gap"] = "home_win_frequency_without_paired_model_scores"
                 row.setdefault("registered_model_gap", str(exc))
             else:
                 row.update(model=None, probabilities=None, forecast_status="unavailable", probability_source=None,

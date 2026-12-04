@@ -68,22 +68,29 @@ class ObservedForecastTests(unittest.TestCase):
 
     def test_identified_clubs_get_registered_team_recipe_with_no_market(self):
         now = "2026-12-02T20:00:00Z"
-        original = football._team_forecast("mls", {"home": "Philadelphia Union", "away": "Los Angeles FC"}, None, now)
-        reverse = football._team_forecast("mls", {"away": "Philadelphia Union", "home": "Los Angeles FC"}, None, now)
+        original = football._team_forecast("mls", {"home": "Philadelphia Union", "away": "Los Angeles FC"}, None, now, include_margins=True)
+        reverse = football._team_forecast("mls", {"away": "Philadelphia Union", "home": "Los Angeles FC"}, None, now, include_margins=True)
         self.assertEqual(original["model"], "M1")
         self.assertEqual(original["forecast_status"], "research_baseline")
         self.assertNotEqual(original["probabilities"], reverse["probabilities"])
         self.assertAlmostEqual(sum(original["probabilities"].values()), 1)
+        for row in (original, reverse):
+            margins = row["handicap_model"]["margins"][row["model"]]
+            self.assertAlmostEqual(sum(margins.values()), 1)
+            self.assertAlmostEqual(sum(p for m, p in margins.items() if int(m) > 0), row["probabilities"]["home"])
+            self.assertAlmostEqual(margins["0"], row["probabilities"]["draw"])
+        self.assertNotEqual(original["handicap_model"]["margins"], reverse["handicap_model"]["margins"])
         self.assertIsNone(football._team_forecast("mls", {"home":"Unknown","away":"Los Angeles FC"}, None, now))
 
     def test_k1_pooled_fallback_has_real_input_bound_and_sample(self):
         self.assertIsNone(football._baseline("kor", "2026-11-29T00:00:00Z", []))
         self.assertIsNone(football._team_forecast("mls", {"home":"Philadelphia Union","away":"Los Angeles FC"},
                                                  None, "2026-11-29T00:00:00Z"))
-        r = football._baseline("kor", "2026-12-02T20:00:00Z", [])
+        r = football._baseline("kor", "2026-12-02T20:00:00Z", [], include_margins=True)
         self.assertEqual(r["sample_matches"], sum(p[0] for p in forecast_priors.HISTORICAL_GOALS.values()))
         self.assertTrue(r["probability_source"].startswith("pooled"))
         self.assertAlmostEqual(sum(r["probabilities"].values()), 1)
+        self.assertAlmostEqual(sum(p for m, p in r["handicap_model"]["margins"][r["model"]].items() if int(m) < 0), r["probabilities"]["away"])
 
     def test_unlinked_venue_does_not_duplicate_same_club_same_kickoff(self):
         source = {"key":"bsd:51","home":"Athletico","away":"São Paulo","kickoff":"2026-12-03T00:30:00Z"}
@@ -120,6 +127,12 @@ class ObservedForecastTests(unittest.TestCase):
             self.assertEqual(set(first[0]["model_probabilities"]),{"N1","N2"})
             self.assertEqual(first[0]["probabilities"],first[0]["model_probabilities"]["N1"])
             self.assertEqual(first[0]["sport"], "nba")
+            spread = first[0]["handicap_model"]
+            self.assertEqual((spread["evidence_sha256"], spread["period"]), (first[0]["evidence_sha256"], "including_overtime"))
+            for arm, weights in spread["margins"].items():
+                self.assertAlmostEqual(sum(weights.values()), 1)
+                p = sum(w for margin, w in weights.items() if int(margin) > 0)
+                self.assertAlmostEqual(p, first[0]["model_probabilities"][arm]["home"])
             invalid = {"state":"sealed","payload":"{}","sha256":"broken","game_id":"new","horizon":"T-24h",
                        "sealed_at":store.iso(now),"deadline":store.iso(now),"kickoff":scheduled["kickoff"]}
             broken = nba.snapshot(db, {"new":[invalid]}, export_nba.due_window, now)
@@ -138,6 +151,25 @@ class ObservedForecastTests(unittest.TestCase):
             db.rollback()
             self.assertEqual(nba.snapshot(db, {}, export_nba.due_window, now+timedelta(minutes=20)), [])
 
+
+    def test_spread_uses_original_paired_final_scores_and_rejects_damaged_forecasts(self):
+        game = {"game_id": "test", "season": 2026, "game_date": "2026-12-04", "home": "ATL", "away": "PHI"}
+        pairs = {"home": [90, 95, 100, 110], "away": [92, 96, 98, 108], "counts": [1, 2, 3, 4]}
+        arm = {"joint_distribution": pairs, "joint_samples": 10, "p_home_win": .7}
+        other = dict(arm, joint_distribution=dict(pairs, counts=[4, 3, 2, 1]), p_home_win=.3)
+        forecast = dict(game, models={"N1": arm, "N2": other})
+        models = nba._handicap_model(forecast, game, "a"*64)["margins"]
+        self.assertEqual(models["N1"], {"-2": .1, "-1": .2, "2": .7})
+        self.assertEqual(models["N2"], {"-2": .4, "-1": .3, "2": .3})
+        with self.assertRaisesRegex(ValueError, "fixture_mismatch"):
+            nba._handicap_model(forecast, dict(game, home="PHI", away="ATL"), "a"*64)
+        for invalid in (dict(arm, joint_distribution=None), dict(arm, joint_samples=9),
+                        dict(arm, p_home_win=.9), dict(arm, joint_distribution=dict(pairs, away=[90, 96, 98, 108])),
+                        dict(arm, joint_distribution=dict(pairs, home=[90, 95, 100, 100], away=[92, 96, 98, 98])),
+                        dict(arm, joint_distribution=dict(pairs, counts=[1, 2, 3])),
+                        dict(arm, joint_distribution=dict(pairs, counts=[1, 2, 3, False]))):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                nba._handicap_model(dict(forecast, models={"N1": arm, "N2": invalid}), game, "a"*64)
 
     def test_fresh_feed_cannot_rehabilitate_old_or_incomplete_nba_schedule(self):
         with closing(sqlite3.connect(":memory:")) as db:

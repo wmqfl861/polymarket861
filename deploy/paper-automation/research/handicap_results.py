@@ -1,0 +1,270 @@
+"""Compare a scheduled game's pregame score margins with its own public handicap lines."""
+from collections import Counter, defaultdict
+from datetime import timedelta
+from decimal import Decimal
+import re
+
+from polymarket861 import ledger_rules as rules
+from polymarket861.football11.registry import LEAGUES as STUDY_LEAGUES
+from polymarket861.nba.markets_contracts import FIXTURE as NBA_FIXTURE, team_code
+from polymarket861.sports_odds_catalog import SERIES
+from polymarket861.sports_odds_quotes import DISPLAY_TTL, MAX_SPREAD
+
+SHA = re.compile(r"[0-9a-f]{64}")
+CONDITION = re.compile(r"0x[0-9a-f]{64}")
+ONE = Decimal(1)
+TOLERANCE = Decimal("0.000001")
+
+
+def _margin_distributions(row):
+    """The score law and the published fixture forecast must describe the same model."""
+    data = row.get("handicap_model")
+    if not data:
+        return {}, row.get("handicap_model_gap") or "score_margin_distribution_unavailable"
+    if (row.get("schedule_status") != "published" or row.get("recovered_from_archive")
+            or row.get("forecast_status") not in ("registered_model", "research_baseline")):
+        return {}, "current_fixture_forecast_unavailable"
+    try:
+        digest = data["evidence_sha256"]
+        if not SHA.fullmatch(digest) or digest != (row.get("seal_sha256") or row.get("evidence_sha256") or row.get("training_sha256")):
+            raise ValueError
+        nba = row["sport"] == "nba"
+        if data["period"] != ("including_overtime" if nba else "regulation"):
+            raise ValueError
+        expected = row["model_probabilities"] if nba else {row["model"]: row["probabilities"]}
+        if set(data["margins"]) != set(expected) or nba and set(expected) != {"N1", "N2"}:
+            raise ValueError
+        distributions = {}
+        for arm, weights in data["margins"].items():
+            if not isinstance(weights, dict) or not weights:
+                raise ValueError
+            mass = {}
+            for k, v in weights.items():
+                if not re.fullmatch(r"0|-?[1-9][0-9]*", k):
+                    raise ValueError
+                mass[int(k)] = rules.unit(v)
+            total = sum(mass.values())
+            if abs(total - ONE) > TOLERANCE or nba and mass.get(0, 0):
+                raise ValueError
+            projected = {"home": sum(v for k, v in mass.items() if k > 0),
+                         "away": sum(v for k, v in mass.items() if k < 0)}
+            if not nba:
+                projected["draw"] = mass.get(0, 0)
+            if any(abs(v / total - rules.unit(expected[arm][s])) > TOLERANCE for s, v in projected.items()):
+                raise ValueError
+            distributions[arm] = (mass, total)
+        return distributions, None
+    except (ArithmeticError, AttributeError, KeyError, TypeError, ValueError):
+        return {}, "invalid_score_margin_evidence"
+
+
+def _matches(row, venue):
+    if row["sport"] == "nba":
+        slug = NBA_FIXTURE.fullmatch(venue["fixture"])
+        return bool(slug and row.get("home_abbr") and row.get("away_abbr")
+                    and team_code(slug[1]) == team_code(row["away_abbr"])
+                    and team_code(slug[2]) == team_code(row["home_abbr"]))
+    if row.get("binding_state") not in (None, "bound") or not row.get("fixture"):
+        return False
+    return (row["fixture"] == venue["fixture"]
+            and all((row.get("venue_" + side) or row.get(side)) == venue[side] for side in ("home", "away")))
+
+
+def _quote(outcome):
+    quote = outcome["quote"]
+    result = {"side": outcome["side"], "token_id": outcome["token_id"], "handicap": outcome["handicap"],
+              "state": quote["state"], "received_at": quote.get("received_at"), "exchange_at": quote.get("exchange_at"),
+              "valid_until": quote.get("valid_until"), "best_ask": None, "decimal_odds": None}
+    if quote["state"] == "ok":
+        try:
+            ask, bid = (rules.unit(quote[k]["price"]) for k in ("best_ask", "best_bid"))
+            if not 0 < bid < ask < 1 or ask-bid > MAX_SPREAD or any(
+                    rules.number(quote[k]["size"]) <= 0 for k in ("best_ask", "best_bid")):
+                raise ValueError
+            result.update(best_ask=rules.fmt(ask), decimal_odds=format(ONE/ask, ".6f"))
+        except (ValueError, KeyError, ArithmeticError, TypeError):
+            result["state"] = "invalid_book"
+    return result
+
+
+def _line(market, venue, row, distributions, checked_at):
+    line = rules.number(market["line"])
+    if (abs(line) % 1 != Decimal(".5") or market["family"] != "spread"
+            or any(market[k] != venue[k] for k in ("sport", "league", "fixture", "game_id", "home", "away", "home_id", "away_id"))
+            or rules.instant(market["kickoff"]) != rules.instant(venue["kickoff"])
+            or not CONDITION.fullmatch(market["condition_id"]) or not SHA.fullmatch(market["rule_sha256"])
+            or not SHA.fullmatch(market["gamma_sha256"])
+            or rules.instant(market["catalogued_at"]) > checked_at):
+        raise ValueError
+    if row["sport"] == "nba":
+        if ((market["period"], market["ot_basis"]) not in (("full_game", "full_game_inferred"), ("including_overtime", "explicit"))
+                or row.get("venue_event_id") and row["venue_event_id"] != market["event_id"]):
+            raise ValueError
+    elif market["period"] != "regulation":
+        raise ValueError
+    outcomes = market["outcomes"]
+    sides = {o["side"]: o for o in outcomes}
+    if (len(outcomes) != 2 or set(sides) != {"home", "away"} or sides["home"]["token_id"] == sides["away"]["token_id"]
+            or any(o["label"] != venue[s] or not re.fullmatch(r"[0-9]+", o["token_id"])
+                   or rules.number(o["handicap"]) != (line if s == "home" else -line) for s, o in sides.items())):
+        raise ValueError
+    quotes = {side: _quote(o) for side, o in sides.items()}
+    receipts = [(o["quote"].get("requested_at"), o["quote"].get("received_at"), o["quote"].get("source_sha256"))
+                for o in outcomes]
+    requested, received, digest = receipts[0]
+    same_batch = bool(receipts[0] == receipts[1] and requested and received and SHA.fullmatch(digest or ""))
+    state = "quotes_unavailable"
+    if all(q["state"] == "ok" for q in quotes.values()):
+        state = "two_sided" if same_batch else "different_quote_batches"
+    for arm, (mass, total) in distributions.items():
+        home = sum(p for m, p in mass.items() if m + line > 0) / total
+        for side, prob in (("home", home), ("away", ONE-home)):
+            quotes[side].setdefault("probabilities", {})[arm] = format(prob, ".8f")
+    for q in quotes.values():
+        q["model_minus_ask"] = None
+        if state == "two_sided" and distributions:
+            # NBA uses the lower probability of its two published arms for this comparison.
+            q["model_minus_ask"] = format(min(map(Decimal, q["probabilities"].values())) - Decimal(q["best_ask"]), ".8f")
+    return {"line": rules.fmt(line), "condition_id": market["condition_id"], "market_id": market["market_id"],
+            "rule_sha256": market["rule_sha256"], "period": market["period"], "ot_basis": market.get("ot_basis"),
+            "quote_state": state, "quote_sha256": digest if same_batch else None,
+            "outcomes": quotes}
+
+
+def _evaluate(row, venue, markets, picks, detail, checked_at):
+    models, gap = _margin_distributions(row)
+    lines, invalid = [], 0
+    # Treat duplicate native identities or home lines as ambiguous even in a damaged export.
+    counts = Counter()
+    def identities(m):
+        return (("line", rules.number(m["line"])), ("condition", m["condition_id"]), ("market", m["market_id"]),
+                *(("token", o["token_id"]) for o in m["outcomes"]))
+    for m in markets:
+        try:
+            counts.update(identities(m))
+        except (ValueError, KeyError, TypeError, ArithmeticError):
+            pass
+    for m in markets:
+        try:
+            if any(counts[k] != 1 for k in identities(m)):
+                raise ValueError
+            lines.append(_line(m, venue, row, models, checked_at))
+        except (ValueError, KeyError, TypeError, ArithmeticError):
+            invalid += 1
+    pairs = sum(l["quote_state"] == "two_sided" for l in lines)
+    result = {"state": "evaluated" if models and pairs else "model_unavailable" if not models
+              else "quotes_unavailable", "listed_lines": len(markets), "verified_lines": len(lines),
+              "two_sided_lines": pairs, "priced_model_lines": pairs if models else 0, "invalid_lines": invalid,
+              "recommendation": "not_recommended", "venue_fixture": venue["fixture"], "reasons": []}
+    if not lines:
+        result["state"] = "invalid_contract"
+    if gap:
+        result["reasons"].append(gap)
+    if not pairs:
+        result["reasons"].append("no_verified_same_batch_two_sided_price")
+    if invalid:
+        result["reasons"].append("invalid_or_conflicting_handicap_contract")
+    best = None
+    for item in lines:
+        for side, q in item["outcomes"].items():
+            diff = q["model_minus_ask"]
+            if diff is None:
+                continue
+            if best is None or Decimal(diff) > Decimal(best["model_minus_ask"]):
+                best = dict(q, team=row[side], line=item["line"], condition_id=item["condition_id"],
+                            period=item["period"], ot_basis=item["ot_basis"], quote_sha256=item["quote_sha256"])
+            pick = picks.get((row["sport"], row["league"], row["game_id"], item["condition_id"], q["token_id"]))
+            if (pick and row["recommendation"] == "recommended" and row.get("seal_sha256") == pick.get("seal")
+                    and rules.instant(pick["kickoff"]) == rules.instant(row["kickoff"])
+                    and pick.get("rule") == item["rule_sha256"] and rules.number(pick["line"]) == Decimal(item["line"])):
+                result.update(recommendation="recommended", recommended_direction=pick["display"])
+    result["largest_model_minus_ask"] = best
+    if result["recommendation"] != "recommended":
+        reason = ("nba_team_models_without_player_adjustment" if row["sport"] == "nba"
+                  else "league_registered_for_research_only" if row["league"] in STUDY_LEAGUES
+                  else "no_registered_handicap_pick_with_fee_depth_and_evidence_checks")
+        result["reasons"].append(reason)
+    if detail:
+        result["lines"] = sorted(lines, key=lambda o: Decimal(o["line"]))
+    return result
+
+
+def project_handicaps(output, odds, now, *, detail=False):
+    """Use one catalogue and its matching book observations for every fixture in this scan."""
+    report = {}
+    leagues = odds.get("leagues", {})
+    schedules = output["fixture_result_coverage"]["leagues"]
+    catalogs, markets, matches, owners = defaultdict(list), defaultdict(list), {}, Counter()
+    bad_fixtures = Counter()
+    for code, cat in leagues.items():
+        for f in cat.get("fixtures", []):
+            try:
+                if (f["league"] != code or f["sport"] != ("nba" if code == "nba" else "football")
+                        or not all(isinstance(f[k], str) and f[k].strip()
+                                   for k in ("fixture", "game_id", "home_id", "away_id", "home", "away"))
+                        or f["home_id"] == f["away_id"] or f["home"] == f["away"]):
+                    raise ValueError
+                kickoff = rules.instant(f["kickoff"])
+                if now < kickoff <= now + timedelta(days=1):
+                    catalogs[code, rules.iso(kickoff)].append(f)
+            except (ValueError, TypeError, KeyError):
+                bad_fixtures[code] += 1
+    for m in odds.get("markets", []):
+        if m.get("family") == "spread":
+            markets[m.get("league"), m.get("fixture")].append(m)
+    rows = output["fixture_results"] + output["kickoff_unconfirmed"]
+    for row in rows:
+        candidates = catalogs.get((row["league"], row.get("kickoff")), [])
+        matching = [v for v in candidates if _matches(row, v)]
+        matches[id(row)] = matching
+        owners.update((row["league"], v["fixture"]) for v in matching)
+    picks = {(p.get("sport"), p.get("league"), p.get("game_id"), p.get("condition"), p.get("token")): p
+             for p in output["research_picks"] if p.get("family") == "spread"}
+    checked = rules.instant(odds["checked_at"]) if odds else None
+    current = checked is not None and timedelta(0) <= now - checked < DISPLAY_TTL
+    for league in SERIES:
+        games = [r for r in rows if r["league"] == league]
+        cat = leagues.get(league, {})
+        cat_state = cat.get("state", "unavailable")
+        counts = Counter()
+        for row in games:
+            matching = matches[id(row)]
+            candidates = catalogs.get((league, row.get("kickoff")), [])
+            if not row.get("kickoff"):
+                state = "kickoff_unconfirmed"
+            elif not current or cat_state == "unavailable":
+                state = "catalogue_stale" if checked and cat else "catalogue_unavailable"
+                if cat_state == "unavailable":
+                    state = "catalogue_unavailable"
+            elif odds.get("window_end") and rules.instant(row["kickoff"]) > rules.instant(odds["window_end"]):
+                state = "outside_catalogue_window"
+            elif len(matching) > 1 or matching and owners[league, matching[0]["fixture"]] != 1:
+                state = "ambiguous_fixture"
+            elif not matching and (candidates or row.get("binding_state") == "ambiguous_fixture"):
+                state = "fixture_binding_unverified"
+            elif matching and markets[league, matching[0]["fixture"]]:
+                row["handicap"] = _evaluate(row, matching[0], markets[league, matching[0]["fixture"]], picks, detail, checked)
+                state = row["handicap"]["state"]
+            else:
+                complete = cat_state == "ok" and not cat.get("issues") and not bad_fixtures[league]
+                state = "no_verified_listing" if complete else "catalogue_incomplete"
+            if "handicap" not in row:
+                row["handicap"] = {"state": state, "recommendation": "not_recommended", "reasons": [state],
+                                   "listed_lines": 0, "verified_lines": 0, "two_sided_lines": 0, "priced_model_lines": 0}
+            counts[state] += 1
+        unbound = [{"fixture": v["fixture"], "home": v["home"], "away": v["away"], "kickoff": kickoff,
+                    "listed_lines": len(markets[league, v["fixture"]]), "recommendation": "not_recommended",
+                    "reason": "no_unique_current_schedule_binding"}
+                   for (code, kickoff), venues in catalogs.items() if code == league for v in venues
+                   if owners[league, v["fixture"]] != 1]
+        report[league] = {"schedule_status": schedules.get(league, {}).get("schedule_status", "unavailable"),
+                          "known_games": len(games), "catalogue_status": cat_state if current or not cat else "stale",
+                          "catalogue_listed_lines": (cat.get("listed_families") or {}).get("spread"),
+                          "bound_listed_lines": sum(r["handicap"]["listed_lines"] for r in games),
+                          "two_sided_lines": sum(r["handicap"]["two_sided_lines"] for r in games),
+                          "priced_model_lines": sum(r["handicap"]["priced_model_lines"] for r in games),
+                          "unbound_venue_fixtures": unbound, "invalid_catalogue_fixtures": bad_fixtures[league],
+                          "fixture_states": dict(counts)}
+    return {"checked_at": rules.iso(now), "odds_checked_at": odds.get("checked_at"),
+            "comparison": "model_probability_minus_same_batch_best_ask_before_fees",
+            "known_games": len(rows), "leagues": report}

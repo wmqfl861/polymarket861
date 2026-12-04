@@ -184,7 +184,7 @@ def verify_model(fixture, at=None):
     now = at or store.now_utc()
     row, info, arm, alternative, lineups, problem = (
         watch.epl_model if pick["league"] == "epl" else watch.domestic_model
-    )(pick, now)
+    )(pick, now, include_score_inputs=True)
     require(
         row["season"] == pick["season"]
         and row["fixture_id"] == pick["forecast_fixture_id"]

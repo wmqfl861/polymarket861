@@ -17,7 +17,7 @@ MODEL_FIELDS = ("as_of", "model", "forecast_status", "probabilities", "probabili
                 "training_matches", "training_sha256", "baseline_scope", "evidence_sha256", "news_facts_applied",
                 "home_prior_matches", "away_prior_matches", "latest_result_received_at", "training_sources", "sealed_at",
                 "scope", "registered_model_gap", "training_seasons", "training_leagues",
-                "forecast_reason", "forecast_reasons")
+                "forecast_reason", "forecast_reasons", "handicap_model", "handicap_model_gap")
 
 
 def game_key(row):
@@ -246,7 +246,8 @@ def project_rows(now, snapshots, output, archive=None):
                     continue
                 row = {k: raw[k] for k in ("sport", "league", "game_id", "fixture", "home", "away", "kickoff",
                                               "fixture_date", "timezone", "schedule_received_at", "schedule_known_at", "schedule_source",
-                                              "schedule_sha256", "schedule_receipt_sha256", "binding_state", "archive_recovery_allowed") if k in raw}
+                                              "schedule_sha256", "schedule_receipt_sha256", "binding_state", "archive_recovery_allowed",
+                                              "venue_home", "venue_away", "venue_event_id", "home_abbr", "away_abbr") if k in raw}
                 if row.get("kickoff"):
                     row["kickoff"] = rules.iso(earliest)
                 key = game_key(row)
@@ -266,7 +267,8 @@ def project_rows(now, snapshots, output, archive=None):
                     detail = raw.get("unavailable_reason") or raw.get("forecast_reason") or raw.get("reason")
                     if isinstance(detail, str):
                         reasons[key].add(detail)
-                if key in forecasts and forecasts[key].get("probabilities") != row["probabilities"]:
+                if key in forecasts and any(forecasts[key].get(k) != row.get(k) for k in
+                                            ("probabilities", "handicap_model", "venue_event_id", "venue_home", "venue_away")):
                     conflicts.add(key)
                 forecasts[key] = row
             except (KeyError, ValueError, TypeError, OverflowError, ZoneInfoNotFoundError):
@@ -286,6 +288,7 @@ def project_rows(now, snapshots, output, archive=None):
     for key in conflicts:
         forecasts[key].update(probabilities=None, forecast_status="unavailable", model=None, research_only=True, archive_recovery_allowed=False)
         forecasts[key].pop("model_probabilities", None)
+        forecasts[key].pop("handicap_model", None)
         reasons[key].add("conflicting_fixture_or_forecast")
 
     recover_leagues = {league for league, status in coverage.items() if status["schedule_status"] != "ok"}

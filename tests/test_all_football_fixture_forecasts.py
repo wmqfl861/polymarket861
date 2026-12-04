@@ -28,6 +28,28 @@ def sealed():
 
 
 class FixtureForecasts(unittest.TestCase):
+    def test_handicap_uses_the_verified_arm_score_grid_or_its_own_rates(self):
+        model = sealed()
+        self.assertNotIn("handicap_model", research.registered_forecast(model, START, KICK))
+        model["with"]["matrix"] = [[.12, .28], [.14, .08], [.38, 0]]
+        row = research.registered_forecast(model, START, KICK)
+        self.assertEqual(row["handicap_model"]["margins"][row["model"]], {"-1": .28, "0": .2, "1": .14, "2": .38})
+        model["with"]["matrix"][1][1] = .07
+        invalid = research.registered_forecast(model, START, KICK)
+        self.assertEqual(invalid["probabilities"], row["probabilities"])
+        self.assertNotIn("handicap_model", invalid)
+        self.assertEqual(invalid["handicap_model_gap"], "invalid_sealed_score_distribution")
+        del model["with"]["matrix"]
+        rates = {"home": 1.4, "away": 1.1, "rho": -.03}
+        grid, _ = football._goals_matrix(rates["home"], rates["away"], rates["rho"])
+        values, _ = football.probabilities(grid, ())
+        model["with"].update(rates=rates, probabilities=values)
+        margins = research.registered_forecast(model, START, KICK)["handicap_model"]["margins"]["B1"]
+        two_goals = sum(float(cell) for h, scores in enumerate(grid) for a, cell in enumerate(scores) if h - a >= 2)
+        self.assertAlmostEqual(sum(p for m, p in margins.items() if int(m) >= 2), two_goals)
+        model["with"]["rates"] = {**rates, "home": rates["away"], "away": rates["home"]}
+        self.assertNotIn("handicap_model", research.registered_forecast(model, START, KICK))
+
     def test_verified_forecast_survives_pricing_hold_and_rejects_future_or_invalid_arm(self):
         f = fixture()
         model = sealed()
@@ -78,6 +100,7 @@ class FixtureForecasts(unittest.TestCase):
             self.assertEqual(row["training_matches"], 4)
             self.assertEqual(row["model"], "B0")
             self.assertEqual(row["probabilities"], {"home": .25, "draw": .25, "away": .5})
+            self.assertEqual(row["handicap_model"]["margins"][row["model"]], {"-1": .5, "0": .25, "2": .25})
             self.assertEqual(row["latest_result_available_at"], SEEN)
             self.assertEqual(len(row["training_sha256"]), 64)
 
@@ -117,13 +140,17 @@ class FixtureForecasts(unittest.TestCase):
 
     def test_delayed_price_processing_cannot_publish_a_new_prediction_after_kickoff(self):
         f = fixture()
+        model = sealed()
+        model["with"]["matrix"] = [[.2, .28], [.52, 0]]
         with patch.object(store, "now_utc", return_value=START):
             rows, report = research.league_forecasts(feed.watch, "epl", [f], None,
-                {f["forecast_fixture_id"]: (sealed(), None)}, START, END)
+                {f["forecast_fixture_id"]: (model, None)}, START, END)
+        self.assertIn("handicap_model", rows[0])
         output = {"fixture_forecasts": rows, "fixture_forecast_coverage": {"epl": report}}
         research.before_publication(output, KICK)
         self.assertEqual((report["registered_model"], report["predicted"], report["unavailable"]), (0, 0, 1))
         self.assertIsNone(rows[0]["probabilities"])
+        self.assertNotIn("handicap_model", rows[0])
         research.before_publication(output, KICK)
         self.assertEqual(report["unavailable"], 1)
 

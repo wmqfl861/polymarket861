@@ -126,7 +126,7 @@ def newest_cycle(cycle, due_field, at):
     return None
 
 
-def epl_model(pick, at):
+def epl_model(pick, at, *, include_score_inputs=False):
     fid, kick = pick["forecast_fixture_id"], store.iso(pick["kickoff"])
     with dbread(ENGLISH / "runtime.sqlite3") as db:
         s = db.execute(
@@ -200,6 +200,8 @@ def epl_model(pick, at):
                 "news_edition_evidence_does_not_match",
             )
             primary, alternative = pair["with_news"], pair["no_news"]
+            if include_score_inputs and pair.get("candidate_rates"):
+                primary = dict(primary, rates=pair["candidate_rates"])
             info.update(
                 kind="event_news_research",
                 digest=doc["digest"],
@@ -256,7 +258,7 @@ def epl_model(pick, at):
         )
 
 
-def domestic_model(pick, at):
+def domestic_model(pick, at, *, include_score_inputs=False):
     fid, kick = pick["forecast_fixture_id"], store.iso(pick["kickoff"])
     folder = DOMESTIC / "forecast-scheduler" / pick["league"]
     with dbread(folder / "runtime.sqlite3") as db:
@@ -348,10 +350,16 @@ def domestic_model(pick, at):
     info["decision_evidence"] = football_pregame.domestic_context(
         DOMESTIC, fixture, info, b, n, binding, player, at
     )
+    primary = pair["with_news"]
+    if include_score_inputs:
+        if pair["changed"] is False and b.get("matrix") is not None:
+            primary = dict(primary, matrix=b["matrix"])
+        elif pair.get("candidate_rates"):
+            primary = dict(primary, rates=pair["candidate_rates"])
     return (
         fixture,
         info,
-        pair["with_news"],
+        primary,
         pair["no_news"],
         lineups,
         newest_cycle(cycle, "due", at),

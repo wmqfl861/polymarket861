@@ -9,15 +9,20 @@ from . import pilot, regulation_fits, storage
 from .forecast_priors import HISTORICAL_GOALS, INPUTS_KNOWN_AT, VERIFICATION_SHA256
 
 
-def _probabilities(home_rate, away_rate, rho):
+def _score_forecast(home_rate, away_rate, rho, model, evidence_sha256, include_margins):
     from .. import football_model
+    from ..football_margins import handicap_model
 
     matrix, _ = football_model._goals_matrix(home_rate, away_rate, rho)
     outcomes, _ = football_model.probabilities(matrix)
-    return {"home": outcomes["home_win"], "draw": outcomes["draw"], "away": outcomes["away_win"]}
+    probabilities = {"home": outcomes["home_win"], "draw": outcomes["draw"], "away": outcomes["away_win"]}
+    result = {"probabilities": probabilities}
+    if include_margins:
+        result["handicap_model"] = handicap_model(matrix, probabilities, model, evidence_sha256)
+    return result
 
 
-def _baseline(code, checked, games):
+def _baseline(code, checked, games, *, include_margins=False):
     """Combine the pinned M0 counts with verified local scores observed after the archive."""
     cutoff = instant(checked)
     prior = HISTORICAL_GOALS.get(code) if cutoff >= instant(INPUTS_KNOWN_AT) else None
@@ -52,9 +57,10 @@ def _baseline(code, checked, games):
     evidence = {"scope": scope, "league": code, "sample": n, "home_goals": h, "away_goals": a,
                 "pinned_inputs_verified": VERIFICATION_SHA256 if prior or "pooled" in scope else None,
                 "local_results": sorted(current)}
+    sha = digest(evidence)
     return {"forecast_status": "research_baseline", "probability_source": scope, "model": "M0",
-            "probabilities": _probabilities(max(h/n, .001), max(a/n, .001), 0.0),
-            "sample_matches": n, "local_final_matches": len(current), "evidence_sha256": digest(evidence),
+            **_score_forecast(max(h/n, .001), max(a/n, .001), 0.0, "M0", sha, include_margins),
+            "sample_matches": n, "local_final_matches": len(current), "evidence_sha256": sha,
             "input_cutoff": checked, "pinned_inputs_known_at": INPUTS_KNOWN_AT if prior or "pooled" in scope else None}
 
 
@@ -92,7 +98,7 @@ def _club_key(value):
     return "".join(words)
 
 
-def _team_forecast(code, meta, listing, checked, edition=None, *, include_rates=False):
+def _team_forecast(code, meta, listing, checked, edition=None, *, include_rates=False, include_margins=False):
     from .history import ALIASES
 
     if edition:
@@ -126,14 +132,15 @@ def _team_forecast(code, meta, listing, checked, edition=None, *, include_rates=
     ha, hd = teams[home]
     aa, ad = teams[away]
     rates = math.exp(intercept + advantage + ha - ad), math.exp(intercept + aa - hd), rho
+    sha = digest([fingerprint, code, matched, intercept, advantage, rho, ha, hd, aa, ad])
     return {"model": "M1", "probability_source": "verified_regulation_team_Dixon_Coles" if edition else "pinned_league_team_Dixon_Coles",
             "forecast_status": "research_baseline", "sample_matches": sample,
             "local_final_matches": 0, "input_cutoff": cutoff, "pinned_inputs_known_at": known,
             "training_last_match_date": last,
             **({"training_edition_sha256": fingerprint} if edition else {}),
             **({"rates": rates} if include_rates else {}),
-            "probabilities": _probabilities(*rates),
-            "evidence_sha256": digest([fingerprint, code, matched, intercept, advantage, rho, ha, hd, aa, ad])}
+            **_score_forecast(*rates, "M1", sha, include_margins),
+            "evidence_sha256": sha}
 
 
 def _overlaps_schedule(meta, listing, known):
@@ -146,15 +153,16 @@ def _overlaps_schedule(meta, listing, known):
         for side in ("home", "away") if _club_key(r[side]))]
 
 
-def _league_forecast(code, checked, bsd, edition):
+def _league_forecast(code, checked, bsd, edition, *, include_margins=False):
     if edition is None:
-        return _baseline(code, checked, bsd)
+        return _baseline(code, checked, bsd, include_margins=include_margins)
     n = edition["sample_matches"]
     return {"forecast_status": "research_baseline", "model": "M0", "probability_source": "verified_regulation_goal_rates",
             "sample_matches": n, "local_final_matches": 0, "training_last_match_date": edition["training_last_match_date"],
             "training_edition_sha256": edition["sha256"], "evidence_sha256": edition["sha256"],
             "pinned_inputs_known_at": edition["available_at"], "input_cutoff": edition["input_cutoff"],
-            "probabilities": _probabilities(max(edition["home_goals"]/n, .001), max(edition["away_goals"]/n, .001), 0.0)}
+            **_score_forecast(max(edition["home_goals"]/n, .001), max(edition["away_goals"]/n, .001),
+                              0.0, "M0", edition["sha256"], include_margins)}
 
 
 def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
@@ -164,7 +172,7 @@ def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
              if now < instant(m["kickoff"]) <= now + horizon and m["binding_state"] != "bsd_schedule_withdrawn"]
     known = [m for m, _ in games if m["source"] != "venue_observed"]
     edition = regulation_fits.latest(db, code, checked) if games else None
-    base = _league_forecast(code, checked, bsd, edition) if games else None
+    base = _league_forecast(code, checked, bsd, edition, include_margins=True) if games else None
     result, overlaps = [], []
     for meta, listing in games:
         clock, known_at, sha, source = _source_clock(db, meta, listing, checked)
@@ -172,11 +180,13 @@ def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
                "kickoff": meta["kickoff"], "home": str(meta["home"]), "away": str(meta["away"]),
                "schedule_source": source, "schedule_received_at": clock, "schedule_receipt_sha256": sha,
                "schedule_known_at": known_at, "as_of": checked, "research_only": True, "binding_state": meta["binding_state"]}
+        if listing and meta["binding_state"] == "bound":
+            row.update(venue_home=listing["home"], venue_away=listing["away"])
         collisions = _overlaps_schedule(meta, listing, known)
         if collisions:
             overlaps.append({**row, "possible_schedule_ids": collisions, "reason": "unbound_venue_same_club_and_kickoff"})
             continue
-        forecast = _team_forecast(code, meta, listing, checked, edition) or base
+        forecast = _team_forecast(code, meta, listing, checked, edition, include_margins=True) or base
         if forecast is None or source == "missing_source_receipt":
             row.update(model=None, probabilities=None, forecast_status="unavailable", probability_source=None,
                        unavailable_reason="no_as_of_regulation_training_sample" if forecast is None else "missing_schedule_receipt")

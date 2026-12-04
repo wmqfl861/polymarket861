@@ -203,7 +203,8 @@ class FootballPaperDecisions(unittest.TestCase):
                    "kickoff": pick["kickoff"], "last_verified": self.stamp(-15)}
         arm = self.model[2]
         report = {"fixture": meta, "horizon": "T-60m", "deadline": self.stamp(10), "input_cutoff": self.stamp(-15),
-                  "schedule_evidence": binding, "baseline": {"model": "B1", "evidence": {"training_matches": 80, "input_sha256": SEAL}},
+                  "schedule_evidence": binding, "baseline": {"model": "B1", "matrix": [[.2, .3], [.5, 0]],
+                      "evidence": {"training_matches": 80, "input_sha256": SEAL}},
                   "news": {"facts": [], "press": {}}, "player_scenario": {"status": "no_qualified_match_absences", "changed": False},
                   "pair": {"facts_sha256": store.digest([]), "base_training_sha256": SEAL, "applied": [], "changed": False,
                            "status": "unchanged", "with_news": arm, "no_news": arm}}
@@ -229,6 +230,9 @@ class FootballPaperDecisions(unittest.TestCase):
                 watch.domestic_model(scheduled, self.stamp(-6))
             fixture, info, primary, alternative, lineups, gap = watch.domestic_model(scheduled, self.stamp(0))
             self.assertEqual((fixture, info["digest"], primary, alternative), (meta, sealed, arm, arm))
+            read_for_research = watch.domestic_model(scheduled, self.stamp(0), include_score_inputs=True)
+            self.assertEqual(read_for_research[1]["digest"], sealed)
+            self.assertEqual(read_for_research[2]["matrix"], report["baseline"]["matrix"])
             self.assertTrue(lineups["home"]["confirmed"])
             self.assertFalse(lineups["away"]["confirmed"])
             self.assertEqual(gap, "collector_has_no_review_record")

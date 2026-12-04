@@ -15,6 +15,7 @@ from tempfile import NamedTemporaryFile
 
 from polymarket861 import ledger_rules as rules, pregame_evidence
 from fixture_results import project_rows
+from handicap_results import project_handicaps
 from research_quotes import BOOK_TTL, CONTRACT_FIELDS, ranked
 
 DAY = timedelta(days=1)
@@ -412,7 +413,8 @@ def provenance():
     except PackageNotFoundError:
         package = None
     pkg = Path(polymarket861.__file__).parent
-    files = [here, here.with_name("research_quotes.py"), here.with_name("fixture_results.py"), here.parent.parent / "paper-10000" / "watch-picks.py",
+    files = [here, here.with_name("research_quotes.py"), here.with_name("fixture_results.py"), here.with_name("handicap_results.py"),
+             here.parent.parent / "paper-10000" / "watch-picks.py",
              *(pkg / f for f in ("pregame_evidence.py", "ledger_rules.py", "market_provider.py", "sports_odds_quotes.py",
                                  "nba/markets_contracts.py"))]
     return {"package_version": package, "script_git_commit": head,
@@ -445,7 +447,7 @@ def read_football11_summary(path):
     return data
 
 
-def read_sports_odds(path, now, detail=False):
+def read_sports_odds(path, now, detail=False, *, evidence=None):
     from polymarket861.sports_odds_quotes import snapshot_quote
 
     data = json.loads(path.read_bytes())
@@ -472,6 +474,8 @@ def read_sports_odds(path, now, detail=False):
     if detail:
         result["markets"] = data["markets"]
     json.dumps(result, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    if evidence is not None:
+        evidence.update(data)
     return result
 
 
@@ -560,8 +564,9 @@ def main():
     output["provenance"] = provenance()
     if observations is not None:
         output["football11_observations"] = observations
+    odds_evidence = {}
     try:
-        output["sports_odds"] = read_sports_odds(odds_path, checked, args.odds_detail)
+        output["sports_odds"] = read_sports_odds(odds_path, checked, args.odds_detail, evidence=odds_evidence)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError) as exc:
         if args.sports_odds:
             parser.error(f"{odds_path}: {exc}")
@@ -573,6 +578,7 @@ def main():
     if observations is not None or not args.football11_data_dir and not args.football11_observations:
         snapshots["eleven"] = observations
     output.update(project_rows(checked, snapshots, output, archive))
+    output["handicap_coverage"] = project_handicaps(output, odds_evidence, checked, detail=args.odds_detail)
     if archive is not None:
         coverage = ({"football_gate_fixtures":football_batch["fixtures"], "football_feed_checked_at":football_batch["feed_checked_at"]}
                     if "fixtures" in football_batch else {})
