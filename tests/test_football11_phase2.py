@@ -233,6 +233,20 @@ class LineupTests(unittest.TestCase):
         self.assertIsNone(epoch("scop", 8))
         self.assertIsNone(self.replay()["fixtures"][0]["trigger_id"])
 
+    def test_same_clock_concealed_season_change_invalidates_older_sheet(self):
+        self.schedule(self.kick - timedelta(days=1))
+        self.sheet(65)
+        when = self.kick - timedelta(minutes=40)
+        middle = self.schedule(when, season_id=9)
+        self.db.execute("UPDATE fixtures SET data=json_set(data,'$.season_id',8) WHERE receipt=?", (middle,))
+        self.schedule(when, season_id=8)
+        row = self.replay()["fixtures"][0]
+        self.assertEqual(row["schedule_epoch"], store.iso(when))
+        self.assertEqual(row["lineup_receipt_states"], {"superseded_schedule_season": 1})
+        self.assertIsNone(row["first_joint_sheet"])
+        self.sheet(25)
+        self.assertIsNotNone(self.replay()["fixtures"][0]["M3"])
+
     def test_receipt_proof_and_invalid_body_shapes(self):
         self.schedule(self.kick - timedelta(days=1))
         rid = self.sheet(65)
