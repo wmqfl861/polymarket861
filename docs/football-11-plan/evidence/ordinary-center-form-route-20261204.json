@@ -1,0 +1,101 @@
+{
+  "format": "pm861-public-center-football11-route-readback-v1",
+  "ordinary_command": "pm861 football11 form-replay --league den",
+  "mode": "working-tree package and project Python runtime",
+  "previous_ordinary_exit": {
+    "league": "jap",
+    "exit_code": 2,
+    "category": "multiple displayed project machine aliases"
+  },
+  "registry_observation": {
+    "utc": "2026-12-04T13:41:20.053622+00:00",
+    "project_qualified_aliases": 2,
+    "present_in_remote_machine_registry": 1
+  },
+  "selection": "Exact intersection of the Alpha Codex project terminal aliases and the machine.name registrations in the same Herdr list snapshot. Exactly one registered remote is required.",
+  "reader_source_sha256": "2d1aec7e0f86cd23109db0cca58fc4550a0163c15c009aff0ae41bb5aada8e15",
+  "operations": [
+    "list",
+    "manifest",
+    "read",
+    "read"
+  ],
+  "release": {
+    "dataset_id": "peer-openfootball-eleven-europe",
+    "version": "source-a50a53548ac23adc675d",
+    "manifest_sha256": "d08c3f525156815f89c6e960a04285419cba51a2dd0e01014c52fa9753926055"
+  },
+  "verified_members": [
+    {
+      "path": "denmark/2023-24_dk1.txt",
+      "sha256": "ef5561c5f43aeb35c5222316eb0590fc24449fb2b0575af52b4776195cd6fb78",
+      "receipt_id": "exchange-item/v1/bc765a3fcf42c827e548dbaf5fb5c0125e0f0026a6aeb4733c9db9485b3b2cb9",
+      "center_received_at": "2026-12-02T00:02:17.906780+00:00",
+      "center_first_seen_at": "2026-12-02T00:02:21.172102+00:00",
+      "center_version_published_at": "2026-12-02T00:02:21.172102+00:00",
+      "verified_receipt_at": "2026-12-04T13:41:54.547035+00:00",
+      "bytes": 16940,
+      "publisher_received_at": null,
+      "source_published_at": null
+    },
+    {
+      "path": "denmark/2024-25_dk1.txt",
+      "sha256": "e3f7eb3b8e9288523aa857cea829c5a508477eaaa9176539504bd879d0d5be53",
+      "receipt_id": "exchange-item/v1/1d906af8ff881855d407fb6c3138fe6ef3f50c5be05ec45d20f40649d69e8a38",
+      "center_received_at": "2026-12-02T00:02:17.914851+00:00",
+      "center_first_seen_at": "2026-12-02T00:02:21.172102+00:00",
+      "center_version_published_at": "2026-12-02T00:02:21.172102+00:00",
+      "verified_receipt_at": "2026-12-04T13:41:58.745605+00:00",
+      "bytes": 16949,
+      "publisher_received_at": null,
+      "source_published_at": null
+    }
+  ],
+  "verified_member_count": 2,
+  "verified_body_bytes": 33889,
+  "source_receipt_fields_matching_pinned_archive": [
+    "path",
+    "sha256",
+    "bytes",
+    "source_published_at",
+    "publisher_received_at",
+    "receipt_id"
+  ],
+  "source_rows": 384,
+  "paired_scored_rows": 192,
+  "scored_seasons": [
+    "2024-25"
+  ],
+  "paired_rows_sha256": "afe150e18fcbcdbe62073b987016fff51c6ea0f59840e1da7caf5126a0521ec3",
+  "M1_result_log_loss": 1.0256590768826548,
+  "M2_result_log_loss": 1.029144397220658,
+  "archived_control_sha256": "c54a72a29fc5fa686918325f98ce2eeff1659fed7b17d94748f23682d032cc88",
+  "league_report_differences_with_archived_control": 0,
+  "published_M0_M1_season_field_differences": 0,
+  "runs": [
+    {
+      "started_at_utc": "2026-12-04T13:37:40.362377+00:00",
+      "finished_at_utc": "2026-12-04T13:38:41.137263+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "d26b75a56359ebb670f551094c996857ffacdbbe6aad591200d841cfe8639f22"
+    },
+    {
+      "started_at_utc": "2026-12-04T13:41:20.053649+00:00",
+      "finished_at_utc": "2026-12-04T13:42:27.636373+00:00",
+      "exit_code": 0,
+      "stdout_sha256": "98e0a9ead07fe80d216e022365aefa75c67c40265783ad9192fe6499e2fda6ae"
+    }
+  ],
+  "tests": {
+    "modules": [
+      "test_shared_history_public",
+      "test_football11_public_history"
+    ],
+    "tested": 19,
+    "passed": 19,
+    "failure": 0,
+    "error": 0,
+    "output_sha256": "3451799c5e1c1d15841190e228bed60cdd39242a58d210ad169417e6b12494e7",
+    "duplicate_registered_remotes": "reject before remote calls"
+  }
+}

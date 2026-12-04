@@ -1,0 +1,2587 @@
+{
+  "format": "pm861-football11-phase2-replay-evidence-20261204-v1",
+  "protocol_commit": "f2c1c21691792ada7ddca970440db329b13db426",
+  "history": {
+    "recipe": "football11-team-form-v1",
+    "source": "pinned_git_verified_against_archived_center_manifest",
+    "baseline_control_sha256": "1f3c5f90dd4f71745f6c670e5431e1b2cc799580c81707285909c7ca4c0e6a75",
+    "pilot_season_control_sha256": "790b87471f34c6e0b06eaf67c3c0691a85e65fc091f8cc2ec26acf0a7f076b71",
+    "complete": true,
+    "registered_leagues": 11,
+    "finished_leagues": 11,
+    "source_rows": 19314,
+    "scored": 16812,
+    "baseline_mismatches": 0,
+    "pilot_season_mismatches": 0,
+    "publication_releases": [
+      {
+        "dataset_id": "peer-openfootball-eleven-europe",
+        "version": "source-a50a53548ac23adc675d",
+        "manifest_sha256": "d08c3f525156815f89c6e960a04285419cba51a2dd0e01014c52fa9753926055",
+        "files": 26,
+        "bytes": 569319,
+        "source_published_at_null": 26,
+        "publisher_received_at_null": 26
+      },
+      {
+        "dataset_id": "peer-openfootball-eleven-football-json",
+        "version": "source-8d66101a2f0c9aee7879",
+        "manifest_sha256": "3fb71640910f1a5e3b03e762f7ce8d4225af64e67eca8459ebafc7b07f3b3b18",
+        "files": 9,
+        "bytes": 787603,
+        "source_published_at_null": 9,
+        "publisher_received_at_null": 9
+      },
+      {
+        "dataset_id": "peer-openfootball-eleven-world",
+        "version": "source-b9439d3030fbe5b18c15",
+        "manifest_sha256": "4147fd09d9dbb6f51aee926ab97893f0277a9b84409354617bd42d115a61d7b4",
+        "files": 35,
+        "bytes": 850372,
+        "source_published_at_null": 35,
+        "publisher_received_at_null": 35
+      }
+    ],
+    "leagues": {
+      "por": {
+        "state": "historical_score_only",
+        "source_rows": 2448,
+        "scored": 2142,
+        "scored_seasons": 7,
+        "M0_log_loss": 1.076330852310495,
+        "M1_log_loss": 0.9452527472929714,
+        "M2_log_loss": 0.9481956279056439,
+        "M2_minus_M1": 0.0029428806126725604,
+        "form_states": {
+          "missing_prior_team_form": 75,
+          "no_team_fit": 12,
+          "adjusted": 2055
+        },
+        "season_row_sha256": {
+          "2019-20": "ed72bdd8db58451a9e792977617f48fe71c635aab90b2a7954e726adf4b6ad24",
+          "2020-21": "dfd3f220e43dd1b25c4e3713f3dc795a9b536e7fa8d9339f5f9a30dae88484ea",
+          "2021-22": "f0885665ce6259d4366539afa9f82c43a94f2aba61e4154721604a1b2155feac",
+          "2022-23": "f4e49a88a60efa980788202c97fa9c98e92277e5fc0505c818f1b53a612fe725",
+          "2023-24": "fe659c369682a25c5e2e1be0faf96e859baa35d66671d3c02fc187c7e1f2c8eb",
+          "2024-25": "8bbddc782789791a496256c6fc207b7e949e91c25b917481c48342c80c1df0c0",
+          "2025-26": "320dc984c240feb660649df95a076319f6d740639d3bb0c663c0603f6317f23e"
+        },
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": 0,
+        "command_output_sha256": "01bb79440aa2fc8d1c7a2a8672c6423984e34b25b375172987179184d34ad95a",
+        "started_at": "2026-12-04T13:06:53.549189+00:00",
+        "finished_at": "2026-12-04T13:12:13.558404+00:00",
+        "matched_prior_ordinary_members": 8,
+        "prior_ordinary_receipt_sha256": "ab044bd6d4828dc8bf15c76148858c3f710811f86e12ac2a64b2b55f31ad80d6",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:19:52.026971+00:00",
+        "fixed_input_files": 8
+      },
+      "mls": {
+        "state": "historical_score_only",
+        "source_rows": 6722,
+        "scored": 6530,
+        "scored_seasons": 20,
+        "M0_log_loss": 1.0446017140420039,
+        "M1_log_loss": 1.0339953034506848,
+        "M2_log_loss": 1.039415053049715,
+        "M2_minus_M1": 0.0054197495990302436,
+        "form_states": {
+          "missing_prior_team_form": 237,
+          "no_team_fit": 20,
+          "adjusted": 6273
+        },
+        "season_row_sha256": {
+          "2006": "f5260272b974358db064e0a15d7439e215d56e3e2ba3381f9821ebcf122bd82a",
+          "2007": "8a07fcd1fda3a217d6fb416e88d0ce25c6e65978a8d8881cf02e8eb25bdb3bca",
+          "2008": "f483d0c92398a4222f9887314bb6c0e725a5b2200c0b4d55a012d97336ed14dd",
+          "2009": "dcb3b2b167b5d31f9e04e7f4667a4fcdda2d978119ed7a6db2c197d060dc335b",
+          "2010": "1bb875b51495bab25b93170050b5cd1967996a04b7e708966cf5f83d019ad37f",
+          "2011": "c61173573f35fe6d532870e90e9591ade5dfd8f1f4559515969ee98f151cf1b0",
+          "2012": "cc9cb24c39bc385b4f14583f42e7a578ed8b71ccd3b802f644ebbab8bf46177c",
+          "2013": "9f7f439c88c959f0d8129e0d4ed5c3d65be9a8f61e058a624e7402f91a1f2a89",
+          "2014": "d8e4623ab09036c5a443c2de92a8d9874f0ded6fc7dff4f490687d9caabe9eaa",
+          "2015": "7f835fb4fe386242eaecf982156ab4fb81992965272a2b3cb50bfd54d10b3d62",
+          "2016": "9776c666f811effe2a1134b0afa80aec4571bacf218df452ff39aa97e9c76b62",
+          "2017": "93fc8a1926dd70c0f65b7d844e495cdd16207e764f453310e8079b43131bd4b4",
+          "2018": "29a846aea84f115cb9d07577355eab3b89c87b2c7beb93be0997125a22d32868",
+          "2019": "aa526335bfedaeb2ff1a66600e128a7afbebbabecefbc008851ae030b01662c2",
+          "2020": "d9d2ced965f80831549d7e27a4cbcda3d686d4b47063e3524a406c9756802c5a",
+          "2021": "61c695aedd8aeb57a73b9deac1f5b937dd6f64ff2e309139feb57629f21e31d9",
+          "2022": "be55850ced59c581faa1c5735966edeb3fd4738c2be42fe6af516aa181666b49",
+          "2023": "e182fb953da34e5f1106adf94500a714b7ed052c7b5260952287eadaa98c8a79",
+          "2024": "2e4af8feab71d1783ef01df4c5185eaa9c14dd394c124edc7acf90026a33e619",
+          "2025": "62aec118c96eade356eee2edc202cc14ede7ed83d40816a0e752428b12cbb6c6"
+        },
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": null,
+        "command_output_sha256": "c67f95b5fa4e92b19dd7bece364736366f67d59c63f45476e5a1dfd281d47533",
+        "started_at": "2026-12-04T12:54:09.058448+00:00",
+        "finished_at": "2026-12-04T13:05:27.651329+00:00",
+        "matched_prior_ordinary_members": 21,
+        "prior_ordinary_receipt_sha256": "08b0e463657d9f5258906eba5e371ad8760fcc32456b79fd6c2379697745be64",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:25:07.413596+00:00",
+        "fixed_input_files": 21
+      },
+      "bra": {
+        "state": "historical_score_only",
+        "source_rows": 1417,
+        "scored": 1031,
+        "scored_seasons": 3,
+        "M0_log_loss": 1.0580819609198666,
+        "M1_log_loss": 1.025861130382162,
+        "M2_log_loss": 1.03052292594321,
+        "M2_minus_M1": 0.0046617955610479545,
+        "form_states": {
+          "no_team_fit": 42,
+          "missing_prior_team_form": 37,
+          "adjusted": 952
+        },
+        "season_row_sha256": {
+          "2020": "12d472c39278b699162d98f83ca23fcf1e3e99c9d186be9407b110ffaafaae5e",
+          "2025": "6ba37b230aebb51c9f43e77cc79c556774e7d11c495f0b6256e406bbd3835f05",
+          "2026": "837534cdda7d70e6566599534c231a04adbd2c90746d345113e4c71d884f1af4"
+        },
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": null,
+        "command_output_sha256": "0cbabf6a8b54c4ae8ac7dd43c84edfe22192d2fad0bf678b2685677d21963700",
+        "started_at": "2026-12-04T12:55:47.051108+00:00",
+        "finished_at": "2026-12-04T12:58:14.739394+00:00",
+        "matched_prior_ordinary_members": 4,
+        "prior_ordinary_receipt_sha256": "caedb289b96b92da9cca4a79f2325910ffdd386453138be1022794016e7eaa69",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:13:35.309840+00:00",
+        "fixed_input_files": 4
+      },
+      "ere": {
+        "state": "historical_score_only",
+        "source_rows": 2373,
+        "scored": 2067,
+        "scored_seasons": 7,
+        "M0_log_loss": 1.068617448153642,
+        "M1_log_loss": 0.9533968527030898,
+        "M2_log_loss": 0.9579548901081806,
+        "M2_minus_M1": 0.0045580374050907535,
+        "form_states": {
+          "missing_prior_team_form": 74,
+          "no_team_fit": 11,
+          "adjusted": 1982
+        },
+        "season_row_sha256": {
+          "2019-20": "c34b172d24d0262ebca98d6dbaf94fc10eaf7311cb1c49ed6888784c2ff68033",
+          "2020-21": "581cff4e5841c980c181d880a6b8d91b2c866554ba87d9c5f05845fef7630b71",
+          "2021-22": "a7b48c8af9285188df49db86d8494ad5d64f127f285a0be13677ec295e0fd2e1",
+          "2022-23": "e894e569e9f82e733a02f684d573cbb3b8ecfed8cd3b63ad8237e98afdbae2ff",
+          "2023-24": "e465842f3a8ba8ae0c93bc97fe28ef35538154d99e7c6489f20e57f2c02ccecc",
+          "2024-25": "a01e11c066abe4cfbcf1d07d1e5ec910670ae862ac46390cf9ed7cb1920735ff",
+          "2025-26": "ee90a5bb5b2033f511d3b86b9bf0dc85c03d306acd9800a11fbbc0e38fa6ec08"
+        },
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": null,
+        "command_output_sha256": "1e7c298fb2d2c61c0ba691a239f3079000d8933bf8bb221467da7e668917c68c",
+        "started_at": "2026-12-04T13:05:27.652537+00:00",
+        "finished_at": "2026-12-04T13:09:38.247983+00:00",
+        "matched_prior_ordinary_members": 8,
+        "prior_ordinary_receipt_sha256": "4bdfaba8b8273defc7d48909393ee1d0503c1ae936ed02f71f8e46d97c1044ef",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:26:51.321362+00:00",
+        "fixed_input_files": 8
+      },
+      "scop": {
+        "state": "historical_score_only",
+        "source_rows": 1031,
+        "scored": 833,
+        "scored_seasons": 4,
+        "M0_log_loss": 1.074661468469857,
+        "M1_log_loss": 0.964607486185883,
+        "M2_log_loss": 0.9712884265463172,
+        "M2_minus_M1": 0.006680940360434207,
+        "form_states": {
+          "missing_prior_team_form": 29,
+          "no_team_fit": 5,
+          "adjusted": 799
+        },
+        "season_row_sha256": {
+          "2019-20": "84dee252bf6a7b66898989d4b1b3cb807525166d8f34d74792e6285da95c0270",
+          "2020-21": "b1aef8cf7304ea76fbcb459915a608a4bad78eae92386241e5b7118464d7778d",
+          "2023-24": "9181930ea2f6288ca4a01567fa275e0425b6ddac7dd239f2f32d81ebe54d6556",
+          "2024-25": "3df9283ccf293b68628d19c424efb4a061be932cc1630766ce87c936ef0f7362"
+        },
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": 0,
+        "command_output_sha256": "5522abe57b4512284db5563d6aa8ffd6ab317f4771a43c86cafc0585b44522ee",
+        "started_at": "2026-12-04T12:58:14.834660+00:00",
+        "finished_at": "2026-12-04T12:59:39.256025+00:00",
+        "matched_prior_ordinary_members": 5,
+        "prior_ordinary_receipt_sha256": "c730de3dc82e829dddefd71aaef7f34dce10437d1545d588b66b6174761a660b",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:21:20.632740+00:00",
+        "fixed_input_files": 5
+      },
+      "bel1": {
+        "state": "historical_score_only",
+        "source_rows": 1218,
+        "scored": 977,
+        "scored_seasons": 4,
+        "M0_log_loss": 1.0765139524547673,
+        "M1_log_loss": 1.022780891234657,
+        "M2_log_loss": 1.027421719002781,
+        "M2_minus_M1": 0.004640827768124023,
+        "form_states": {
+          "missing_prior_team_form": 40,
+          "no_team_fit": 46,
+          "adjusted": 889,
+          "invalid_adjusted_distribution": 2
+        },
+        "season_row_sha256": {
+          "2019-20": "c43dd8ff9516e648dafbbb026db82e5dae634c94174ec176cc691bec6c001d05",
+          "2020-21": "ddab1211e19dbf6c95c27d20ba915365eab14666cd917a1160341f9f6466e388",
+          "2024-25": "d53f96c6b2d9bd630c6efe0fbc84cbcbf6cf79ba02ea39747dee84331e3f3f14",
+          "2025-26": "4c43025682b2b72e3d559cf7f51dfa5d1f784e1475b1ab56477d3252d07d3884"
+        },
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": null,
+        "command_output_sha256": "29a428de8c2fd43617685952b6af09870c8a3913c271618bcca6a0e3b5c3aeda",
+        "started_at": "2026-12-04T13:02:05.840778+00:00",
+        "finished_at": "2026-12-04T13:03:48.656182+00:00",
+        "matched_prior_ordinary_members": 5,
+        "prior_ordinary_receipt_sha256": "5584c118b1e6004cdab26aeb7c296b1b2265fc1199ac01b4c8e6054681087edf",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:17:19.110026+00:00",
+        "fixed_input_files": 5
+      },
+      "nor": {
+        "state": "historical_score_only",
+        "source_rows": 524,
+        "scored": 284,
+        "scored_seasons": 2,
+        "M0_log_loss": 1.075861781828805,
+        "M1_log_loss": 1.03422310443965,
+        "M2_log_loss": 1.0478368170155246,
+        "M2_minus_M1": 0.013613712575874626,
+        "form_states": {
+          "missing_prior_team_form": 19,
+          "no_team_fit": 4,
+          "adjusted": 261
+        },
+        "season_row_sha256": {
+          "2024": "b6a20f99cc1f961d4b7e3e9a7da12bcc4d631990556bfdbc0ce1c57c1ca577e1",
+          "2025": "5dca5b4a02ed4c34abb118983662fef37a8958250099e13ef1a1dd0f14fca253"
+        },
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": null,
+        "command_output_sha256": "31c9257224bde8747c38d53ff36ac3f7413d0f88b675b3731a43853ebac26878",
+        "started_at": "2026-12-04T12:55:05.346184+00:00",
+        "finished_at": "2026-12-04T12:55:47.050479+00:00",
+        "matched_prior_ordinary_members": 3,
+        "prior_ordinary_receipt_sha256": "508f6115357433291b0e10f3f3107cf327278ac9478e158653ebb792ac702bef",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:11:17.331500+00:00",
+        "fixed_input_files": 3
+      },
+      "jap": {
+        "state": "historical_score_only",
+        "source_rows": 2120,
+        "scored": 1814,
+        "scored_seasons": 6,
+        "M0_log_loss": 1.0836417008841188,
+        "M1_log_loss": 1.0535763748075289,
+        "M2_log_loss": 1.0616581012078243,
+        "M2_minus_M1": 0.008081726400295475,
+        "form_states": {
+          "missing_prior_team_form": 65,
+          "no_team_fit": 9,
+          "adjusted": 1740
+        },
+        "season_row_sha256": {
+          "2020": "6730cf5a269bd855c30c1e38cb030c6d9d443f578478da2fd9eb5cae5810c12f",
+          "2021": "5923c665d23e5fb5c8ca04796cf07f2662e0c79d80495716e7cb9f29d69b5c69",
+          "2022": "2dddd5593c9237c291b7add95103fcbff8c97f7f66a15a42dd838589a8281c27",
+          "2023": "e035b98c18ee5753ecf82a17cc99c89d59b48ed6cf01b64bdeadc5e4d2fb043c",
+          "2024": "0d3495af1c20950ee4214701a8aa1086d5f138c5167854ead79281d27c23126e",
+          "2025": "603396381cea27174ba1f75744d047d4289a2bdbd29cd0866e295ad5bb40026e"
+        },
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": null,
+        "command_output_sha256": "b90c9a2d361ab59272fbf048fb8b4e8991c6fc66cfc3bd46337e2abeb37d7062",
+        "started_at": "2026-12-04T13:03:48.658744+00:00",
+        "finished_at": "2026-12-04T13:06:53.545914+00:00",
+        "matched_prior_ordinary_members": 7,
+        "prior_ordinary_receipt_sha256": "94f820e4856f32a0f0b5e47f2fd13abed1bdc885e18cd9626fa969a7d4949ed6",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:28:14.523757+00:00",
+        "fixed_input_files": 7
+      },
+      "den": {
+        "state": "historical_score_only",
+        "source_rows": 384,
+        "scored": 192,
+        "scored_seasons": 1,
+        "M0_log_loss": 1.0799467541132424,
+        "M1_log_loss": 1.0256590768826548,
+        "M2_log_loss": 1.029144397220658,
+        "M2_minus_M1": 0.003485320338003195,
+        "form_states": {
+          "missing_prior_team_form": 7,
+          "no_team_fit": 2,
+          "adjusted": 183
+        },
+        "season_row_sha256": {
+          "2024-25": "afe150e18fcbcdbe62073b987016fff51c6ea0f59840e1da7caf5126a0521ec3"
+        },
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": null,
+        "command_output_sha256": "c54a72a29fc5fa686918325f98ce2eeff1659fed7b17d94748f23682d032cc88",
+        "started_at": "2026-12-04T12:54:35.459964+00:00",
+        "finished_at": "2026-12-04T12:55:05.345451+00:00",
+        "matched_prior_ordinary_members": 2,
+        "prior_ordinary_receipt_sha256": "f0fda2a1572fafa4a1cc3638cebfbd867d50beec3f8eb236d8df53e500a6f8e6",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:11:12.235903+00:00",
+        "fixed_input_files": 2
+      },
+      "aus": {
+        "state": "historical_score_only",
+        "source_rows": 1077,
+        "scored": 942,
+        "scored_seasons": 6,
+        "M0_log_loss": 1.073911381114473,
+        "M1_log_loss": 1.0641658240510354,
+        "M2_log_loss": 1.0655002736018278,
+        "M2_minus_M1": 0.001334449550792316,
+        "form_states": {
+          "missing_prior_team_form": 42,
+          "no_team_fit": 3,
+          "adjusted": 897
+        },
+        "season_row_sha256": {
+          "2019-20": "4a5d30976d16fefc5e31f30bfc9ad03eb7a8d2c866b8a6912cacee57b844a31c",
+          "2020-21": "24f987cbbf0bfd0dd1736842762809542e78b563a86aaa657a8a8a9136b80696",
+          "2021-22": "def65379e5d305ce951437580c9a6af616d225aa8cfc42b626377dfa7c90e83f",
+          "2022-23": "4f615d313ca92778bd9fbc22eb79f8443cbd6cf0bbe81b011b1a54ae7cb08004",
+          "2023-24": "0f29fc330472fdcaa975ca69f9f4500df5dadcec25631dcfe5bc9d211278e116",
+          "2024-25": "bc981aa5a2ba1a7bf83ba5a34e1c5b1855caf858b1d7f287d6ba4ec44beb3ed8"
+        },
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": null,
+        "command_output_sha256": "fca6ef8cbba10461a47fac19c22f333b3af09c9ab3c7287de2152a0e03b23cb4",
+        "started_at": "2026-12-04T12:59:39.256993+00:00",
+        "finished_at": "2026-12-04T13:02:05.840235+00:00",
+        "matched_prior_ordinary_members": 7,
+        "prior_ordinary_receipt_sha256": "5ecd8dc4b37277a2168550e45fbbb2f0f3ff504bbcefc42b2be55d969d1c3208",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:26:09.717559+00:00",
+        "fixed_input_files": 7
+      },
+      "kor": {
+        "state": "no_pinned_history",
+        "source_rows": 0,
+        "scored": 0,
+        "scored_seasons": 0,
+        "M0_log_loss": null,
+        "M1_log_loss": null,
+        "M2_log_loss": null,
+        "M2_minus_M1": null,
+        "form_states": {},
+        "season_row_sha256": {},
+        "baseline_mismatches": 0,
+        "published_pilot_season_mismatches": null,
+        "command_output_sha256": "e616b5057ddf49bebff35547348cb4dfa39681bd36d0f7325cf1d15a80caec5b",
+        "started_at": "2026-12-04T12:54:09.161307+00:00",
+        "finished_at": "2026-12-04T12:54:35.459206+00:00",
+        "matched_prior_ordinary_members": 0,
+        "prior_ordinary_receipt_sha256": "f0fda2a1572fafa4a1cc3638cebfbd867d50beec3f8eb236d8df53e500a6f8e6",
+        "prior_ordinary_receipt_finished_at": "2026-12-02T15:11:12.235903+00:00",
+        "fixed_input_files": 0
+      }
+    },
+    "match_weighted_result_log_loss": {
+      "M0": 1.0625539417922776,
+      "M1": 1.011902656287424,
+      "M2": 1.0170462727986604
+    },
+    "M2_improved_leagues": 0,
+    "M2_worse_leagues": 10,
+    "all_league_rollup_sha256": "933177cf38aeeaa99538465f10671e59691c36c2a712a9026dc8e1b25677380b",
+    "initial_default_route": {
+      "exit": 2,
+      "dual_project_terminal_display_entries": 2,
+      "explicit_full_history_source": "pinned_git_verified_against_archived_center_manifest"
+    }
+  },
+  "live_replay": {
+    "kickoff_from": "2026-11-30T00:00:00.000000Z",
+    "kickoff_until_exclusive": "2026-12-04T06:25:00.000000Z",
+    "forecast_as_of": "2026-12-04T06:25:00.000000Z",
+    "labels_as_of": "2026-12-04T06:25:00.000000Z",
+    "denominator": "observed pregame BSD schedule",
+    "totals": {
+      "scheduled": 25,
+      "M2": 25,
+      "first_both_teams": 24,
+      "M2_M3_pairs": 24,
+      "paired_probability_changes": 0,
+      "two_source_finals": 7
+    },
+    "lineup_cli_stdout_sha256": "4accf1b3defa26a5f652c5802253caad7cb59667c175d8f4e5aba6ee6d541047",
+    "score_cli_stdout_sha256": "9e022f6b23d5864e61f974ccbfef1172004ddfa914029857e9f49f0a2d3ba096",
+    "paired_forecast_vs_independent_run_field_differences": 0,
+    "mean_over_scored_fixtures": {
+      "M2": {
+        "log_loss": 0.8206924786245519,
+        "brier": 0.23481926812008735
+      },
+      "M3": {
+        "log_loss": 0.8206924786245519,
+        "brier": 0.23481926812008735
+      }
+    },
+    "leagues": {
+      "por": {
+        "scheduled": 2,
+        "M2": 2,
+        "first_both_teams": 2,
+        "M2_M3_pairs": 2,
+        "paired_probability_changes": 0,
+        "two_source_finals": 2,
+        "label_states": {
+          "scored": 2
+        },
+        "score_means": {
+          "M2": {
+            "log_loss": 1.1577302985827456,
+            "brier": 0.35820463292946514
+          },
+          "M3": {
+            "log_loss": 1.1577302985827456,
+            "brier": 0.35820463292946514
+          }
+        },
+        "lineup_rows_sha256": "f09cbed2c6cee81d9a27c8f359f51509f66d103af43c3cf706716021d6865926",
+        "score_rows_sha256": "5aa3d31fecb774228fbaf6422935e602949c5f891d0b0723c28b56bdfde9bc8f",
+        "withdrawn_or_superseded_schedule_versions": 0,
+        "label_member": {
+          "path": "football/por/2026-27/regulation-delta.json",
+          "bytes": 19423,
+          "sha256": "455f2fd144b7abdf048d87b6daaef77f8c8ef7b9c65a49c116be8e00108fe98b",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:08:08.002214+00:00",
+          "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+          "ordinary_read_at": "2026-12-03T14:11:09.606058+00:00"
+        }
+      },
+      "mls": {
+        "scheduled": 3,
+        "M2": 3,
+        "first_both_teams": 3,
+        "M2_M3_pairs": 3,
+        "paired_probability_changes": 0,
+        "two_source_finals": 0,
+        "label_states": {
+          "missing_source_round_and_publication_time": 3
+        },
+        "score_means": {
+          "M2": {
+            "log_loss": null,
+            "brier": null
+          },
+          "M3": {
+            "log_loss": null,
+            "brier": null
+          }
+        },
+        "lineup_rows_sha256": "8681eef354f31022157948923ccf345341ad1d14336ffaa40a9b1106f99404a5",
+        "score_rows_sha256": "55e19a139e0cf6eb983795c8803a3ac18217cee5900ae8c46010bb2687266566",
+        "withdrawn_or_superseded_schedule_versions": 1,
+        "label_member": {
+          "path": "football/mls/2026/regulation-delta.json",
+          "bytes": 289445,
+          "sha256": "437cae0d87d0c9e3beef4dab08670ff685081c6303b393fbf8aa32fa6728610d",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:08:07.977438+00:00",
+          "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+          "ordinary_read_at": "2026-12-03T14:11:09.606058+00:00"
+        }
+      },
+      "bra": {
+        "scheduled": 10,
+        "M2": 10,
+        "first_both_teams": 10,
+        "M2_M3_pairs": 10,
+        "paired_probability_changes": 0,
+        "two_source_finals": 0,
+        "label_states": {
+          "missing_verified_venue_timezone": 10
+        },
+        "score_means": {
+          "M2": {
+            "log_loss": null,
+            "brier": null
+          },
+          "M3": {
+            "log_loss": null,
+            "brier": null
+          }
+        },
+        "lineup_rows_sha256": "8ce87c18b21def3db203bf97e90a2d6d66f8b483f801637a0bc299cc7207d200",
+        "score_rows_sha256": "5a7b36e0123276a76c18313b169bba96e8078dc17c775c0d0e6675afb507a38d",
+        "withdrawn_or_superseded_schedule_versions": 0,
+        "label_member": {
+          "path": "football/bra/2026/regulation-delta.json",
+          "bytes": 41759,
+          "sha256": "067b41f56992f62421ecd2a7042ff881ea27cdb33c63236256fe8a97ddf14954",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:08:07.953206+00:00",
+          "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+          "ordinary_read_at": "2026-12-03T14:10:50.428696+00:00"
+        }
+      },
+      "ere": {
+        "scheduled": 0,
+        "M2": 0,
+        "first_both_teams": 0,
+        "M2_M3_pairs": 0,
+        "paired_probability_changes": 0,
+        "two_source_finals": 0,
+        "label_states": {},
+        "score_means": {
+          "M2": {
+            "log_loss": null,
+            "brier": null
+          },
+          "M3": {
+            "log_loss": null,
+            "brier": null
+          }
+        },
+        "lineup_rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "score_rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "withdrawn_or_superseded_schedule_versions": 0,
+        "label_member": {
+          "path": "football/ere/2026-27/regulation-delta.json",
+          "bytes": 26108,
+          "sha256": "ef036178c5b2aee175ed5658c6e2d60ba969719250d3926c62b407fd681a4853",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:08:07.960856+00:00",
+          "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+          "ordinary_read_at": "2026-12-03T14:10:57.223657+00:00"
+        }
+      },
+      "scop": {
+        "scheduled": 6,
+        "M2": 6,
+        "first_both_teams": 6,
+        "M2_M3_pairs": 6,
+        "paired_probability_changes": 0,
+        "two_source_finals": 5,
+        "label_states": {
+          "scored": 5,
+          "missing_source_round": 1
+        },
+        "score_means": {
+          "M2": {
+            "log_loss": 0.6858773506412744,
+            "brier": 0.18546512219633626
+          },
+          "M3": {
+            "log_loss": 0.6858773506412744,
+            "brier": 0.18546512219633626
+          }
+        },
+        "lineup_rows_sha256": "b849a1457768b30dfb9ddfa39d5cd25ac44c716814dc46e79aaf89337917cf3b",
+        "score_rows_sha256": "c07cef21110745b680c481d77644bf536eb0b2e3da9dd8c3a92d5c7d53793860",
+        "withdrawn_or_superseded_schedule_versions": 0,
+        "label_member": {
+          "path": "football/sco/2026-27/regulation-delta.json",
+          "bytes": 49782,
+          "sha256": "01b7f2718a0a992104cdc0fafc28072700c3a81f84624722af62d33bb01506e2",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:08:08.004591+00:00",
+          "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+          "ordinary_read_at": "2026-12-03T14:11:14.214573+00:00"
+        }
+      },
+      "bel1": {
+        "scheduled": 0,
+        "M2": 0,
+        "first_both_teams": 0,
+        "M2_M3_pairs": 0,
+        "paired_probability_changes": 0,
+        "two_source_finals": 0,
+        "label_states": {},
+        "score_means": {
+          "M2": {
+            "log_loss": null,
+            "brier": null
+          },
+          "M3": {
+            "log_loss": null,
+            "brier": null
+          }
+        },
+        "lineup_rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "score_rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "withdrawn_or_superseded_schedule_versions": 0,
+        "label_member": {
+          "path": "football/bel1/2026-27/regulation-delta.json",
+          "bytes": 42280,
+          "sha256": "637d91913ca0ec413aadfdb683a877e82dd519f8fcdaedea537ca4946702cd19",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:08:07.950763+00:00",
+          "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+          "ordinary_read_at": "2026-12-03T14:10:50.428696+00:00"
+        }
+      },
+      "nor": {
+        "scheduled": 1,
+        "M2": 1,
+        "first_both_teams": 1,
+        "M2_M3_pairs": 1,
+        "paired_probability_changes": 0,
+        "two_source_finals": 0,
+        "label_states": {
+          "no_matching_source_fixture": 1
+        },
+        "score_means": {
+          "M2": {
+            "log_loss": null,
+            "brier": null
+          },
+          "M3": {
+            "log_loss": null,
+            "brier": null
+          }
+        },
+        "lineup_rows_sha256": "42cd1598107b54a2a539a6f50e543d4f1b8af44fecdd3aad204bfbc06da8ee4b",
+        "score_rows_sha256": "3d9c1ce8fc722c66646491bba41d1bdd1e8d8935f43407556ebd82186bfa0d0c",
+        "withdrawn_or_superseded_schedule_versions": 0,
+        "label_member": {
+          "path": "football/nor/2026/regulation-delta.json",
+          "bytes": 141545,
+          "sha256": "87058909a30a16b29c96c5313e6036e6e35c5d5354773f0d2d8b887dc4a86918",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:08:07.981464+00:00",
+          "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+          "ordinary_read_at": "2026-12-03T14:11:09.606058+00:00"
+        }
+      },
+      "jap": {
+        "scheduled": 0,
+        "M2": 0,
+        "first_both_teams": 0,
+        "M2_M3_pairs": 0,
+        "paired_probability_changes": 0,
+        "two_source_finals": 0,
+        "label_states": {},
+        "score_means": {
+          "M2": {
+            "log_loss": null,
+            "brier": null
+          },
+          "M3": {
+            "log_loss": null,
+            "brier": null
+          }
+        },
+        "lineup_rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "score_rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "withdrawn_or_superseded_schedule_versions": 0,
+        "label_member": {
+          "path": "football/j1/2026-27/verified-scores.json",
+          "bytes": 67701,
+          "sha256": "51d840b91cf3ae6ee0fa3fdd5613966fb9c6a5c78f365caf09e511b42cbb1388",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:03:29.678748+00:00",
+          "center_published_at": "2026-12-03T14:03:34.376550+00:00",
+          "ordinary_read_at": "2026-12-03T14:08:13.407236+00:00"
+        }
+      },
+      "den": {
+        "scheduled": 1,
+        "M2": 1,
+        "first_both_teams": 1,
+        "M2_M3_pairs": 1,
+        "paired_probability_changes": 0,
+        "two_source_finals": 0,
+        "label_states": {
+          "no_matching_source_fixture": 1
+        },
+        "score_means": {
+          "M2": {
+            "log_loss": null,
+            "brier": null
+          },
+          "M3": {
+            "log_loss": null,
+            "brier": null
+          }
+        },
+        "lineup_rows_sha256": "94c78d76eb7826c88ec7c417583221b07d86a5c4aabe36425cfbf19241847c19",
+        "score_rows_sha256": "29c8ab65a11db441a54e55492faf88f2b5ad4eb085042f2917798180df757c1e",
+        "withdrawn_or_superseded_schedule_versions": 0,
+        "label_member": {
+          "path": "football/den/2026-27/regulation-delta.json",
+          "bytes": 35754,
+          "sha256": "a2681d37da6fbfb1223e521a85dd45c2299b2f3fd6364aca526510836b73512c",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:08:07.957514+00:00",
+          "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+          "ordinary_read_at": "2026-12-03T14:10:50.428696+00:00"
+        }
+      },
+      "aus": {
+        "scheduled": 0,
+        "M2": 0,
+        "first_both_teams": 0,
+        "M2_M3_pairs": 0,
+        "paired_probability_changes": 0,
+        "two_source_finals": 0,
+        "label_states": {},
+        "score_means": {
+          "M2": {
+            "log_loss": null,
+            "brier": null
+          },
+          "M3": {
+            "log_loss": null,
+            "brier": null
+          }
+        },
+        "lineup_rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "score_rows_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "withdrawn_or_superseded_schedule_versions": 0,
+        "label_member": {
+          "path": "football/aus/2026-27/regulation-delta.json",
+          "bytes": 13655,
+          "sha256": "30373dc71c9394f06a00786ea19db3a577ccdf611b0d25bfa665aad5ac31852d",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:08:07.946166+00:00",
+          "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+          "ordinary_read_at": "2026-12-03T14:10:50.428696+00:00"
+        }
+      },
+      "kor": {
+        "scheduled": 2,
+        "M2": 2,
+        "first_both_teams": 1,
+        "M2_M3_pairs": 1,
+        "paired_probability_changes": 0,
+        "two_source_finals": 0,
+        "label_states": {
+          "missing_paired_forecast": 1,
+          "unregistered_provider_stage_or_round": 1
+        },
+        "score_means": {
+          "M2": {
+            "log_loss": null,
+            "brier": null
+          },
+          "M3": {
+            "log_loss": null,
+            "brier": null
+          }
+        },
+        "lineup_rows_sha256": "6ff0dcf4842ec443610ba33c3e01b0571c3264172c1c34309a78742ed6735821",
+        "score_rows_sha256": "64ecd61152d55fcb66930291d0d297166bb8c104e861480812e49f3086ac39d5",
+        "withdrawn_or_superseded_schedule_versions": 0,
+        "label_member": {
+          "path": "football/kor/2026/regulation-delta.json",
+          "bytes": 85509,
+          "sha256": "9d19d147219a12ee9c8163f7723c927a42016514decfb45026b4a7901782122f",
+          "source_published_at": null,
+          "publisher_received_at": null,
+          "center_received_at": "2026-12-03T14:08:07.968572+00:00",
+          "center_published_at": "2026-12-03T14:08:13.081377+00:00",
+          "ordinary_read_at": "2026-12-03T14:11:09.606058+00:00"
+        }
+      }
+    },
+    "batch65": {
+      "dataset_id": "peer-results-refresh-football-15",
+      "version": "delta-20261203-c7f374ec7ea6",
+      "manifest_sha256": "9357f5e158ac6dbe322aa094a7e24ec23283d2b2ce35a4635004f8789a72fbd5",
+      "readback_sha256": "c8b8960871f2633b2af794cd19a2bfe6ec7a7d59342edb320c40dc678a11a295"
+    },
+    "batch63": {
+      "dataset_id": "peer-results-refresh-j1",
+      "version": "delta-20261203-298b8d883d10",
+      "manifest_sha256": "f1c7900ce483a11349808b19669f21e3a47f0738eae26b97c5dbb9291c7fc6dd",
+      "readback_sha256": "642fce1b4d5ef5eb799bf56f1e0de2e53a351a876800872409678a85c30eae58",
+      "supplied": true
+    },
+    "attribution_for_scored_results": {
+      "4f85573e1ff6ff941e487658c8145fd0e862d9d355023999b9962557a47bf9ea": {
+        "provider": "Spanish Wikipedia contributors",
+        "title": "Primeira Liga 2026-27",
+        "permalink": "https://es.wikipedia.org/w/index.php?oldid=176567572",
+        "license": "CC-BY-SA-4.0",
+        "revision": 176567572,
+        "source_published_at": "2026-12-02T18:09:24Z",
+        "http_requested_at": "2026-12-03T13:29:34.281724Z",
+        "publisher_received_at": "2026-12-03T13:29:35.852971Z"
+      },
+      "0e963f051cd3b50b2f733796ad7862b81e56c866448f5e4bf8b04fbe0ea3110f": {
+        "provider": "English Wikipedia contributors",
+        "title": "2026–27 St Mirren F.C. season",
+        "permalink": "https://en.wikipedia.org/w/index.php?oldid=1389291940",
+        "license": "CC-BY-SA-4.0",
+        "revision": 1389291940,
+        "source_published_at": "2026-12-02T22:19:14Z",
+        "http_requested_at": "2026-12-03T13:36:24.570935Z",
+        "publisher_received_at": "2026-12-03T13:36:25.961470Z"
+      },
+      "385f1b3f24deb409694fdccee5677433afcced97244b850bcae36f3b07ad4282": {
+        "provider": "English Wikipedia contributors",
+        "title": "2026–27 Motherwell F.C. season",
+        "permalink": "https://en.wikipedia.org/w/index.php?oldid=1389287753",
+        "license": "CC-BY-SA-4.0",
+        "revision": 1389287753,
+        "source_published_at": "2026-12-02T21:38:34Z",
+        "http_requested_at": "2026-12-03T13:36:24.569055Z",
+        "publisher_received_at": "2026-12-03T13:36:26.754239Z"
+      },
+      "4ab330f8aff977144f75b20343e81d1b0c02d33da79e9d08c55b4d5868e32752": {
+        "provider": "English Wikipedia contributors",
+        "title": "2026–27 Dundee F.C. season",
+        "permalink": "https://en.wikipedia.org/w/index.php?oldid=1389330709",
+        "license": "CC-BY-SA-4.0",
+        "revision": 1389330709,
+        "source_published_at": "2026-12-03T02:48:41Z",
+        "http_requested_at": "2026-12-03T13:36:22.480131Z",
+        "publisher_received_at": "2026-12-03T13:36:24.456712Z"
+      },
+      "53a087c032b40f28452e9369a3453c7ef24b39e9c2b12d714ff21a3985bfb9cb": {
+        "provider": "English Wikipedia contributors",
+        "title": "2026–27 Dundee United F.C. season",
+        "permalink": "https://en.wikipedia.org/w/index.php?oldid=1389291321",
+        "license": "CC-BY-SA-4.0",
+        "revision": 1389291321,
+        "source_published_at": "2026-12-02T22:12:35Z",
+        "http_requested_at": "2026-12-03T13:36:22.558985Z",
+        "publisher_received_at": "2026-12-03T13:36:24.454526Z"
+      },
+      "a0a65a9d6b36b4711743ffa49ebb6a0b301276042e164dae60ecc2616237f646": {
+        "provider": "English Wikipedia contributors",
+        "title": "2026–27 Aberdeen F.C. season",
+        "permalink": "https://en.wikipedia.org/w/index.php?oldid=1389289449",
+        "license": "CC-BY-SA-4.0",
+        "revision": 1389289449,
+        "source_published_at": "2026-12-02T21:53:30Z",
+        "http_requested_at": "2026-12-03T13:36:22.480131Z",
+        "publisher_received_at": "2026-12-03T13:36:24.456712Z"
+      }
+    },
+    "previous_scotland_portugal_score_control": "phase2-reviewed-labels-20261204.json",
+    "previous_scotland_portugal_row_digest_differences": 0
+  },
+  "prospective_readiness_snapshot": {
+    "source": "scheduled football11 status, aggregate fields only",
+    "observed_at": "2026-12-04T13:00:42.051065Z",
+    "leagues": {
+      "por": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 2,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      },
+      "mls": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 3,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      },
+      "bra": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 10,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      },
+      "ere": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 0,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      },
+      "scop": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 6,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      },
+      "bel1": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 0,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      },
+      "nor": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 1,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      },
+      "jap": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 1,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      },
+      "den": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 1,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      },
+      "aus": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 0,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      },
+      "kor": {
+        "official_stage_calendar_registered": false,
+        "qualified_four_rounds_and_20": false,
+        "elapsed_supplier_close_fixtures": 2,
+        "official_denominator": null,
+        "both_clubs_cleared_official_matches": null
+      }
+    },
+    "registered_stage_and_rights_check": {
+      "checked_at": "2026-12-04T13:24:21Z",
+      "official_stage_calendars": 0,
+      "club_rights_registrations": 0,
+      "brazil_supplier_events_with_venue_id": 103,
+      "brazil_fixture_archive_timezone": 0,
+      "brazil_window_fixture_bodies_checked": 10,
+      "brazil_window_venue_timezone_observed": 0
+    }
+  },
+  "ordinary_all_public_history": {
+    "before_source_changes": "both source clocks are compared as stored, including null",
+    "bytes": 2207294,
+    "difference_count": 0,
+    "expected": 70,
+    "finished_at": "2026-12-04T13:45:28.349251Z",
+    "format": "pm861-football11-ordinary-history-all-v1",
+    "leagues": {
+      "aus": {
+        "bytes": 97400,
+        "differences": 0,
+        "expected": 7,
+        "form_report_sha256": "fca6ef8cbba10461a47fac19c22f333b3af09c9ab3c7287de2152a0e03b23cb4",
+        "null_publisher_received_at": 7,
+        "null_source_published_at": 7,
+        "verified": 7
+      },
+      "bel1": {
+        "bytes": 394688,
+        "differences": 0,
+        "expected": 5,
+        "form_report_sha256": "29a428de8c2fd43617685952b6af09870c8a3913c271618bcca6a0e3b5c3aeda",
+        "null_publisher_received_at": 5,
+        "null_source_published_at": 5,
+        "verified": 5
+      },
+      "bra": {
+        "bytes": 392915,
+        "differences": 0,
+        "expected": 4,
+        "form_report_sha256": "0cbabf6a8b54c4ae8ac7dd43c84edfe22192d2fad0bf678b2685677d21963700",
+        "null_publisher_received_at": 4,
+        "null_source_published_at": 4,
+        "verified": 4
+      },
+      "den": {
+        "bytes": 33889,
+        "differences": 0,
+        "expected": 2,
+        "form_report_sha256": "c54a72a29fc5fa686918325f98ce2eeff1659fed7b17d94748f23682d032cc88",
+        "null_publisher_received_at": 2,
+        "null_source_published_at": 2,
+        "verified": 2
+      },
+      "ere": {
+        "bytes": 195718,
+        "differences": 0,
+        "expected": 8,
+        "form_report_sha256": "1e7c298fb2d2c61c0ba691a239f3079000d8933bf8bb221467da7e668917c68c",
+        "null_publisher_received_at": 8,
+        "null_source_published_at": 8,
+        "verified": 8
+      },
+      "jap": {
+        "bytes": 181279,
+        "differences": 0,
+        "expected": 7,
+        "form_report_sha256": "b90c9a2d361ab59272fbf048fb8b4e8991c6fc66cfc3bd46337e2abeb37d7062",
+        "null_publisher_received_at": 7,
+        "null_source_published_at": 7,
+        "verified": 7
+      },
+      "kor": {
+        "bytes": 0,
+        "differences": 0,
+        "expected": 0,
+        "form_report_sha256": "e616b5057ddf49bebff35547348cb4dfa39681bd36d0f7325cf1d15a80caec5b",
+        "null_publisher_received_at": 0,
+        "null_source_published_at": 0,
+        "state": "no_pinned_history",
+        "verified": 0
+      },
+      "mls": {
+        "bytes": 571693,
+        "differences": 0,
+        "expected": 21,
+        "form_report_sha256": "c67f95b5fa4e92b19dd7bece364736366f67d59c63f45476e5a1dfd281d47533",
+        "null_publisher_received_at": 21,
+        "null_source_published_at": 21,
+        "verified": 21
+      },
+      "nor": {
+        "bytes": 53280,
+        "differences": 0,
+        "expected": 3,
+        "form_report_sha256": "31c9257224bde8747c38d53ff36ac3f7413d0f88b675b3731a43853ebac26878",
+        "null_publisher_received_at": 3,
+        "null_source_published_at": 3,
+        "verified": 3
+      },
+      "por": {
+        "bytes": 199953,
+        "differences": 0,
+        "expected": 8,
+        "form_report_sha256": "01bb79440aa2fc8d1c7a2a8672c6423984e34b25b375172987179184d34ad95a",
+        "null_publisher_received_at": 8,
+        "null_source_published_at": 8,
+        "verified": 8
+      },
+      "scop": {
+        "bytes": 86479,
+        "differences": 0,
+        "expected": 5,
+        "form_report_sha256": "5522abe57b4512284db5563d6aa8ffd6ab317f4771a43c86cafc0585b44522ee",
+        "null_publisher_received_at": 5,
+        "null_source_published_at": 5,
+        "verified": 5
+      }
+    },
+    "method": "football11.public_history.load with registered historical selections; fixed public list/manifest/read against the form-replay input receipts",
+    "missing_or_failed": 0,
+    "releases": {
+      "europe": {
+        "dataset_id": "peer-openfootball-eleven-europe",
+        "differences": 0,
+        "files": [
+          {
+            "bytes": 16940,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.906780+00:00",
+            "differences": [],
+            "league": "den",
+            "ordinary_received_at": "2026-12-04T13:43:00.857358Z",
+            "path": "denmark/2023-24_dk1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "722a7da9e3a3f8971e8706964114d0a434c9ad4ab1dea10e1668b30dcad97508",
+            "sha256": "ef5561c5f43aeb35c5222316eb0590fc24449fb2b0575af52b4776195cd6fb78",
+            "source_published_at": null
+          },
+          {
+            "bytes": 16949,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.914851+00:00",
+            "differences": [],
+            "league": "den",
+            "ordinary_received_at": "2026-12-04T13:43:05.556165Z",
+            "path": "denmark/2024-25_dk1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "747d39e326102774c32a6b720bd171a8cf23137885cfc03545ad68b82cc99d6f",
+            "sha256": "e3f7eb3b8e9288523aa857cea829c5a508477eaaa9176539504bd879d0d5be53",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24409,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.921036+00:00",
+            "differences": [],
+            "league": "ere",
+            "ordinary_received_at": "2026-12-04T13:43:11.852403Z",
+            "path": "netherlands/2018-19_nl1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "c4f9aceb01071ca0b54edeb8a48ead69e877592142e7850a38c66d815f0e0e7b",
+            "sha256": "31c373c7c51f91bbf76c583222d5ad1eaa11c5fca24f6b184ee62cf8b30f665b",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24558,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.928202+00:00",
+            "differences": [],
+            "league": "ere",
+            "ordinary_received_at": "2026-12-04T13:43:16.545776Z",
+            "path": "netherlands/2019-20_nl1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "39c2e9a22ff98cedebd75a733e0249c34262323078bc55649c353a2e34c20f41",
+            "sha256": "6f0f0cdc802cafcc6aab7afe3d6b30b0429d14a1a53d8ac4d81fbe4081eae06e",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24321,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.934319+00:00",
+            "differences": [],
+            "league": "ere",
+            "ordinary_received_at": "2026-12-04T13:43:20.947435Z",
+            "path": "netherlands/2020-21_nl1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "c23eccba0c67ccee198636576a17a43593a1b23761d719ef799d33a37ba525b1",
+            "sha256": "d33c10a4e39e17d0f4cafeff212cf85deecdc2fd3d9ab33d638df9132cfdb03e",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24355,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.939613+00:00",
+            "differences": [],
+            "league": "ere",
+            "ordinary_received_at": "2026-12-04T13:43:25.543900Z",
+            "path": "netherlands/2021-22_nl1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "a5f1da57d702039b410359e40a55baee5d3362a18b10f6c8091e54230db72f8d",
+            "sha256": "d201613dcf5ff7ef3b1ede7c23ec7815ff3ad8c04d196c0fb047b54e37faef8f",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24367,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.944007+00:00",
+            "differences": [],
+            "league": "ere",
+            "ordinary_received_at": "2026-12-04T13:43:30.136130Z",
+            "path": "netherlands/2022-23_nl1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "b35ae81a763ebe80a7d3c5236122810c7debaf5c251f52da6ba3d349cf621b6d",
+            "sha256": "06f98c12ae5154d547aebb7bf61984e082bbfef5aab7d3b8ea4bad4145735341",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24509,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.948992+00:00",
+            "differences": [],
+            "league": "ere",
+            "ordinary_received_at": "2026-12-04T13:43:33.943388Z",
+            "path": "netherlands/2023-24_nl1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "6266bc3ec7f5f2d1a8ac3053d047d69246209e9586da60bc4158f269b9367f37",
+            "sha256": "2bde6d0ca60ea6c321f359d1042ce20643880ccfb86a4d7c47f993ec546ba227",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24670,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.952987+00:00",
+            "differences": [],
+            "league": "ere",
+            "ordinary_received_at": "2026-12-04T13:43:39.044662Z",
+            "path": "netherlands/2024-25_nl1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "d8b861c01b2792604f99c91fd6f7e7902fabe483ec94d6e525482776bbc13a6b",
+            "sha256": "fe1b42aa86ef00a313e1108a8e6faef9fdd7f26ab612f56f4ed5c08a3b78e041",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24529,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.955483+00:00",
+            "differences": [],
+            "league": "ere",
+            "ordinary_received_at": "2026-12-04T13:43:43.162160Z",
+            "path": "netherlands/2025-26_nl1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "c74f3eb95c7ea156967fc0d3f031d5c5b5325b66fee1c1292cbbb01a133ec311",
+            "sha256": "50216d5c06514cb255141be5f27f247a47a63a6a981ca98e54edd365b55d2387",
+            "source_published_at": null
+          },
+          {
+            "bytes": 19289,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.957349+00:00",
+            "differences": [],
+            "league": "nor",
+            "ordinary_received_at": "2026-12-04T13:43:49.840460Z",
+            "path": "norway/2023_no1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "9712c502cd5ae18973db504e8d28d3c0e21df9e35187ae572a44fb4a2c59ada3",
+            "sha256": "afd86c4926a8e571de76a8b007d3954e791f3660c434ae557ffcb2e77f6371d9",
+            "source_published_at": null
+          },
+          {
+            "bytes": 19333,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.958989+00:00",
+            "differences": [],
+            "league": "nor",
+            "ordinary_received_at": "2026-12-04T13:43:54.944983Z",
+            "path": "norway/2024_no1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "05d9e84cfc67af39bdac71daf51651fb0b86a5daca67d9c813d95512c586aad7",
+            "sha256": "1f60599274d79423eaf787ef11def52f0a8b2112023183dc9ad1e831eeb3a257",
+            "source_published_at": null
+          },
+          {
+            "bytes": 14658,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.960400+00:00",
+            "differences": [],
+            "league": "nor",
+            "ordinary_received_at": "2026-12-04T13:43:59.137820Z",
+            "path": "norway/2025_no1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "4f9915609a47116c3d702b2c9b0bae343897af0e32f9782b7806ec1cefcfdd4f",
+            "sha256": "1116199b95f02f7582f5790adc3b2901743b560f394c06c432030d0da880b6ca",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24871,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.962423+00:00",
+            "differences": [],
+            "league": "por",
+            "ordinary_received_at": "2026-12-04T13:44:03.141295Z",
+            "path": "portugal/2018-19_pt1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "2931f411ac773d564c3b0f89576411ab64d3827bcabe74d508c4d1b226b6e398",
+            "sha256": "303807322184d100390847e766ddd8a61f6753ecfea8426a564293fee0914271",
+            "source_published_at": null
+          },
+          {
+            "bytes": 25013,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.964535+00:00",
+            "differences": [],
+            "league": "por",
+            "ordinary_received_at": "2026-12-04T13:44:07.355214Z",
+            "path": "portugal/2019-20_pt1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "172d62b0fc073765a31d4ef0a19c92b63cb3eee3c3b672cc293a5933985a2a78",
+            "sha256": "0e57f8019ed50e449428fec2cad7fa8eb35bd868cbcbc7356eae4af9b678e013",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24866,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.968598+00:00",
+            "differences": [],
+            "league": "por",
+            "ordinary_received_at": "2026-12-04T13:44:11.535869Z",
+            "path": "portugal/2020-21_pt1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "4637c46049cb421c791d978c66de3ce2f186768cb738a75f160689c3711104b3",
+            "sha256": "381113f27961277c23f9bbc27543a263f6459236860cc3b9c0698e547ab64b12",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24988,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.972583+00:00",
+            "differences": [],
+            "league": "por",
+            "ordinary_received_at": "2026-12-04T13:44:17.048570Z",
+            "path": "portugal/2021-22_pt1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "69354ba18b246e40ecafd0b31bf6ec1a756662ae3fd29b276752b89ab0c66af4",
+            "sha256": "5e5593b409d4b4ca31782960897b4e40917cc55370101cd68fea1af51a2a3b1c",
+            "source_published_at": null
+          },
+          {
+            "bytes": 25043,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.975436+00:00",
+            "differences": [],
+            "league": "por",
+            "ordinary_received_at": "2026-12-04T13:44:21.337144Z",
+            "path": "portugal/2022-23_pt1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "683850af4c779b74e01c286b66ff77605996202d9b340ef4bbd91282e3e07af8",
+            "sha256": "fa7d1938a28199b2e714437769c4f56ac28f184e0f1ebdfd2603683c1a850a34",
+            "source_published_at": null
+          },
+          {
+            "bytes": 25093,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.978487+00:00",
+            "differences": [],
+            "league": "por",
+            "ordinary_received_at": "2026-12-04T13:44:25.664138Z",
+            "path": "portugal/2023-24_pt1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "cff67915a4cad817c915ce83a207ea87a73950d02c2978456a1db9ec1749812d",
+            "sha256": "7f19ddec6033a465ffa1e76b70103aea3005b63c0d27e3f723d0924c814da511",
+            "source_published_at": null
+          },
+          {
+            "bytes": 25019,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.983124+00:00",
+            "differences": [],
+            "league": "por",
+            "ordinary_received_at": "2026-12-04T13:44:29.936361Z",
+            "path": "portugal/2024-25_pt1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "c19344cab45537c8e86b01c4d7ad5e318914756ab8dc841bd42cdc6c1c58b385",
+            "sha256": "3bb1acda8822a01e1aef1e70f03607650b97fb6722fd0d777f2ef9bf6544ed6c",
+            "source_published_at": null
+          },
+          {
+            "bytes": 25060,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.988161+00:00",
+            "differences": [],
+            "league": "por",
+            "ordinary_received_at": "2026-12-04T13:44:34.054057Z",
+            "path": "portugal/2025-26_pt1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "520f6f4e0a8079a028c85e64e8fb926e87beeec0e4dfcc417108400885122117",
+            "sha256": "967a4cde722b5598a5c28da8efa65a0ab28da9b1778cee74455b463216dd1adb",
+            "source_published_at": null
+          },
+          {
+            "bytes": 16134,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.992499+00:00",
+            "differences": [],
+            "league": "scop",
+            "ordinary_received_at": "2026-12-04T13:44:39.046484Z",
+            "path": "scotland/2018-19_sco1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "2867d6c6c717af9cb80ca92a49fae4ab53bd5ccda7c2ce2a5bbf46ce68351d7f",
+            "sha256": "a990bdfcd6345e933be1c7696c0293e5c3228195fd29eae148aeb8ccc32c7beb",
+            "source_published_at": null
+          },
+          {
+            "bytes": 16086,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.996028+00:00",
+            "differences": [],
+            "league": "scop",
+            "ordinary_received_at": "2026-12-04T13:44:43.243360Z",
+            "path": "scotland/2019-20_sco1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "bf2008a61c9061f82ffb70a19128311e05578ba672be1b7c54cb37abcf3a14ff",
+            "sha256": "b6d621858695b33953ea63f0feb8f14e190f1ab9c5a8c252120aff4536d82aa4",
+            "source_published_at": null
+          },
+          {
+            "bytes": 16288,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:17.999238+00:00",
+            "differences": [],
+            "league": "scop",
+            "ordinary_received_at": "2026-12-04T13:44:47.245068Z",
+            "path": "scotland/2020-21_sco1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "128526c5ab45980681e75a2e0c537f8630e5f91421b56bd0bae4452d6a74521b",
+            "sha256": "11f01e9791637b201963c8f6f638a32bf16911f63450b94043ab01adb4f5efbc",
+            "source_published_at": null
+          },
+          {
+            "bytes": 19021,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:18.003609+00:00",
+            "differences": [],
+            "league": "scop",
+            "ordinary_received_at": "2026-12-04T13:44:51.258589Z",
+            "path": "scotland/2023-24_sco1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "777dc52eed667c2b17daee58db1cff201c95d8ae2d1aa87048781c8032d70ae2",
+            "sha256": "6a31af2dc1e60c1bf778b5bbd1b68fd2568819e24d1aac990d9f8d76d6b32578",
+            "source_published_at": null
+          },
+          {
+            "bytes": 18950,
+            "center_published_at": "2026-12-02T00:02:21.172102+00:00",
+            "center_received_at": "2026-12-02T00:02:18.007545+00:00",
+            "differences": [],
+            "league": "scop",
+            "ordinary_received_at": "2026-12-04T13:44:55.241059Z",
+            "path": "scotland/2024-25_sco1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "13a69c7f26d6322b518824dd317a81fa416a81d45536f00abb68c44d518b47c2",
+            "sha256": "6076a3d19fe0f660123312e48f25dce1c371af570dade64924270edad0a7d1b3",
+            "source_published_at": null
+          }
+        ],
+        "manifest_sha256": "d08c3f525156815f89c6e960a04285419cba51a2dd0e01014c52fa9753926055",
+        "state": "read_and_compared",
+        "verified": 26,
+        "version": "source-a50a53548ac23adc675d"
+      },
+      "football.json": {
+        "dataset_id": "peer-openfootball-eleven-football-json",
+        "differences": 0,
+        "files": [
+          {
+            "bytes": 81354,
+            "center_published_at": "2026-12-02T00:02:32.922047+00:00",
+            "center_received_at": "2026-12-02T00:02:29.933452+00:00",
+            "differences": [],
+            "league": "bel1",
+            "ordinary_received_at": "2026-12-04T13:43:02.049684Z",
+            "path": "2018-19/be.1.json",
+            "publisher_received_at": null,
+            "receipt_sha256": "b12bc1d204d5ba52814d1e9cff82c2adf8a635825e77e6e7fd9ea50262a7f30b",
+            "sha256": "b76939b92fdb36aa423585517cdf054afe432a99fb15df88cdbc2da87d6f6caf",
+            "source_published_at": null
+          },
+          {
+            "bytes": 71421,
+            "center_published_at": "2026-12-02T00:02:32.922047+00:00",
+            "center_received_at": "2026-12-02T00:02:29.942691+00:00",
+            "differences": [],
+            "league": "bel1",
+            "ordinary_received_at": "2026-12-04T13:43:06.757655Z",
+            "path": "2019-20/be.1.json",
+            "publisher_received_at": null,
+            "receipt_sha256": "5e3cafa4d6e93c76cf6f0a8d888fadbc3be19b33bd3269bdcc19cd892b30ce0c",
+            "sha256": "1e2f1b956977bcc95dc2c53c2c74520e0c787d7a85d137b235616bc15c2c7f1b",
+            "source_published_at": null
+          },
+          {
+            "bytes": 112279,
+            "center_published_at": "2026-12-02T00:02:32.922047+00:00",
+            "center_received_at": "2026-12-02T00:02:29.955749+00:00",
+            "differences": [],
+            "league": "bra",
+            "ordinary_received_at": "2026-12-04T13:43:11.652997Z",
+            "path": "2019/br.1.json",
+            "publisher_received_at": null,
+            "receipt_sha256": "04755cf94718d25470daa8795c54129271c3dbcbb25750394d8d8ba3c431b95c",
+            "sha256": "10f8a373a2921cee6186e0a696463ed9a0f2cd74af08b6fa0504cc96a5c90e20",
+            "source_published_at": null
+          },
+          {
+            "bytes": 99882,
+            "center_published_at": "2026-12-02T00:02:32.922047+00:00",
+            "center_received_at": "2026-12-02T00:02:29.965579+00:00",
+            "differences": [],
+            "league": "bel1",
+            "ordinary_received_at": "2026-12-04T13:43:16.637560Z",
+            "path": "2020-21/be.1.json",
+            "publisher_received_at": null,
+            "receipt_sha256": "5550fdb2462ef3056bb7bfc735b173331f46a2e60257a029010d67c07a0cc45f",
+            "sha256": "04965757506f0ebb3326de89e034281ff821516d76455fcdfe9bf38f82c25363",
+            "source_published_at": null
+          },
+          {
+            "bytes": 113663,
+            "center_published_at": "2026-12-02T00:02:32.922047+00:00",
+            "center_received_at": "2026-12-02T00:02:29.974389+00:00",
+            "differences": [],
+            "league": "bra",
+            "ordinary_received_at": "2026-12-04T13:43:22.054015Z",
+            "path": "2020/br.1.json",
+            "publisher_received_at": null,
+            "receipt_sha256": "6fb3a0274f1daf90399611d387232497be0beb60a94379dbfc039bed3a1189fb",
+            "sha256": "eadadaa1e59f397b3a3cccf3cfc85438bd3af2e991ae84eaa97b97f266ed167f",
+            "source_published_at": null
+          },
+          {
+            "bytes": 89398,
+            "center_published_at": "2026-12-02T00:02:32.922047+00:00",
+            "center_received_at": "2026-12-02T00:02:29.980974+00:00",
+            "differences": [],
+            "league": "bel1",
+            "ordinary_received_at": "2026-12-04T13:43:26.644194Z",
+            "path": "2024-25/be.1.json",
+            "publisher_received_at": null,
+            "receipt_sha256": "ad243d7d78fd628ccdaf294a07f724d333b8257eacaa5bf98792ae79db200e26",
+            "sha256": "0b5dafcee9be61a256451d136cbb6e74051cc9ba5412eb1ba7a9961945ed37b2",
+            "source_published_at": null
+          },
+          {
+            "bytes": 52633,
+            "center_published_at": "2026-12-02T00:02:32.922047+00:00",
+            "center_received_at": "2026-12-02T00:02:29.984944+00:00",
+            "differences": [],
+            "league": "bel1",
+            "ordinary_received_at": "2026-12-04T13:43:30.938608Z",
+            "path": "2025-26/be.1.json",
+            "publisher_received_at": null,
+            "receipt_sha256": "f0544c44275a75a852a44061d057b01baf8b6388961ff8d6d422d0907037887f",
+            "sha256": "12026263f17f5e34af3f618df2094734071d23e7460e97fdc8a5c948f0087ab5",
+            "source_published_at": null
+          },
+          {
+            "bytes": 105751,
+            "center_published_at": "2026-12-02T00:02:32.922047+00:00",
+            "center_received_at": "2026-12-02T00:02:29.992290+00:00",
+            "differences": [],
+            "league": "bra",
+            "ordinary_received_at": "2026-12-04T13:43:35.062367Z",
+            "path": "2025/br.1.json",
+            "publisher_received_at": null,
+            "receipt_sha256": "1ee2cd0da13e0810a4c8a3678993f834968e84b441a9a0c8d1e9142be7ab8a0c",
+            "sha256": "0fcc4647256b2e1f58b50f1372b751aeb7e6aacb5b8cd747579dd7ab71303fbb",
+            "source_published_at": null
+          },
+          {
+            "bytes": 61222,
+            "center_published_at": "2026-12-02T00:02:32.922047+00:00",
+            "center_received_at": "2026-12-02T00:02:29.996961+00:00",
+            "differences": [],
+            "league": "bra",
+            "ordinary_received_at": "2026-12-04T13:43:39.835033Z",
+            "path": "2026/br.1.json",
+            "publisher_received_at": null,
+            "receipt_sha256": "5897731616901035679a2bcc7598ba8f3768dc9a85647e130f8ec2c34aa45f8c",
+            "sha256": "828be04070293393096d88f13c9e7f06784516963843ff09ba47fedd08c4e171",
+            "source_published_at": null
+          }
+        ],
+        "manifest_sha256": "3fb71640910f1a5e3b03e762f7ce8d4225af64e67eca8459ebafc7b07f3b3b18",
+        "state": "read_and_compared",
+        "verified": 9,
+        "version": "source-8d66101a2f0c9aee7879"
+      },
+      "world": {
+        "dataset_id": "peer-openfootball-eleven-world",
+        "differences": 0,
+        "files": [
+          {
+            "bytes": 24181,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.120181+00:00",
+            "differences": [],
+            "league": "jap",
+            "ordinary_received_at": "2026-12-04T13:43:00.447886Z",
+            "path": "asia/japan/2019_jp1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "254f534d9777a86f3df51e7d6c4c506dc124f1fa86680c51f884c58ecaf87220",
+            "sha256": "b00966b274d194ad3ef639db2ce0c2584abdf7e85b7ad68a99e04d4fdaf16095",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24232,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.126053+00:00",
+            "differences": [],
+            "league": "jap",
+            "ordinary_received_at": "2026-12-04T13:43:05.243409Z",
+            "path": "asia/japan/2020_jp1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "b1ab60e9a99a86d131986270ca206011a99f86742b7cba3246c00b364a64fdb9",
+            "sha256": "5fb650d7401e211e87172cf61f94bd0a0a038bf44e0bac675785593ac65db687",
+            "source_published_at": null
+          },
+          {
+            "bytes": 29915,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.130189+00:00",
+            "differences": [],
+            "league": "jap",
+            "ordinary_received_at": "2026-12-04T13:43:09.440577Z",
+            "path": "asia/japan/2021_jp1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "485a6a48f93b8c88c7919f337ef2f8704e09566f924d186db6ee752a7dc8e1de",
+            "sha256": "e1aabe5f5a5a0710e54bed067ae94b862e797fd429af1d220b60b38488010666",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24150,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.133561+00:00",
+            "differences": [],
+            "league": "jap",
+            "ordinary_received_at": "2026-12-04T13:43:14.240156Z",
+            "path": "asia/japan/2022_jp1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "33f23d4dca4def6cefcd7cc18fdedca37c906b6fcdfa42e28cd287bc87dbaa05",
+            "sha256": "ec63a964100d2f91875fff0621815036109c8468b0f34a669105f876be3b9770",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24150,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.136701+00:00",
+            "differences": [],
+            "league": "jap",
+            "ordinary_received_at": "2026-12-04T13:43:18.354336Z",
+            "path": "asia/japan/2023_jp1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "14d64095131151c835a95568cd95d8a9465e7cfeeb8d945fb92f8476608a0271",
+            "sha256": "68d9689e60e493b37d0bf9bde2a8342d8101093f269da1b6140ae2c0a1c41f65",
+            "source_published_at": null
+          },
+          {
+            "bytes": 29814,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.140418+00:00",
+            "differences": [],
+            "league": "jap",
+            "ordinary_received_at": "2026-12-04T13:43:22.635216Z",
+            "path": "asia/japan/2024_jp1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "c0a8b65b3b2df7de820e06851eb8ed73565397c542420e24793bc70c8a582404",
+            "sha256": "a2416e65670f90cc435fa4f7d3dd1eb488fa321ce05901bc50849434e794a6ad",
+            "source_published_at": null
+          },
+          {
+            "bytes": 24837,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.144906+00:00",
+            "differences": [],
+            "league": "jap",
+            "ordinary_received_at": "2026-12-04T13:43:26.747208Z",
+            "path": "asia/japan/2025_jp1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "db45e3b7d8cc4fa6b190a60d0e8fa6fb89f804e98e64d29155ce5223a4b5c28f",
+            "sha256": "0644ecfde6260e4f0072be8666fd80f90ea0851cd8b857b08c4090b8271db6a1",
+            "source_published_at": null
+          },
+          {
+            "bytes": 16130,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.148741+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:43:31.234745Z",
+            "path": "north-america/major-league-soccer/2005_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "467c34b6c30079de9c4522a8faf5f03529004582b142f682e347cbe18cd74ec9",
+            "sha256": "8766d4f3dfe2a80cd0f349d37bd4288887a0559ce6dc4fe6044dce1d185d99e9",
+            "source_published_at": null
+          },
+          {
+            "bytes": 16097,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.151853+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:43:35.438107Z",
+            "path": "north-america/major-league-soccer/2006_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "35b9b03a875f6d7b74150ed8ac2db567de4f8f3f9667d2276de7eb3474ffc195",
+            "sha256": "38f1dbac4a1002f2a23b770c4dfb246d23f1edca04d06885337c377d695d3672",
+            "source_published_at": null
+          },
+          {
+            "bytes": 16737,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.154870+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:43:39.838147Z",
+            "path": "north-america/major-league-soccer/2007_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "3e273778fc6054cc1d891de58804afaa5231b200f81aee9e771a82d81fbf5d5f",
+            "sha256": "00bee2395b0dadadb4f84f5ccbd1c545cfb7aedf7150e63ed7b421e2f42e02f9",
+            "source_published_at": null
+          },
+          {
+            "bytes": 17863,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.157636+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:43:44.636948Z",
+            "path": "north-america/major-league-soccer/2008_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "9338c1ccb34ecb8043eaf01a19e61e6c8f9dd88868d5cdf73c490091aeb0300a",
+            "sha256": "14fb37092c9794014e476d8a88c345ba87ebdd31ba2cf5923b4914a4e3ba4933",
+            "source_published_at": null
+          },
+          {
+            "bytes": 18916,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.160580+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:43:50.446623Z",
+            "path": "north-america/major-league-soccer/2009_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "1a832bb9d969ea5a291d63f15e6bc29b6706ed85d552f4a9f11a3b92684ec573",
+            "sha256": "a38b1e4d96ec3f13bb2feca3ba2263826dab81428e4b0173b54925f102dd2f15",
+            "source_published_at": null
+          },
+          {
+            "bytes": 19921,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.163817+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:43:54.746897Z",
+            "path": "north-america/major-league-soccer/2010_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "93e6b3489dfc5c0a2bfe341353cb9fc12bd233acfed7f3aa187509811d4db8a1",
+            "sha256": "6e0e75d71272463a8e9ec8695471e6a1f4609fec3745a07e52dcbb24426cffba",
+            "source_published_at": null
+          },
+          {
+            "bytes": 25096,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.167094+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:43:58.555435Z",
+            "path": "north-america/major-league-soccer/2011_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "d78ba2fdab7b84aef48377e7ab2f82061d3e7f782e545ba8f80b1cabaa7882de",
+            "sha256": "d3ab61c3ead06546d69192b88878acd25f0d9c0b52eab5e83f77574a83951a5f",
+            "source_published_at": null
+          },
+          {
+            "bytes": 26488,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.170838+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:02.652478Z",
+            "path": "north-america/major-league-soccer/2012_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "3c0deb88f314e832c639d32dbae003240047404bdc94df943152494d1ed71435",
+            "sha256": "e8392aa09ecbda6a40ed57039fad9bebf92187635637658dca28d17e426e2cd7",
+            "source_published_at": null
+          },
+          {
+            "bytes": 26463,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.175629+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:07.355650Z",
+            "path": "north-america/major-league-soccer/2013_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "36ef590cdd0e88d03f15c31421ad5bd015cca0e3f668244e4fc27ef7ac79a5cb",
+            "sha256": "a667fda7e0ba4792a83f571cdf8dd7c16b112bca5c7fcf4e33e57ad1adbbbc33",
+            "source_published_at": null
+          },
+          {
+            "bytes": 26682,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.178890+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:11.657460Z",
+            "path": "north-america/major-league-soccer/2014_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "005c609c150118f14c4a9459f93be8ed30f1ef91f95b03e173d19bbe5cac8acb",
+            "sha256": "d04be7394f89449696aa4d6dd7c9b7c106b74465827820d44cd134d712aa2055",
+            "source_published_at": null
+          },
+          {
+            "bytes": 28128,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.181533+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:17.049787Z",
+            "path": "north-america/major-league-soccer/2015_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "53de478c8ff862883979df521c374da38f1f120160b9abc24a516177084a93da",
+            "sha256": "42d42bef71222e0c0e6b766d2aebcffedf80cd768f7f79395bd62e628d312413",
+            "source_published_at": null
+          },
+          {
+            "bytes": 27912,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.183949+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:21.259543Z",
+            "path": "north-america/major-league-soccer/2016_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "51627df30a9b93385e0bfcdc74911e97614e6fc489ad12a7875c3f7b5d54d415",
+            "sha256": "f4a020218aa248ba8f60651c70130d67f0fe4e91fcb312e41fa53222a6583cc7",
+            "source_published_at": null
+          },
+          {
+            "bytes": 30334,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.186644+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:25.739078Z",
+            "path": "north-america/major-league-soccer/2017_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "b9713fdebc265f9bfbb10a73cd323dc3e4c3b06c66e89815aceadd620ffabcc5",
+            "sha256": "34a925f4ab9d113e8bcdacab9738562c29927720c82ad05e02f47995fbd74df6",
+            "source_published_at": null
+          },
+          {
+            "bytes": 31703,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.189671+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:29.954196Z",
+            "path": "north-america/major-league-soccer/2018_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "d81509c8ed280f772cd810688fb6ed63d20f8964ceb2084e8fb1786fb5ea7432",
+            "sha256": "3d861800527e692259e7159218f747f3c3ff9df28025a25768d792e2c2056b1e",
+            "source_published_at": null
+          },
+          {
+            "bytes": 32541,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.191880+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:34.340495Z",
+            "path": "north-america/major-league-soccer/2019_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "0c57235f2f5a38a526032593098258a1e5311369338d8139609a837b09226cb8",
+            "sha256": "7a7f264a7dc33f294a1a6be1fba4a9eea0a90bfd724db885cc3b5555dfdbdfab",
+            "source_published_at": null
+          },
+          {
+            "bytes": 25124,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.194077+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:38.745181Z",
+            "path": "north-america/major-league-soccer/2020_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "21f30b04d33494de1427d5ae05da9d684dea4789c8dfed5c98d7afadbc6f45d9",
+            "sha256": "1530f55b6ed4e0035bdf745231be824ddddb8ee3028b0bc23e47c9235fa6cf60",
+            "source_published_at": null
+          },
+          {
+            "bytes": 36232,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.196845+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:43.235063Z",
+            "path": "north-america/major-league-soccer/2021_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "37f5caf3131a19860c152a76d191c909eb89243b1b35df9b2639762049905fd4",
+            "sha256": "c2bea09f3b92bc80f8972133d5198fbe94808e8ce4804bd0745b6db4292f86c0",
+            "source_published_at": null
+          },
+          {
+            "bytes": 37419,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.199829+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:47.739512Z",
+            "path": "north-america/major-league-soccer/2022_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "73453b7454543c442e4fad07fb2ab3d36ba161f255c6129592f9337041d93d65",
+            "sha256": "4bbbf66e0e9a8d94fa6aecd269148ce87aecf7b143fd306bf3c5df9ad09e672f",
+            "source_published_at": null
+          },
+          {
+            "bytes": 39466,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.202636+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:51.836021Z",
+            "path": "north-america/major-league-soccer/2023_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "e114f3c09313be9127088c42f12b7e952e6f94109e80789c9253de4400509e82",
+            "sha256": "f754d0d5413be8259211cc17e5dfa87e4a58e4123474688f679aaa640b108eed",
+            "source_published_at": null
+          },
+          {
+            "bytes": 40204,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.205718+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:55.756555Z",
+            "path": "north-america/major-league-soccer/2024_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "3ec3356e4e10a0d90a9ffd3b3fe9ec41353fa9253e0e955ed13aa55b6e92e67b",
+            "sha256": "1bce23f76d178536361856b45828d9aad8df236fdcbb7da55067647f4ca294cd",
+            "source_published_at": null
+          },
+          {
+            "bytes": 32237,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.208401+00:00",
+            "differences": [],
+            "league": "mls",
+            "ordinary_received_at": "2026-12-04T13:44:59.655538Z",
+            "path": "north-america/major-league-soccer/2025_mls.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "5abf21e7142b554655b6e51ac008d784287faad18722546654a3987ca32dd729",
+            "sha256": "865b2d74df180bd2c81f63b7100d0abbfd45042e9798d06cebed7c0726fe4fb3",
+            "source_published_at": null
+          },
+          {
+            "bytes": 12380,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.211932+00:00",
+            "differences": [],
+            "league": "aus",
+            "ordinary_received_at": "2026-12-04T13:45:03.963763Z",
+            "path": "pacific/australia/2018-19_au1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "043ca24bb4dc2f5ade2ce0bbcddc31feb12b89b73e4dd818dc1ad00f7efed2bf",
+            "sha256": "6b4fc5873262c463056a69566b4580a4d3264c655d4c13e122deea520084166b",
+            "source_published_at": null
+          },
+          {
+            "bytes": 13104,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.214805+00:00",
+            "differences": [],
+            "league": "aus",
+            "ordinary_received_at": "2026-12-04T13:45:08.050342Z",
+            "path": "pacific/australia/2019-20_au1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "3f067fbeb5f13471a971f510e2b8c3ebceec4cdd26a5ee9758ac0e390c4d8428",
+            "sha256": "93b1f788fe0f0cd2bab1260dac09b587cebfee78a50e8aeae9643c7936797c81",
+            "source_published_at": null
+          },
+          {
+            "bytes": 14042,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.217717+00:00",
+            "differences": [],
+            "league": "aus",
+            "ordinary_received_at": "2026-12-04T13:45:11.937124Z",
+            "path": "pacific/australia/2020-21_au1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "db6621c567116a6537e04215329caba66b8b34c4c895dc6a36a6ae74c4cb356c",
+            "sha256": "4082af005df2a5afb3ad2534b776bac4980f282e775b6b4b66b1daf3beea9eb3",
+            "source_published_at": null
+          },
+          {
+            "bytes": 14405,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.221291+00:00",
+            "differences": [],
+            "league": "aus",
+            "ordinary_received_at": "2026-12-04T13:45:16.038239Z",
+            "path": "pacific/australia/2021-22_au1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "795d281430e33855a433bfa28827a22d6e9ba33b3e5d8e6d10b265c475946a55",
+            "sha256": "f1221cfc27e055010e44bd078e64db14c5c8875752d9f0ea3a6a4b3972430ab8",
+            "source_published_at": null
+          },
+          {
+            "bytes": 14001,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.224227+00:00",
+            "differences": [],
+            "league": "aus",
+            "ordinary_received_at": "2026-12-04T13:45:20.545654Z",
+            "path": "pacific/australia/2022-23_au1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "86516a7655367215a45cbda51d6e20218782e7b7d60b626f0b9ed70a576ec2ed",
+            "sha256": "43eb67db62da41b9641507590745a901a409001d92f62ea069b70c3ca3489377",
+            "source_published_at": null
+          },
+          {
+            "bytes": 14562,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.227044+00:00",
+            "differences": [],
+            "league": "aus",
+            "ordinary_received_at": "2026-12-04T13:45:24.448632Z",
+            "path": "pacific/australia/2023-24_au1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "644cb4a5963d54f3eb495d85801f15c8c6da4b3ad26835eb05629884022db526",
+            "sha256": "1dc466008906550324bbb68dc5fc7e24dfa91d0e360a2937dfc3e89fc263a494",
+            "source_published_at": null
+          },
+          {
+            "bytes": 14906,
+            "center_published_at": "2026-12-02T00:02:49.659633+00:00",
+            "center_received_at": "2026-12-02T00:02:46.229415+00:00",
+            "differences": [],
+            "league": "aus",
+            "ordinary_received_at": "2026-12-04T13:45:28.342757Z",
+            "path": "pacific/australia/2024-25_au1.txt",
+            "publisher_received_at": null,
+            "receipt_sha256": "3fc6f7db8d90fd48c2f959140fbe9c5e1427eb0c971a2a9075879568e9f6bfdd",
+            "sha256": "c48123fccecff545efc7db2af3b6a9c6a87443aebcf23fed3eef9c6c56b7159a",
+            "source_published_at": null
+          }
+        ],
+        "manifest_sha256": "4147fd09d9dbb6f51aee926ab97893f0277a9b84409354617bd42d115a61d7b4",
+        "state": "read_and_compared",
+        "verified": 35,
+        "version": "source-b9439d3030fbe5b18c15"
+      }
+    },
+    "started_at": "2026-12-04T13:42:46.047841Z",
+    "verified_files": 70,
+    "receipt_sha256": "6ccd2d117a1f54ce179263ca2cc3550aeb5aa90c9e88f8db45fa6cc194951f2f"
+  },
+  "operator_dispatch": {
+    "operator_dispatch_commit": "fd91806a5891b1de9061173ab48f8b177ea5f9ee",
+    "target_research_commit": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+    "old_dispatch_sha256": "42ee755227bcfe6e57d0c443fbdc997b438ba7c2a24fd5725c36f305ff3836c7",
+    "new_dispatch_sha256": "46229bf94f825fa391a183bf3a0d946eb6150bce3b4cd9f13d8d13598c09e8c2",
+    "ordinary_replay_help_sha256": {
+      "lineup-replay": "2b6fcfc9e8aa1b75e4e5d05d47c00c76b56f594f61d487d787f345eb274503ea",
+      "lineup-score": "3598d5e55a0754349549f0c4a74a130fd64e92951c3314f782327cc2387963b7"
+    },
+    "ordinary_K1_state": "no_pinned_history",
+    "ordinary_K1_exit": 0,
+    "finished_at": "2026-12-04T13:37:39.356094+00:00"
+  },
+  "final_operator_default_center_probe": {
+    "installed_revision": "12ef1ff23232c96bfdd6f0cc3c10c4b6f0a11235",
+    "operator_entry": "pm861 football11 form-replay --league den",
+    "source_flag": null,
+    "exit": 0,
+    "ordinary_public_source": "registered_public_retrospective_scores",
+    "verified_files": 2,
+    "bytes": 33889,
+    "league_result_differences": 0,
+    "source_rows": 384,
+    "scored": 192,
+    "stdout_sha256": "2aa8d7dc44b81a983073d38389c7f823bc7b40b155ff7d934f891678320b2ac5",
+    "manifest_sha256": "d08c3f525156815f89c6e960a04285419cba51a2dd0e01014c52fa9753926055",
+    "compared_at": "2026-12-04T13:54:24.553587+00:00"
+  },
+  "development_full_run": {
+    "status": "stopped_superseded_worktree_run",
+    "clock": "2026-12-04T13:52:03.556808+00:00",
+    "reason": "The local full suite began on the intermediate working tree before the season-epoch and public-reader fixes. Current CI executes the final release on three Python versions. Scoped local tests completed separately."
+  },
+  "research_installation": {
+    "format": "football11-phase2-deployment-verification-v1",
+    "component": "independent_eleven_league_research",
+    "revision": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+    "previous_revision": "65f02c5d4ea9e85eda3765c38d5c94d6d8c81c20",
+    "activation": {
+      "operation": "activate",
+      "previous": "65f02c5d4ea9e85eda3765c38d5c94d6d8c81c20",
+      "current": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+      "checked_utc": "2026-12-04T13:30:55.142596+00:00"
+    },
+    "changed_project_modules": [
+      "polymarket861/football11/__init__.py",
+      "polymarket861/football11/history.py",
+      "polymarket861/football11/lineup_replay.py",
+      "polymarket861/football11/lineup_scores.py",
+      "polymarket861/football11/lineup_timing.py",
+      "polymarket861/football11/public_history.py",
+      "polymarket861/football11/sports.py",
+      "polymarket861/football11/storage.py",
+      "polymarket861/football11/team_form.py",
+      "polymarket861/shared_history.py",
+      "polymarket861/shared_history_public.py"
+    ],
+    "git_module_hash_count": 23,
+    "installed_console_entrypoints_verified": [
+      "pm861",
+      "polymarket861"
+    ],
+    "wheel_record_sha256": "6ff50268280a8a4ecbfc09e01fd30b8bb2039959c690701b8c02686ae9e6c2d1",
+    "installation_receipt_sha256": "bd1b0ba8fddae7663d6070cf9ea9e9af0da3ca3f2c6f4040f6719f3d7b4b3ad1",
+    "checks": {
+      "stage": {
+        "lineups": {
+          "source_revision": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+          "phase": "stage",
+          "task": "lineups",
+          "started_utc": "2026-12-04T13:27:54.136487+00:00",
+          "finished_utc": "2026-12-04T13:30:36.041663+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "4accf1b3defa26a5f652c5802253caad7cb59667c175d8f4e5aba6ee6d541047",
+          "reference_sha256": "4accf1b3defa26a5f652c5802253caad7cb59667c175d8f4e5aba6ee6d541047",
+          "source_rows": 25,
+          "verified_league_count": 11,
+          "identical_raw_output": true,
+          "paired_or_scored": 24
+        },
+        "scores": {
+          "source_revision": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+          "phase": "stage",
+          "task": "scores",
+          "started_utc": "2026-12-04T13:27:54.738764+00:00",
+          "finished_utc": "2026-12-04T13:30:35.139023+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "9e022f6b23d5864e61f974ccbfef1172004ddfa914029857e9f49f0a2d3ba096",
+          "reference_sha256": "9e022f6b23d5864e61f974ccbfef1172004ddfa914029857e9f49f0a2d3ba096",
+          "source_rows": 25,
+          "verified_league_count": 11,
+          "identical_raw_output": true,
+          "paired_or_scored": 7
+        },
+        "form": {
+          "source_revision": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+          "phase": "stage",
+          "task": "form",
+          "started_utc": "2026-12-04T13:27:54.658462+00:00",
+          "finished_utc": "2026-12-04T13:29:59.542675+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "fba6388c1f404b38a85d84263a99160da80d1840e0c0a8d516697b633c8ee413",
+          "leagues": {
+            "den": {
+              "identical": true,
+              "outcome": "historical_score_only",
+              "source_rows": 384,
+              "scored": 192
+            },
+            "kor": {
+              "identical": true,
+              "outcome": "no_pinned_history",
+              "source_rows": 0,
+              "scored": 0
+            }
+          },
+          "provenance": "pinned_git_verified_against_archived_center_manifest"
+        },
+        "status": {
+          "source_revision": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+          "phase": "stage",
+          "task": "status",
+          "started_utc": "2026-12-04T13:27:55.237372+00:00",
+          "finished_utc": "2026-12-04T13:30:27.137776+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "b4335d76937bee0f2426d3e19d29033f26b76508b8f812996866a52375860c4e",
+          "checked_at": "2026-12-04T13:29:43.544128Z",
+          "league_count": 11,
+          "forecast_rows": 13,
+          "handicap_model_rows": 13
+        }
+      },
+      "current": {
+        "lineups": {
+          "source_revision": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+          "phase": "current",
+          "task": "lineups",
+          "started_utc": "2026-12-04T13:31:23.637810+00:00",
+          "finished_utc": "2026-12-04T13:34:10.251531+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "4accf1b3defa26a5f652c5802253caad7cb59667c175d8f4e5aba6ee6d541047",
+          "reference_sha256": "4accf1b3defa26a5f652c5802253caad7cb59667c175d8f4e5aba6ee6d541047",
+          "source_rows": 25,
+          "verified_league_count": 11,
+          "identical_raw_output": true,
+          "paired_or_scored": 24
+        },
+        "scores": {
+          "source_revision": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+          "phase": "current",
+          "task": "scores",
+          "started_utc": "2026-12-04T13:31:25.248653+00:00",
+          "finished_utc": "2026-12-04T13:34:11.059402+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "9e022f6b23d5864e61f974ccbfef1172004ddfa914029857e9f49f0a2d3ba096",
+          "reference_sha256": "9e022f6b23d5864e61f974ccbfef1172004ddfa914029857e9f49f0a2d3ba096",
+          "source_rows": 25,
+          "verified_league_count": 11,
+          "identical_raw_output": true,
+          "paired_or_scored": 7
+        },
+        "form": {
+          "source_revision": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+          "phase": "current",
+          "task": "form",
+          "started_utc": "2026-12-04T13:31:24.642653+00:00",
+          "finished_utc": "2026-12-04T13:34:06.038405+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "fba6388c1f404b38a85d84263a99160da80d1840e0c0a8d516697b633c8ee413",
+          "leagues": {
+            "den": {
+              "identical": true,
+              "outcome": "historical_score_only",
+              "source_rows": 384,
+              "scored": 192
+            },
+            "kor": {
+              "identical": true,
+              "outcome": "no_pinned_history",
+              "source_rows": 0,
+              "scored": 0
+            }
+          },
+          "provenance": "pinned_git_verified_against_archived_center_manifest"
+        },
+        "status": {
+          "source_revision": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+          "phase": "current",
+          "task": "status",
+          "started_utc": "2026-12-04T13:31:24.540641+00:00",
+          "finished_utc": "2026-12-04T13:34:30.947874+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "191031c81ee15f0953dfd0d0f119b21767c7ca352006d0d326e8916f8c25fb05",
+          "checked_at": "2026-12-04T13:33:35.339773Z",
+          "league_count": 11,
+          "forecast_rows": 13,
+          "handicap_model_rows": 13
+        }
+      }
+    },
+    "timer_snapshot": {
+      "checked_at": "2026-12-04T13:35:12.636651+00:00",
+      "timer_states": {
+        "collect": {
+          "timer_state": "active",
+          "last_triggered_at": "2026-12-04T13:00:00+00:00",
+          "triggered_after_switch": false,
+          "next_wall_clock": "2026-12-04T14:00:00+00:00",
+          "service_state": "inactive",
+          "manager_result": "success",
+          "manager_exit": 0,
+          "natural_service_records_after_switch": []
+        },
+        "lineups": {
+          "timer_state": "active",
+          "last_triggered_at": "2026-12-04T13:33:32+00:00",
+          "triggered_after_switch": true,
+          "next_wall_clock": null,
+          "service_state": "inactive",
+          "manager_result": "success",
+          "manager_exit": 0,
+          "natural_service_records_after_switch": []
+        },
+        "scan": {
+          "timer_state": "active",
+          "last_triggered_at": "2026-12-04T13:07:00+00:00",
+          "triggered_after_switch": false,
+          "next_wall_clock": "2026-12-04T13:37:00+00:00",
+          "service_state": "inactive",
+          "manager_result": "success",
+          "manager_exit": 0,
+          "natural_service_records_after_switch": []
+        },
+        "pilot-markets": {
+          "timer_state": "active",
+          "last_triggered_at": "2026-12-04T13:32:41+00:00",
+          "triggered_after_switch": true,
+          "next_wall_clock": null,
+          "service_state": "inactive",
+          "manager_result": "success",
+          "manager_exit": 0,
+          "natural_service_records_after_switch": []
+        }
+      }
+    },
+    "rollback": "Atomic current pointer can be switched back to the verified previous release using the retained local switch operation.",
+    "receipt_sha256": "09b93569bb2ca77e99493a622bad5aef15919e08c956de39f4c3bbfe04f42d2b"
+  },
+  "independent_review": {
+    "model": "claude-fable-5-2",
+    "effort": "max",
+    "fast_mode": "off",
+    "review_mode": "read-only",
+    "history": {
+      "decision": "PASS",
+      "response_text_sha256": "dc8df548661629f45ca23668239a4f88a49f5b92ba004f50ce962b141b975f4a"
+    },
+    "label_identity_dates": {
+      "decision": "PASS",
+      "response_text_sha256": "0a8f1efadabb13025ee8c66fe5027b3cf041f96878002d9f6c4fad736812eda3"
+    },
+    "label_clocks_and_scoring": {
+      "decision": "PASS",
+      "response_text_sha256": "46c3a0ace1d72ecaa8ef3b1bd0f95c6b950b9a178f96479e67816d7518fa0154"
+    },
+    "lineup_season_epoch": {
+      "first": {
+        "decision": "HOLD",
+        "response_text_sha256": "195e7f1102dc0351e93ae49f21185e0b51257dca5a2c30c29fcc90e991e5a8c7"
+      },
+      "after_fix": {
+        "decision": "PASS",
+        "response_text_sha256": "28b8e0fbaff4cec6245d0de01f7409fe10c86244badeca4b2f40ea043c9228ff"
+      },
+      "fix": "Verify each archived schedule version, stop at the first unverifiable or different season, require a positive current season, and expire older sheets even if a fixture changes season then returns."
+    },
+    "ordinary_reader": {
+      "first": {
+        "decision": "HOLD",
+        "response_text_sha256": "a14303bbec6be119f5f8fd1dafdf8cf2ca39f26684459350a51ded05b380ce5e"
+      },
+      "after_fix": {
+        "decision": "PASS",
+        "response_text_sha256": "a0639a50f71a4aaa929702a09954ced500c77e10e50d2c1c7bba12b464bdcee7"
+      },
+      "fix": "Intersect terminal aliases and registered remotes and validate terminal rows before deciding that the public route is unique."
+    }
+  },
+  "focused_verification": {
+    "eleven_tests": 68,
+    "passed": 68,
+    "public_reader_tests": 20,
+    "public_reader_passed": 20
+  },
+  "installed_source_ci": {
+    "revision": "12ef1ff23232c96bfdd6f0cc3c10c4b6f0a11235",
+    "run_id": "47347447157",
+    "url": "https://github.com/wmqfl861/polymarket861/actions/runs/47347447157",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "unittest (3.13)",
+        "startedAt": "2026-12-04T13:48:47Z",
+        "completedAt": "2026-12-04T13:55:10Z",
+        "conclusion": "success",
+        "tests": 1290,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0
+      },
+      {
+        "name": "systemd-deploy",
+        "startedAt": "2026-12-04T13:48:47Z",
+        "completedAt": "2026-12-04T13:52:34Z",
+        "conclusion": "success"
+      },
+      {
+        "name": "unittest (3.12)",
+        "startedAt": "2026-12-04T13:48:47Z",
+        "completedAt": "2026-12-04T13:55:49Z",
+        "conclusion": "success",
+        "tests": 1290,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0
+      },
+      {
+        "name": "unittest (3.11)",
+        "startedAt": "2026-12-04T13:48:48Z",
+        "completedAt": "2026-12-04T13:54:20Z",
+        "conclusion": "success",
+        "tests": 1290,
+        "skipped": 0,
+        "failed": 0,
+        "errors": 0
+      },
+      {
+        "name": "recipe-identity",
+        "startedAt": "2026-12-04T13:55:52Z",
+        "completedAt": "2026-12-04T13:56:18Z",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "public_route_installation": {
+    "format": "football11-ordinary-center-deployment-v1",
+    "activation": {
+      "operation": "activate",
+      "previous": "1ff9f3cf5f8ee738a657f935537f4ace6d5625ca",
+      "current": "12ef1ff23232c96bfdd6f0cc3c10c4b6f0a11235",
+      "checked_utc": "2026-12-04T13:51:36.756878+00:00"
+    },
+    "component": "dedicated_eleven_league_public_research",
+    "verified_project_modules": 23,
+    "changed_project_modules": [
+      "polymarket861/shared_history_public.py"
+    ],
+    "verified_entrypoints": [
+      "pm861",
+      "polymarket861"
+    ],
+    "record_sha256": "05abbbb23a2eb51ae3b3a13187e14c2965d6a7b421af93d014b581d3a41dc1a3",
+    "source_file_sha256": "2c05792e1d18063a6c845df3c076bd1f99177592803dfe8d416bd41e01937f31",
+    "checks": {
+      "stage": {
+        "form": {
+          "source_revision": "12ef1ff23232c96bfdd6f0cc3c10c4b6f0a11235",
+          "phase": "stage",
+          "task": "form",
+          "started_utc": "2026-12-04T13:49:09.947117+00:00",
+          "finished_utc": "2026-12-04T13:50:46.844830+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "0e34d734ee11a6e5048a3c742c3cd5d1d161685c34d88926eb72485cf9742a1e",
+          "leagues": {
+            "den": {
+              "identical": true,
+              "outcome": "historical_score_only",
+              "source_rows": 384,
+              "scored": 192,
+              "seasons": {
+                "2024-25": {
+                  "scored": 192,
+                  "paired_rows_sha256": "afe150e18fcbcdbe62073b987016fff51c6ea0f59840e1da7caf5126a0521ec3"
+                }
+              }
+            }
+          },
+          "center": {
+            "dataset_id": "peer-openfootball-eleven-europe",
+            "version": "source-a50a53548ac23adc675d",
+            "manifest_sha256": "d08c3f525156815f89c6e960a04285419cba51a2dd0e01014c52fa9753926055",
+            "files": [
+              {
+                "path": "denmark/2023-24_dk1.txt",
+                "sha256": "ef5561c5f43aeb35c5222316eb0590fc24449fb2b0575af52b4776195cd6fb78",
+                "center_received_at": "2026-12-02T00:02:17.906780+00:00",
+                "center_first_seen_at": "2026-12-02T00:02:21.172102+00:00",
+                "center_version_published_at": "2026-12-02T00:02:21.172102+00:00",
+                "verified_receipt_at": "2026-12-04T13:50:25.963216+00:00",
+                "bytes": 16940,
+                "publisher_received_at": null,
+                "source_published_at": null
+              },
+              {
+                "path": "denmark/2024-25_dk1.txt",
+                "sha256": "e3f7eb3b8e9288523aa857cea829c5a508477eaaa9176539504bd879d0d5be53",
+                "center_received_at": "2026-12-02T00:02:17.914851+00:00",
+                "center_first_seen_at": "2026-12-02T00:02:21.172102+00:00",
+                "center_version_published_at": "2026-12-02T00:02:21.172102+00:00",
+                "verified_receipt_at": "2026-12-04T13:50:30.740126+00:00",
+                "bytes": 16949,
+                "publisher_received_at": null,
+                "source_published_at": null
+              }
+            ]
+          },
+          "provenance": "registered_public_retrospective_scores"
+        },
+        "status": {
+          "source_revision": "12ef1ff23232c96bfdd6f0cc3c10c4b6f0a11235",
+          "phase": "stage",
+          "task": "status",
+          "started_utc": "2026-12-04T13:49:09.851471+00:00",
+          "finished_utc": "2026-12-04T13:50:35.940020+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "0740e6f32724d960c714b2c26f32a16c221c7c7f57ce326dc24d8b619b5331d3",
+          "checked_at": "2026-12-04T13:50:13.939797Z",
+          "league_count": 11,
+          "forecast_rows": 13,
+          "handicap_model_rows": 13
+        }
+      },
+      "current": {
+        "form": {
+          "source_revision": "12ef1ff23232c96bfdd6f0cc3c10c4b6f0a11235",
+          "phase": "current",
+          "task": "form",
+          "started_utc": "2026-12-04T13:52:10.446265+00:00",
+          "finished_utc": "2026-12-04T13:53:32.161996+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "970fad62932f78ec3db4a2df93448aa9474993c675079d217bd294b43a94bdc9",
+          "leagues": {
+            "den": {
+              "identical": true,
+              "outcome": "historical_score_only",
+              "source_rows": 384,
+              "scored": 192,
+              "seasons": {
+                "2024-25": {
+                  "scored": 192,
+                  "paired_rows_sha256": "afe150e18fcbcdbe62073b987016fff51c6ea0f59840e1da7caf5126a0521ec3"
+                }
+              }
+            }
+          },
+          "center": {
+            "dataset_id": "peer-openfootball-eleven-europe",
+            "version": "source-a50a53548ac23adc675d",
+            "manifest_sha256": "d08c3f525156815f89c6e960a04285419cba51a2dd0e01014c52fa9753926055",
+            "files": [
+              {
+                "path": "denmark/2023-24_dk1.txt",
+                "sha256": "ef5561c5f43aeb35c5222316eb0590fc24449fb2b0575af52b4776195cd6fb78",
+                "center_received_at": "2026-12-02T00:02:17.906780+00:00",
+                "center_first_seen_at": "2026-12-02T00:02:21.172102+00:00",
+                "center_version_published_at": "2026-12-02T00:02:21.172102+00:00",
+                "verified_receipt_at": "2026-12-04T13:53:03.643281+00:00",
+                "bytes": 16940,
+                "publisher_received_at": null,
+                "source_published_at": null
+              },
+              {
+                "path": "denmark/2024-25_dk1.txt",
+                "sha256": "e3f7eb3b8e9288523aa857cea829c5a508477eaaa9176539504bd879d0d5be53",
+                "center_received_at": "2026-12-02T00:02:17.914851+00:00",
+                "center_first_seen_at": "2026-12-02T00:02:21.172102+00:00",
+                "center_version_published_at": "2026-12-02T00:02:21.172102+00:00",
+                "verified_receipt_at": "2026-12-04T13:53:07.956352+00:00",
+                "bytes": 16949,
+                "publisher_received_at": null,
+                "source_published_at": null
+              }
+            ]
+          },
+          "provenance": "registered_public_retrospective_scores"
+        },
+        "status": {
+          "source_revision": "12ef1ff23232c96bfdd6f0cc3c10c4b6f0a11235",
+          "phase": "current",
+          "task": "status",
+          "started_utc": "2026-12-04T13:52:10.442779+00:00",
+          "finished_utc": "2026-12-04T13:53:02.042591+00:00",
+          "attempts": 1,
+          "exit": 0,
+          "stdout_sha256": "fe5437097ae014f1d99f4ba4e7f50bae4e782e56582517e5725d696c35c9770d",
+          "checked_at": "2026-12-04T13:52:49.657123Z",
+          "league_count": 11,
+          "forecast_rows": 13,
+          "handicap_model_rows": 13
+        }
+      }
+    },
+    "timers": {
+      "checked_at": "2026-12-04T13:53:51.749262+00:00",
+      "timer_states": {
+        "collect": {
+          "timer_state": "active",
+          "last_triggered_at": "2026-12-04T13:00:00+00:00",
+          "triggered_after_switch": false,
+          "next_wall_clock": "2026-12-04T14:00:00+00:00",
+          "service_state": "inactive",
+          "manager_result": "success",
+          "manager_exit": 0,
+          "natural_service_records_after_switch": []
+        },
+        "lineups": {
+          "timer_state": "active",
+          "last_triggered_at": "2026-12-04T13:52:58+00:00",
+          "triggered_after_switch": true,
+          "next_wall_clock": null,
+          "service_state": "inactive",
+          "manager_result": "success",
+          "manager_exit": 0,
+          "natural_service_records_after_switch": []
+        },
+        "scan": {
+          "timer_state": "active",
+          "last_triggered_at": "2026-12-04T13:37:00+00:00",
+          "triggered_after_switch": false,
+          "next_wall_clock": "2026-12-04T14:07:00+00:00",
+          "service_state": "inactive",
+          "manager_result": "success",
+          "manager_exit": 0,
+          "natural_service_records_after_switch": []
+        },
+        "pilot-markets": {
+          "timer_state": "active",
+          "last_triggered_at": "2026-12-04T13:53:03+00:00",
+          "triggered_after_switch": true,
+          "next_wall_clock": null,
+          "service_state": "inactive",
+          "manager_result": "success",
+          "manager_exit": 0,
+          "natural_service_records_after_switch": []
+        }
+      }
+    },
+    "receipt_sha256": "ecbbd3b2b457a33ca2b117441e8e8881c04acc29c9a13f9c4b1b6883d6d8e214"
+  }
+}
