@@ -93,5 +93,6 @@ def verified_archive(selections, archives, manifest_file):
             bodies[(repo, path)] = body
             members.append(member)
     return bodies, {"kind": "pinned_git_verified_against_archived_center_manifest",
+                    "clock_scope": "Local Git reconstruction. Manifest source clocks are preserved; this run makes no new center receipt.",
                     "releases": [{"dataset_id": dataset, "version": version, "manifest_sha256": pin,
                                   "files": members}]}

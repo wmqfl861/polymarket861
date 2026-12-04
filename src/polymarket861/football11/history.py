@@ -96,7 +96,7 @@ FILES = {
 
 
 def _git_body(parent, repo, pathname):
-    cmd = ["git", "-C", str(parent / repo), "show", f"{PINS[repo]}:{pathname}"]
+    cmd = ["git", "--no-replace-objects", "-C", str(parent / repo), "show", f"{PINS[repo]}:{pathname}"]
     blob = subprocess.run(cmd, capture_output=True, check=False)
     if blob.returncode:
         raise ValueError(f"missing pinned file {repo}/{pathname} at {PINS[repo]}")
@@ -225,7 +225,9 @@ def replay(rows, *, team_form=False):
 
 
 def backtest(args, *, team_form=False):
-    leagues = list(dict.fromkeys(args.leagues or LEAGUES))
+    leagues = list(dict.fromkeys(args.leagues or (("scop", "por") if team_form else LEAGUES)))
+    if team_form and any(code not in ("scop", "por") for code in leagues):
+        raise ValueError("the registered team-form replay covers only scop and por")
     public_bodies, provenance = None, None
     if team_form and args.archives is not None:
         from .public_history import verified_archive

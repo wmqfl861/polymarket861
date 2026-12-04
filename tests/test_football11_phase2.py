@@ -82,6 +82,9 @@ class FormTests(unittest.TestCase):
              patch.object(history, "_git_body") as git, self.assertRaisesRegex(ValueError, "ambiguous"):
             args.func(args)
         git.assert_not_called()
+        args.leagues = ["kor"]
+        with self.assertRaisesRegex(ValueError, "only scop and por"):
+            history.backtest(args, team_form=True)
 
 
 class LineupTests(unittest.TestCase):
