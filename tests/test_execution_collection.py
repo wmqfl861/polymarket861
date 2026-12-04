@@ -145,6 +145,24 @@ class ExecutionCollectionTests(TestCase):
             **kwargs,
         )
 
+    def test_frozen_transport_preserves_the_native_books_receipt(self):
+        url = market_provider.CLOB + "/books"
+        params = {"token_ids": ["11"]}
+        deadline = store.iso(TARGET + 5 * SECOND)
+        metadata = {"capture_scope": "frozen_execution", "scheduled_kickoff": store.iso(KICK),
+                    "execution_target": store.iso(TARGET), "execution_deadline": deadline, "leg": "primary"}
+        reply = receipt([book("11")], url, TARGET, TARGET + 0.25 * SECOND)
+        reply.headers.update({"content-encoding": "gzip", "content-length": "375"})
+        ordinary, frozen = self.root / "ordinary", self.root / "frozen"
+        with patch.object(market_provider, "get", return_value=reply) as get:
+            expected = market_archive._fetch(ordinary, "books", FIX, url, params, attempts=1, metadata=metadata)
+            actual = execution_books._fetch_books(frozen, FIX, params, deadline=deadline, request=get, metadata=metadata)
+        self.assertEqual(actual, expected)
+        with closing(market_archive.database(ordinary)) as baseline, closing(market_archive.database(frozen)) as result:
+            for table in ("observations", "ma_requests"):
+                self.assertEqual(result.execute(f"SELECT * FROM {table}").fetchall(),
+                                 baseline.execute(f"SELECT * FROM {table}").fetchall())
+
     def test_real_order_scope_is_fixture_kickoff_delay_specific_and_empty_is_no_network(
         self,
     ):
@@ -228,10 +246,10 @@ class ExecutionCollectionTests(TestCase):
                 2,
             )
 
-    def expect_one_native_read_during_local_delay(self, operation):
+    def expect_one_native_read_during_local_delay(self, module, operation):
         self.order("11")
         blocked, release, duplicate = threading.Event(), threading.Event(), threading.Event()
-        original = getattr(market_archive, operation)
+        original = getattr(module, operation)
         native = receipt([book("11")], market_provider.CLOB + "/books", TARGET, TARGET + 0.25 * SECOND)
         calls = []
 
@@ -250,7 +268,7 @@ class ExecutionCollectionTests(TestCase):
         with (
             patch.object(execution_books, "_HEDGE_AFTER", 0.03),
             patch.object(market_provider, "get", side_effect=get),
-            patch.object(market_archive, operation, side_effect=delay_primary),
+            patch.object(module, operation, side_effect=delay_primary),
             ThreadPoolExecutor(1) as pool,
         ):
             job = pool.submit(self.run_slot)
@@ -267,16 +285,16 @@ class ExecutionCollectionTests(TestCase):
         self.assertEqual(report["observations"][0]["received_at"], native.received_at)
 
     def test_fast_primary_does_not_hedge_while_its_original_is_being_archived(self):
-        self.expect_one_native_read_during_local_delay("archive_bytes")
+        self.expect_one_native_read_during_local_delay(market_archive, "archive_bytes")
 
     def test_queued_primary_does_not_hedge_before_dispatch(self):
-        self.expect_one_native_read_during_local_delay("_fetch")
+        self.expect_one_native_read_during_local_delay(execution_books, "_fetch_books")
 
     def check_primary_finishes_before_hedge_dispatch(self, primary_tokens, hedge_tokens):
         self.order("11")
         self.order("22", mode="research")
         hedge_reserved, saving, release = threading.Event(), threading.Event(), threading.Event()
-        fetch, archive = market_archive._fetch, market_archive.archive_bytes
+        fetch, archive = execution_books._fetch_books, market_archive.archive_bytes
         calls = []
 
         def get(url, params, *, timeout):
@@ -302,7 +320,7 @@ class ExecutionCollectionTests(TestCase):
 
         with (patch.object(execution_books, "_HEDGE_AFTER", 0.02),
               patch.object(market_provider, "get", side_effect=get),
-              patch.object(market_archive, "_fetch", side_effect=queue_hedge),
+              patch.object(execution_books, "_fetch_books", side_effect=queue_hedge),
               patch.object(market_archive, "archive_bytes", side_effect=save),
               ThreadPoolExecutor(1) as pool):
             result = pool.submit(self.run_slot)

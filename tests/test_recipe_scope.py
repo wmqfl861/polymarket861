@@ -1,11 +1,15 @@
 """The approval protects a released model, its inputs and its actual retained installation."""
 
+import ast
+import hashlib
 import importlib.util
 import json
 import os
 import shutil
 import tempfile
+import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
@@ -16,12 +20,70 @@ from polymarket861 import (
     football,
     model_study,
     pipeline,
+    recipe_identity,
     season_readiness,
     store,
 )
 
 
 class RecipeScopeTests(unittest.TestCase):
+    def test_digest_encoding_matches_the_reviewed_canonical_syntax(self):
+        module = ast.parse(
+            "from . import weights as W\n"
+            "def score(x=None, *, y, z='球\\n'):\n"
+            "    return [x, y, z, u'tag', b'\\xff', 2j, ..., W, {**{}}]\n"
+        )
+        self.assertEqual(recipe_identity._syntax_digest(module), store.digest(recipe_identity._tree(module)))
+        selected = recipe_identity.selected_bindings(recipe_identity.bindings(module), ("score", "missing"))
+        expected = {key: recipe_identity._tree(value) for key, value in selected.items()}
+        self.assertEqual(recipe_identity._syntax_digest(selected), store.digest(expected))
+
+    def test_concurrent_cold_recipe_reads_share_work_and_track_source_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "model.py"
+            source = "def score(): return 1\n"
+            path.write_text(source)
+
+            def file_sha():
+                return hashlib.sha256(path.read_bytes()).hexdigest()
+
+            version = file_sha()
+            reads = (recipe_identity.module_digest, lambda p, sha: recipe_identity.symbols_digest(p, sha, ("score",)))
+            for read in reads:
+                with self.subTest(read=read):
+                    entered, started, duplicate, release = (threading.Event() for _ in range(4))
+                    parse = recipe_identity._module
+
+                    def hold_parse(*args):
+                        if entered.is_set():
+                            duplicate.set()
+                        entered.set()
+                        self.assertTrue(release.wait(3))
+                        return parse(*args)
+
+                    def concurrent_read():
+                        started.set()
+                        return read(path, version)
+
+                    with patch.object(recipe_identity, "_module", side_effect=hold_parse), ThreadPoolExecutor(2) as pool:
+                        first = pool.submit(read, path, version)
+                        try:
+                            self.assertTrue(entered.wait(2))
+                            second = pool.submit(concurrent_read)
+                            self.assertTrue(started.wait(2))
+                            self.assertFalse(duplicate.wait(0.1))
+                        finally:
+                            release.set()
+                        self.assertEqual(first.result(), second.result())
+                    self.assertFalse(duplicate.is_set())
+                    path.write_text(source + "# documentation\n")
+                    self.assertEqual(read(path, file_sha()), first.result())
+                    path.write_text(source.replace("return 1", "return 2"))
+                    self.assertNotEqual(read(path, file_sha()), first.result())
+                    with self.assertRaisesRegex(ValueError, "source changed"):
+                        read(path, "wrong physical hash")
+                    path.write_text(source)
+
     def test_presentation_other_adapters_and_a_new_news_epoch_leave_b1_ready(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

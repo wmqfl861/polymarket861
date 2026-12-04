@@ -2,9 +2,24 @@
 
 import ast
 import hashlib
+import os
+import threading
 from functools import lru_cache
+from json.encoder import encode_basestring
 
 from . import store
+
+
+def _reset_source_locks():
+    global _source_locks
+    # Reads of a given source version share a lock, even for different root sets.
+    # A fixed pool bounds memory across releases and lets unrelated files proceed.
+    _source_locks = tuple(threading.Lock() for _ in range(32))
+
+
+_reset_source_locks()
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=_reset_source_locks)
 
 
 def _tree(node):
@@ -28,6 +43,60 @@ def _tree(node):
 
 
 @lru_cache(maxsize=256)
+def _node_encoding(kind):
+    fields = tuple((key, encode_basestring(key) + ":") for key in sorted(kind._fields))
+    return "[" + encode_basestring(kind.__name__) + ",{", fields
+
+
+def _syntax_json(node, names=None):
+    # Encode the same sorted, compact JSON as store.canonical(_tree(node)).
+    # Keep only the encoded children, without building a second in-memory AST.
+    if isinstance(node, ast.AST):
+        if names is None and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            return _encoded_binding(node)[0]
+        if names is not None and isinstance(node, ast.Name):
+            names.add(node.id)
+        prefix, fields = _node_encoding(type(node))
+        if not fields:
+            return prefix + "}]"
+        encoded = [
+            field + _syntax_json(value, names)
+            for key, field in fields
+            if (value := getattr(node, key, None)) is not None and value != []
+        ]
+        return prefix + ",".join(encoded) + "}]"
+    if isinstance(node, list):
+        return "[" + ",".join([_syntax_json(value, names) for value in node]) + "]"
+    if isinstance(node, dict):
+        # The selected binding map contains AST definitions, import names and
+        # missing roots. Reuse the exact bytes produced during reference discovery.
+        fields = []
+        for key, binding in sorted(node.items()):
+            value = _encoded_binding(binding)[0] if isinstance(binding, ast.AST) else _syntax_json(binding)
+            fields.append(encode_basestring(key) + ":" + value)
+        return "{" + ",".join(fields) + "}"
+    if isinstance(node, str):
+        return encode_basestring(node)
+    if type(node) is int:
+        return str(node)
+    if isinstance(node, (bytes, complex)) or node is Ellipsis:
+        return store.canonical([type(node).__name__, repr(node)])
+    return store.canonical(node)
+
+
+def _syntax_digest(node):
+    return hashlib.sha256(_syntax_json(node).encode("utf-8")).hexdigest()
+
+
+@lru_cache(maxsize=2048)
+def _encoded_binding(node):
+    # Primary and companion root sets often reach the same local definition.
+    names = set()
+    encoded = _syntax_json(node, names)
+    return encoded, frozenset(names)
+
+
+@lru_cache(maxsize=256)
 def _module(path, expected):
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != expected:
@@ -35,9 +104,14 @@ def _module(path, expected):
     return ast.parse(raw, filename=str(path))
 
 
-@lru_cache(maxsize=256)
 def module_digest(path, physical):
-    return store.digest(_tree(_module(path, physical)))
+    with _source_locks[hash(physical) % len(_source_locks)]:
+        return _module_digest(path, physical)
+
+
+@lru_cache(maxsize=256)
+def _module_digest(path, physical):
+    return _syntax_digest(_module(path, physical))
 
 
 def bindings(module):
@@ -64,7 +138,11 @@ def bindings(module):
     return definitions
 
 
-def selected_bindings(definitions, roots, ignored=()):
+def _references(node):
+    return (ref.id for ref in ast.walk(node) if isinstance(ref, ast.Name))
+
+
+def selected_bindings(definitions, roots, ignored=(), *, references=_references):
     """Reachable local definitions, defaults, annotations, decorators and imports."""
     selected = {}
     pending = set(roots)
@@ -76,23 +154,25 @@ def selected_bindings(definitions, roots, ignored=()):
         selected[name] = node
         if isinstance(node, ast.AST):
             pending.update(
-                ref.id
-                for ref in ast.walk(node)
-                if isinstance(ref, ast.Name)
-                and ref.id in definitions
-                and ref.id not in ignored
+                ref for ref in references(node) if ref in definitions and ref not in ignored
             )
     return selected
 
 
-@lru_cache(maxsize=512)
 def symbols_digest(path, physical, roots, ignored=()):
     """Include decorators, defaults, globals and transitively used local definitions."""
-    selected = selected_bindings(bindings(_module(path, physical)), roots, ignored)
-    return store.digest({
-        name: _tree(node) if isinstance(node, ast.AST) else node
-        for name, node in selected.items()
-    })
+    # lru_cache alone can run two cold AST traversals for the same input.
+    # Look up the cached result after obtaining this source's lock.
+    with _source_locks[hash(physical) % len(_source_locks)]:
+        return _symbols_digest(path, physical, roots, ignored)
+
+
+@lru_cache(maxsize=512)
+def _symbols_digest(path, physical, roots, ignored):
+    selected = selected_bindings(
+        bindings(_module(path, physical)), roots, ignored, references=lambda node: _encoded_binding(node)[1]
+    )
+    return _syntax_digest(selected)
 
 
 # Entry points that compute probabilities, admit/cut off inputs or freeze

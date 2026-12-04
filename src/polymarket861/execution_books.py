@@ -11,6 +11,7 @@ from datetime import timedelta
 from functools import partial
 from http.client import HTTPException
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import market_archive as archive
 from . import market_provider as provider
@@ -233,23 +234,89 @@ class _PrimaryRequest:
         return provider.get(url, params, timeout=min(timeout, remaining))
 
 
+def _book_cooldown(root, host, error):
+    status = getattr(error, "code", None)
+    headers = getattr(error, "headers", None) or {}
+    retry = headers.get("Retry-After") or headers.get("retry-after")
+    if status != 429 and not (status == 503 and retry is not None):
+        return
+    received = provider.moment(archive.now_utc())
+    until = archive._retry_at(retry, received)
+    with closing(archive.database(root)) as db, db:
+        db.execute("INSERT OR IGNORE INTO ma_cooldown_causes VALUES(?,?,?)", (host, until, status))
+        db.execute(
+            "INSERT INTO ma_cooldown VALUES (?,?) ON CONFLICT(endpoint) DO UPDATE SET "
+            "not_before=max(not_before,excluded.not_before)", (host, until),
+        )
+        until = db.execute("SELECT not_before FROM ma_cooldown WHERE endpoint=?", (host,)).fetchone()[0]
+    review = received + timedelta(minutes=15)
+    if provider.moment(until) > review:
+        archive._log(
+            root, "cooldown", host, store.iso(received), store.iso(received), "long_cooldown",
+            detail=store.canonical({"http_status": status, "not_before": until, "review_at": store.iso(review)}),
+        )
+    raise archive.DeferredFetch(f"HTTP {status}; Retry-After until {until}", until, status) from error
+
+
+def _fetch_books(root, fixture, params, *, deadline, request, metadata):
+    """One frozen CLOB read with transport timing and the native archive receipt."""
+    url = provider.CLOB + "/books"
+    uri = urlsplit(url)
+    now = provider.moment(archive.now_utc())
+    with closing(archive.database(root)) as db:
+        cooldown = db.execute(
+            "SELECT c.not_before,h.http_status FROM ma_cooldown c LEFT JOIN ma_cooldown_causes h "
+            "USING(endpoint,not_before) WHERE c.endpoint IN (?,?) ORDER BY c.not_before DESC LIMIT 1",
+            (uri.netloc, uri.netloc + uri.path),
+        ).fetchone()
+    if cooldown and provider.moment(cooldown[0]) > now:
+        raise archive.DeferredFetch("upstream Retry-After until " + cooldown[0], cooldown[0], cooldown[1])
+    started = archive.now_utc()
+    sha = None
+    try:
+        available = (provider.moment(deadline) - provider.moment(started)).total_seconds()
+        if available <= 0:
+            raise TimeoutError("capture request window has already elapsed")
+        reply = request(url, params, timeout=min(_TIMEOUT, available))
+        sha = archive.archive_bytes(
+            root, "polymarket.com", reply.body, observed_at=reply.received_at,
+            metadata={
+                **metadata,
+                "url": reply.url,
+                "stored_representation": "decoded_http_entity_bytes",
+                "content_encoding": reply.headers.get("content-encoding"),
+                "content_length": reply.headers.get("content-length"),
+                "requested_at": reply.requested_at,
+                "operation": "books",
+                "request_token_ids": params["token_ids"],
+                "http_date": reply.headers.get("date"),
+                "age": reply.headers.get("age"),
+            },
+        )["sha256"]
+        rows = json.loads(reply.body)
+    except (OSError, ValueError, HTTPException) as exc:
+        status = "not_found" if getattr(exc, "code", None) == 404 else "error"
+        archive._log(root, "books", fixture, started, archive.now_utc(), status, sha=sha, detail=str(exc))
+        if isinstance(exc, (OSError, HTTPException)):
+            _book_cooldown(root, uri.netloc, exc)
+        raise
+    archive._log(root, "books", fixture, reply.requested_at, reply.received_at, "ok", sha)
+    return rows, reply, sha
+
+
 def _attempt(root, key, leg, markets, deadline, request=None):
     started = time.monotonic()
     received = sha = detail = retry_at = None
     state, observed = "failed", set()
     elapsed = None
     params = {"token_ids": sorted(markets)}
-    bound = archive._DEADLINE.set(deadline)
     try:
-        rows, reply, sha = archive._fetch(
+        rows, reply, sha = _fetch_books(
             root,
-            "books",
             key[0],
-            provider.CLOB + "/books",
             params,
-            attempts=1,
-            timeout=_TIMEOUT,
-            request=request,
+            deadline=deadline,
+            request=provider.get if request is None else request,
             metadata={
                 "capture_scope": "frozen_execution",
                 "scheduled_kickoff": key[1],
@@ -298,7 +365,6 @@ def _attempt(root, key, leg, markets, deadline, request=None):
         elif code and 400 <= code < 500 and code not in (408, 425):
             state = "rejected"
     finally:
-        archive._DEADLINE.reset(bound)
         with closing(archive.database(root)) as db, db:
             if state == "not_sent":
                 db.execute("DELETE FROM ma_execution_attempts WHERE fixture=? AND kickoff=? AND target=? "

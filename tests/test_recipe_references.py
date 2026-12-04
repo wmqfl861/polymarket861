@@ -122,6 +122,7 @@ class RecipeReferences(unittest.TestCase):
                 "    model_for_decision as active_version,\n",
             ),
             ("result_pairings.py", '        proof["actual_kickoff"],\n', ""),
+            ("market_archive.py", '"requested_at": reply.requested_at,', '"requested_at": reply.received_at,'),
             (
                 "football.py",
                 f'SOURCE_COMMIT = "{football.SOURCE_COMMIT}"',
