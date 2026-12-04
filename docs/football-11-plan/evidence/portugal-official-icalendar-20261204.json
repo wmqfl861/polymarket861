@@ -1,0 +1,156 @@
+{
+  "calendar": {
+    "distinct_nonempty_locations": 18,
+    "distinct_nonempty_uid": 199,
+    "dtstart_clock": {
+      "explicit_utc": 199
+    },
+    "earliest_start_yyyymmdd": "20261204",
+    "events_with_directed_team_id_or_team_profile_markers": 0,
+    "events_with_native_match_url_marker": 199,
+    "events_with_round_marker_in_native_text_or_url": 199,
+    "latest_start_yyyymmdd": "20270515",
+    "properties": {
+      "CATEGORIES": 199,
+      "CLASS": 199,
+      "DESCRIPTION": 199,
+      "DTEND": 199,
+      "DTSTAMP": 199,
+      "DTSTART": 199,
+      "LAST-MODIFIED": 199,
+      "LOCATION": 199,
+      "SEQUENCE": 199,
+      "SUMMARY": 199,
+      "TRANSP": 199,
+      "UID": 199,
+      "URL": 199
+    },
+    "summary": {
+      "nonempty": 199,
+      "readable_team_pair_separator": 199
+    },
+    "verified_round_numbers": [
+      11,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+    ],
+    "vevents": 199
+  },
+  "candidate": null,
+  "checked_at": "2026-12-04T18:09:06.764804Z",
+  "clock_and_identification": {
+    "kickoff": "199 DTSTART timestamps end in Z. LOCATION is provided for all events; the source does not identify a separate IANA timezone for each venue.",
+    "participant_identity": "199 summaries include a pair of participant labels. The event fields and linked text do not provide directed native club IDs.",
+    "round": "199 event descriptions, URLs or other native fields mention a round. Extracted round numbers are 11 and 13 through 34.",
+    "source_event_key": "VCALENDAR VEVENT UID; 199 distinct values. All entries also include an official match link."
+  },
+  "competition": {
+    "competition_id": 911,
+    "competition_name": "Liga Portugal Betclic",
+    "display_name": "2026-2027",
+    "edition_code": "20262027",
+    "is_current": true
+  },
+  "coverage": {
+    "fixtures_certified_for_complete_stage_import": 0,
+    "timetable_events_with_uid": 199
+  },
+  "decision": "Keep as a verified official timetable for the supplied fixtures; zero fixtures imported as the complete 2026/27 stage.",
+  "edition_keys_related_to_published_expected_match_count": [],
+  "first_independent_feed_read": {
+    "bytes": 119117,
+    "http_status": 200,
+    "media_type": "application/octet-stream",
+    "page": "official_first_party_calendar_subscription",
+    "requested_at": "2026-12-04T18:06:50.964799Z",
+    "response_received_at": "2026-12-04T18:06:53.247901Z",
+    "sha256": "ef8df4fd6a6dab6fc7f13bdba46807ee045a384fedb051350f7a2d418a242a1c"
+  },
+  "format": "football11-official-subscription-stage-check-v1",
+  "missing": [
+    "Complete stage before the first supplied event and an official published stage total.",
+    "Native directed club IDs and per-venue IANA timezone on each fixture."
+  ],
+  "official_calendar_page": "https://www.ligaportugal.pt/calendar",
+  "official_published_expected_fixture_count": null,
+  "origin": "Liga Portugal",
+  "production_writes": 0,
+  "registered_entry": {
+    "html_competition_external_id": "ligaportugalbetclic",
+    "html_competition_id": 911,
+    "html_season_code": "20262027",
+    "html_season_is_current": true,
+    "season_label": "2026-2027"
+  },
+  "requests": [
+    {
+      "bytes": 1265425,
+      "http_status": 200,
+      "media_type": "text/html",
+      "page": "official_competition_rounds_and_subscription",
+      "requested_at": "2026-12-04T18:08:59.265011Z",
+      "response_received_at": "2026-12-04T18:09:03.551467Z",
+      "sha256": "a1388a4d52764fe0781c3b307bdc3f2579ac90e35342e47a157657224d600ac5"
+    },
+    {
+      "bytes": 119117,
+      "http_status": 200,
+      "media_type": "application/octet-stream",
+      "page": "verified_first_party_icalendar",
+      "requested_at": "2026-12-04T18:09:04.049118Z",
+      "response_received_at": "2026-12-04T18:09:06.447646Z",
+      "sha256": "ef8df4fd6a6dab6fc7f13bdba46807ee045a384fedb051350f7a2d418a242a1c"
+    }
+  ],
+  "same_body_sha256_as_previous": true,
+  "stage_rounds": {
+    "entries": 0,
+    "field_names": [],
+    "integer_labels_or_rounds": [],
+    "retained_field_shape": "list"
+  },
+  "state": "official_subscription_verified_complete_stage_unproven",
+  "subscription_pointers": {
+    "calendarIos": {
+      "ends_in_calendar_ics": true,
+      "explicit_google_public_ics_route": false,
+      "has_query": false,
+      "has_userinfo": false,
+      "registered_ligaportugal_hostname": true,
+      "scheme": "webcal",
+      "service": "registered_ligaportugal_origin",
+      "url_sha256": "a6cb613d7770e36c5489da12d9d2d6b72528f5e98af9fddfd8de135167fcd3aa"
+    },
+    "calendarWeb": {
+      "ends_in_calendar_ics": false,
+      "explicit_google_public_ics_route": false,
+      "has_query": true,
+      "has_userinfo": false,
+      "registered_ligaportugal_hostname": false,
+      "scheme": "https",
+      "service": "Google Calendar",
+      "url_sha256": "9898d9a3b9cdb6e85ce5c5bfd23cac7bca2912df7cfae93e37f58dfb19dfd63a"
+    }
+  },
+  "verification_artifact_emitted_at": "2026-12-04T18:10:34.051019Z"
+}
