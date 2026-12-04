@@ -1,0 +1,284 @@
+{
+  "format": "football11-verified-fixture-identity-bindings-v1",
+  "verified_at": "2026-12-04T17:41:09.058915Z",
+  "snapshot_at": "2026-12-04T17:40:34.563367Z",
+  "method": "Each side had one fixture at the exact league and kickoff. Verified the retained BSD fixture and all base and complementary Gamma entries against their raw SHA-256, source policy, HTTP status, request and receipt times, registered league and series, kickoff, directed club names and IDs, and exact event or game IDs. The tested mappings become available at verified_at.",
+  "fixtures": [
+    {
+      "league": "nor",
+      "kickoff": "2026-12-05T17:00:00.000000Z",
+      "bsd_event": 207139,
+      "gamma_game": "90107649",
+      "gamma_slug": "nor-vif-rbk-2026-12-05",
+      "season_id": 1230,
+      "bsd_league_id": 54,
+      "gamma_series_id": "10362",
+      "source_candidate_counts_at_kickoff": {
+        "bsd": 1,
+        "gamma": 1
+      },
+      "catalogue_completed_at": "2026-12-04T17:37:53.346548Z",
+      "sources": {
+        "bsd": {
+          "sha256": "b48c4ca85626ffad6b751fb91901fbdd3e528de99ee9f46ca0521f123cda4e9f",
+          "requested_at": "2026-12-04T17:01:33.370986Z",
+          "received_at": "2026-12-04T17:01:34.056335Z"
+        },
+        "gamma": {
+          "sha256": "51343d193eb272a0a7b3923047a79c10e482cd08e79faa80b8a231b6af9df256",
+          "requested_at": "2026-12-04T17:37:41.955606Z",
+          "received_at": "2026-12-04T17:37:47.370302Z"
+        }
+      },
+      "gamma_pages_containing_target": [
+        {
+          "sha256": "51343d193eb272a0a7b3923047a79c10e482cd08e79faa80b8a231b6af9df256",
+          "requested_at": "2026-12-04T17:37:41.955606Z",
+          "received_at": "2026-12-04T17:37:47.370302Z",
+          "gamma_event_ids": [
+            "1490772",
+            "1496119"
+          ]
+        }
+      ],
+      "gamma_event_ids": [
+        "1490772",
+        "1496119"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 2084,
+          "bsd_name": "Vålerenga IF",
+          "gamma_id": "119121",
+          "gamma_name": "Vålerenga Fotball"
+        },
+        "away": {
+          "bsd_id": 2078,
+          "bsd_name": "Rosenborg BK",
+          "gamma_id": "119112",
+          "gamma_name": "Rosenborg BK"
+        }
+      }
+    },
+    {
+      "league": "den",
+      "kickoff": "2026-12-05T16:00:00.000000Z",
+      "bsd_event": 221571,
+      "gamma_game": "90110703",
+      "gamma_slug": "den-agf-ran-2026-12-05",
+      "season_id": 1612,
+      "bsd_league_id": 84,
+      "gamma_series_id": "10363",
+      "source_candidate_counts_at_kickoff": {
+        "bsd": 1,
+        "gamma": 1
+      },
+      "catalogue_completed_at": "2026-12-04T17:37:53.345636Z",
+      "sources": {
+        "bsd": {
+          "sha256": "6d94cad3ccc1c871143a0998f0c05b72ce35016c0297ec27958d2e4aec0cc6cd",
+          "requested_at": "2026-12-04T17:01:35.867784Z",
+          "received_at": "2026-12-04T17:01:37.359097Z"
+        },
+        "gamma": {
+          "sha256": "7542b955b3fef162e7506f4f0f8fa405a9f52a7830df7fbde0a4763359e75eed",
+          "requested_at": "2026-12-04T17:37:42.070759Z",
+          "received_at": "2026-12-04T17:37:49.573217Z"
+        }
+      },
+      "gamma_pages_containing_target": [
+        {
+          "sha256": "7542b955b3fef162e7506f4f0f8fa405a9f52a7830df7fbde0a4763359e75eed",
+          "requested_at": "2026-12-04T17:37:42.070759Z",
+          "received_at": "2026-12-04T17:37:49.573217Z",
+          "gamma_event_ids": [
+            "1490431",
+            "1490692"
+          ]
+        }
+      ],
+      "gamma_event_ids": [
+        "1490431",
+        "1490692"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 2372,
+          "bsd_name": "AGF",
+          "gamma_id": "119140",
+          "gamma_name": "Aarhus GF"
+        },
+        "away": {
+          "bsd_id": 1373,
+          "bsd_name": "Randers FC",
+          "gamma_id": "119136",
+          "gamma_name": "Randers FC"
+        }
+      }
+    },
+    {
+      "league": "ere",
+      "kickoff": "2026-12-05T19:00:00.000000Z",
+      "bsd_event": 210927,
+      "gamma_game": "90111657",
+      "gamma_slug": "ere-az-psv-2026-12-05",
+      "season_id": 1268,
+      "bsd_league_id": 10,
+      "gamma_series_id": "10286",
+      "source_candidate_counts_at_kickoff": {
+        "bsd": 1,
+        "gamma": 1
+      },
+      "catalogue_completed_at": "2026-12-04T17:37:49.858800Z",
+      "sources": {
+        "bsd": {
+          "sha256": "84511fce240b8ba8a616c4349d6dc5e7af219be40f73700ace65abcad056a613",
+          "requested_at": "2026-12-04T17:00:15.551870Z",
+          "received_at": "2026-12-04T17:01:30.168964Z"
+        },
+        "gamma": {
+          "sha256": "22fa36578e36666e643a08b5fedb8197ff3b8ffb6b67189daeb0beaef2e7ef43",
+          "requested_at": "2026-12-04T17:37:34.250015Z",
+          "received_at": "2026-12-04T17:37:40.569796Z"
+        }
+      },
+      "gamma_pages_containing_target": [
+        {
+          "sha256": "22fa36578e36666e643a08b5fedb8197ff3b8ffb6b67189daeb0beaef2e7ef43",
+          "requested_at": "2026-12-04T17:37:34.250015Z",
+          "received_at": "2026-12-04T17:37:40.569796Z",
+          "gamma_event_ids": [
+            "1491375"
+          ]
+        }
+      ],
+      "gamma_event_ids": [
+        "1491375"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 180,
+          "bsd_name": "AZ Alkmaar",
+          "gamma_id": "115288",
+          "gamma_name": "AZ"
+        },
+        "away": {
+          "bsd_id": 115,
+          "bsd_name": "PSV Eindhoven",
+          "gamma_id": "115286",
+          "gamma_name": "PSV"
+        }
+      }
+    },
+    {
+      "league": "ere",
+      "kickoff": "2026-12-05T17:45:00.000000Z",
+      "bsd_event": 210932,
+      "gamma_game": "90111661",
+      "gamma_slug": "ere-spa-nec-2026-12-05",
+      "season_id": 1268,
+      "bsd_league_id": 10,
+      "gamma_series_id": "10286",
+      "source_candidate_counts_at_kickoff": {
+        "bsd": 1,
+        "gamma": 1
+      },
+      "catalogue_completed_at": "2026-12-04T17:37:49.858800Z",
+      "sources": {
+        "bsd": {
+          "sha256": "84511fce240b8ba8a616c4349d6dc5e7af219be40f73700ace65abcad056a613",
+          "requested_at": "2026-12-04T17:00:15.551870Z",
+          "received_at": "2026-12-04T17:01:30.168964Z"
+        },
+        "gamma": {
+          "sha256": "22fa36578e36666e643a08b5fedb8197ff3b8ffb6b67189daeb0beaef2e7ef43",
+          "requested_at": "2026-12-04T17:37:34.250015Z",
+          "received_at": "2026-12-04T17:37:40.569796Z"
+        }
+      },
+      "gamma_pages_containing_target": [
+        {
+          "sha256": "22fa36578e36666e643a08b5fedb8197ff3b8ffb6b67189daeb0beaef2e7ef43",
+          "requested_at": "2026-12-04T17:37:34.250015Z",
+          "received_at": "2026-12-04T17:37:40.569796Z",
+          "gamma_event_ids": [
+            "1490778"
+          ]
+        }
+      ],
+      "gamma_event_ids": [
+        "1490778"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 176,
+          "bsd_name": "Sparta Rotterdam",
+          "gamma_id": "115305",
+          "gamma_name": "Sparta Rotterdam"
+        },
+        "away": {
+          "bsd_id": 171,
+          "bsd_name": "NEC Nijmegen",
+          "gamma_id": "115294",
+          "gamma_name": "NEC"
+        }
+      }
+    },
+    {
+      "league": "scop",
+      "kickoff": "2026-12-05T17:30:00.000000Z",
+      "bsd_event": 211206,
+      "gamma_game": "90113947",
+      "gamma_slug": "scop-stm-hmi-2026-12-05",
+      "season_id": 1355,
+      "bsd_league_id": 13,
+      "gamma_series_id": "10674",
+      "source_candidate_counts_at_kickoff": {
+        "bsd": 1,
+        "gamma": 1
+      },
+      "catalogue_completed_at": "2026-12-04T17:37:40.852871Z",
+      "sources": {
+        "bsd": {
+          "sha256": "a96927cb16ae5433b2fa5ba31574080aea199c744dd3036826420b1b4a319e19",
+          "requested_at": "2026-12-04T17:01:32.245162Z",
+          "received_at": "2026-12-04T17:01:34.056817Z"
+        },
+        "gamma": {
+          "sha256": "650caee868b6ac7e6a546362c2cbabeb24437bbe01fdf76e8e479328d8e88bd7",
+          "requested_at": "2026-12-04T17:37:34.946253Z",
+          "received_at": "2026-12-04T17:37:37.861585Z"
+        }
+      },
+      "gamma_pages_containing_target": [
+        {
+          "sha256": "650caee868b6ac7e6a546362c2cbabeb24437bbe01fdf76e8e479328d8e88bd7",
+          "requested_at": "2026-12-04T17:37:34.946253Z",
+          "received_at": "2026-12-04T17:37:37.861585Z",
+          "gamma_event_ids": [
+            "1490763",
+            "1492512"
+          ]
+        }
+      ],
+      "gamma_event_ids": [
+        "1490763",
+        "1492512"
+      ],
+      "clubs": {
+        "home": {
+          "bsd_id": 230,
+          "bsd_name": "St. Mirren",
+          "gamma_id": "218341",
+          "gamma_name": "St Mirren FC"
+        },
+        "away": {
+          "bsd_id": 231,
+          "bsd_name": "Heart of Midlothian",
+          "gamma_id": "218333",
+          "gamma_name": "Heart of Midlothian FC"
+        }
+      }
+    }
+  ]
+}

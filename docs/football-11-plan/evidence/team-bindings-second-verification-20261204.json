@@ -1,0 +1,85 @@
+{
+  "format": "football11-registered-team-binding-replay-v1",
+  "observed_at": "2026-12-04T17:42:37.854861Z",
+  "source_verification": "team-identity-bindings-second-20261204.json",
+  "source_verification_sha256": "165daab3b5dcad98784dbda05fa0c0cd77faf001b1124e560d6e5cbe6afabbe4",
+  "previous_seven_effective_at": "2026-12-04T16:06:41.064636Z",
+  "before": "2026-12-04T17:41:09.058914Z",
+  "at_verification": "2026-12-04T17:41:09.058915Z",
+  "method": "Production schedule and market archives in one read-only transaction; compare the ordinary pilot._games output on each side of the verification time.",
+  "changed_provider_fixtures": [
+    {
+      "league": "den",
+      "fixture": "bsd:221571",
+      "gamma_game": "90110703",
+      "before": "no_verified_venue_mapping",
+      "at_verification": "bound",
+      "kickoff": "2026-12-05T16:00:00.000000Z",
+      "gamma_slug": "den-agf-ran-2026-12-05",
+      "redundant_venue_row_removed": true
+    },
+    {
+      "league": "ere",
+      "fixture": "bsd:210927",
+      "gamma_game": "90111657",
+      "before": "no_verified_venue_mapping",
+      "at_verification": "bound",
+      "kickoff": "2026-12-05T19:00:00.000000Z",
+      "gamma_slug": "ere-az-psv-2026-12-05",
+      "redundant_venue_row_removed": true
+    },
+    {
+      "league": "ere",
+      "fixture": "bsd:210932",
+      "gamma_game": "90111661",
+      "before": "no_verified_venue_mapping",
+      "at_verification": "bound",
+      "kickoff": "2026-12-05T17:45:00.000000Z",
+      "gamma_slug": "ere-spa-nec-2026-12-05",
+      "redundant_venue_row_removed": true
+    },
+    {
+      "league": "nor",
+      "fixture": "bsd:207139",
+      "gamma_game": "90107649",
+      "before": "no_verified_venue_mapping",
+      "at_verification": "bound",
+      "kickoff": "2026-12-05T17:00:00.000000Z",
+      "gamma_slug": "nor-vif-rbk-2026-12-05",
+      "redundant_venue_row_removed": true
+    },
+    {
+      "league": "scop",
+      "fixture": "bsd:211206",
+      "gamma_game": "90113947",
+      "before": "no_verified_venue_mapping",
+      "at_verification": "bound",
+      "kickoff": "2026-12-05T17:30:00.000000Z",
+      "gamma_slug": "scop-stm-hmi-2026-12-05",
+      "redundant_venue_row_removed": true
+    }
+  ],
+  "coalesced_venue_rows": 5,
+  "leagues": {
+    "den": {
+      "unmodified_other_fixture_keys": 6,
+      "before_native_games": 8,
+      "at_verification_native_games": 7
+    },
+    "ere": {
+      "unmodified_other_fixture_keys": 8,
+      "before_native_games": 12,
+      "at_verification_native_games": 10
+    },
+    "nor": {
+      "unmodified_other_fixture_keys": 8,
+      "before_native_games": 10,
+      "at_verification_native_games": 9
+    },
+    "scop": {
+      "unmodified_other_fixture_keys": 6,
+      "before_native_games": 8,
+      "at_verification_native_games": 7
+    }
+  }
+}
