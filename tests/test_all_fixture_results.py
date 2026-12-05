@@ -63,6 +63,16 @@ class FixtureResultsTests(unittest.TestCase):
             self.assertNotIn("unused_note", actual)
             self.assertIn("evidence_sha256", actual)
 
+        for schedule_sha in (None, "5"*64):
+            with self.subTest(schedule_sha=schedule_sha):
+                source = dict(data, evidence_sha256=None, schedule_receipt_sha256=schedule_sha,
+                              pregame_review=dict(review, seal=schedule_sha, evidence_binding="schedule_only"))
+                output = results.project_rows(self.now, {"eleven": {"fixture_forecasts": [source],
+                    "checked_at": self.stamp}}, self.public)
+                row, = output["fixture_results"]
+                self.assertEqual(row["probabilities"]["home"], "0.46")
+                self.assertFalse(row["pregame_review"]["eligible"])
+
     def test_no_quote_and_no_edge_still_publish_probability_and_explicit_verdict(self):
         for kind in ("registered_model", "research_baseline"):
             game = dict(self.game, forecast_status=kind)

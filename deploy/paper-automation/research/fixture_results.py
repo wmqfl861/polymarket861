@@ -202,7 +202,10 @@ def published_review(row, review, now):
             until = None
             if ok:
                 until = rules.instant(review["valid_until"])
-                if checked != 10 or not row.get("probabilities") or not at < until <= limit:
+                forecast_sha = row.get("evidence_sha256")
+                if (checked != 10 or not row.get("probabilities") or not at < until <= limit
+                        or not isinstance(forecast_sha, str) or not re.fullmatch(r"[a-f0-9]{64}", forecast_sha)
+                        or review["seal"] != forecast_sha or review.get("evidence_binding") == "schedule_only"):
                     raise ValueError("ineligible fixture review")
                 if now >= until:
                     ok, until, reasons = False, None, ["pregame_review_expired"]

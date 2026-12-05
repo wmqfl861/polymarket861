@@ -16,6 +16,7 @@ from .team_names import ALIASES
 
 LIMIT = 8 * 1024 * 1024
 CREDIT = league_press.CREDIT
+LEAD_AGE = timedelta(days=3)
 
 
 def _labels(db, leagues, at):
@@ -52,7 +53,7 @@ def _parse(raw, names, received):
         try:
             url = context_feeds._article_url(item.findtext("link"))
             indexed = store.instant(parsedate_to_datetime(item.findtext("pubDate") or ""))
-            if indexed > edition or not url or len(url) > 2048:
+            if not received - LEAD_AGE <= indexed <= edition or not url or len(url) > 2048:
                 continue
             parts = urlsplit(url)
         except (AttributeError, ValueError, TypeError, OverflowError):
@@ -122,10 +123,11 @@ def collect(db, client, leagues, *, clock=lambda: datetime.now(UTC)):
 def visible(db, game, at, side):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='team_news_leads'").fetchone():
         return []
-    since = store.iso(store.instant(at) - timedelta(days=3))
+    since = store.iso(store.instant(at) - LEAD_AGE)
     return [dict(key=key, observed_at=known, document=json.loads(raw)) for key, known, raw in db.execute(
         "SELECT key,known_at,document FROM team_news_leads WHERE league=? AND team=? AND known_at BETWEEN ? AND ? "
-        "ORDER BY known_at,key", (game["league"], game[side + "_id"], since, at))]
+        "AND CASE WHEN json_valid(document) THEN json_extract(document, '$.index_seen_at') END BETWEEN ? AND known_at "
+        "ORDER BY known_at,key", (game["league"], game[side + "_id"], since, at, since))]
 
 
 def apply(checks, db, game, at):

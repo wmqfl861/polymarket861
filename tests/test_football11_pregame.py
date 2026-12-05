@@ -210,6 +210,27 @@ class Football11PregameTests(unittest.TestCase):
         for raw, in self.db.execute("SELECT document FROM team_news_leads"):
             self.assertNotIn("midfielder", raw)
 
+    def test_fresh_rss_edition_and_local_receipt_cannot_refresh_an_old_lead(self):
+        self.schedule(NOW-timedelta(minutes=1), home_team="Alpha United", away_team="Beta Wanderers")
+        stamp = format_datetime(NOW, usegmt=True)
+        edge = NOW - timedelta(days=3)
+        items = "".join(
+            f"<item><title>Alpha United team news</title><link>https://example.org/sport/{label}</link>"
+            f"<pubDate>{format_datetime(indexed, usegmt=True)}</pubDate></item>"
+            for label, indexed in (("current", edge), ("old", edge-timedelta(seconds=1)), ("future", NOW+timedelta(days=1))))
+        rss = f"<rss><channel><lastBuildDate>{stamp}</lastBuildDate>{items}</channel></rss>".encode()
+        client = self.enterContext(httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, content=rss))))
+        report = news_discovery.collect(self.db, client, ["por"], clock=lambda:NOW)
+        self.assertEqual((report["index_rows"], report["team_links"]), (3, 1))
+        league, team, _, edition, known, sha, raw = self.db.execute("SELECT * FROM team_news_leads").fetchone()
+        for label, indexed in (("stale", edge-timedelta(days=365)), ("late", NOW+timedelta(seconds=1))):
+            doc = dict(json.loads(raw), index_seen_at=store.iso(indexed))
+            self.db.execute("INSERT INTO team_news_leads VALUES(?,?,?,?,?,?,?)",
+                            (league, team, label, edition, known, sha, store.canonical(doc)))
+        game = {"league": league, "home_id": team}
+        self.assertEqual(len(news_discovery.visible(self.db, game, store.iso(NOW), "home")), 1)
+        self.assertEqual(news_discovery.visible(self.db, game, store.iso(NOW+timedelta(seconds=1)), "home"), [])
+
     def test_corrupt_news_index_cannot_create_or_clear_a_team_observation(self):
         self.schedule(NOW-timedelta(minutes=1), home_team="Alpha United", away_team="Beta Wanderers")
         client = self.enterContext(httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200,content=b"<html/>"))))
