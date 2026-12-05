@@ -17,6 +17,7 @@ from polymarket861 import pregame_evidence, store
 
 import nba_evidence
 import nba_fixture_forecasts
+import nba_news_index
 
 def due_window(windows, now):
     """An early seal supersedes the old window. A missed deadline also supersedes it."""
@@ -119,6 +120,15 @@ def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC)
         groups[row["game_id"]].append(row)
 
     contexts, histories = {}, {}
+    lead_history = {store.iso(now): team_leads}
+    has_news_archive = archive is not None and nba_evidence._has_columns(
+        archive, "nba_news_leads", {"key", "team", "received", "sha", "item"})
+
+    def news_at(game, at):
+        stamp = store.iso(at)
+        if stamp not in lead_history:
+            lead_history[stamp] = nba_news_index.visible(archive, at) if has_news_archive else {}
+        return nba_news_index.fixture_summary(lead_history[stamp], game, at, has_news_archive)
 
     def history(at):
         stamp = store.iso(at)
@@ -146,8 +156,9 @@ def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC)
         review = pregame_evidence.fixture_review(context, sport="nba", game_id=game["game_id"],
             kickoff=game["kickoff"], home=game.get("home_abbr") or game["home"],
             away=game.get("away_abbr") or game["away"], seal=reference, now=now)
-        return dict(review, evidence_binding=binding, player_rotation=rotation,
-                    player_rotation_at_model_cutoff=(nba_evidence.rotation_at(records, game, cutoff) if active is not None else None))
+        return dict(review, evidence_binding=binding, player_rotation=rotation, team_news_index=news_at(game, now),
+                    player_rotation_at_model_cutoff=nba_evidence.rotation_at(records, game, cutoff) if active is not None else None,
+                    team_news_index_at_model_cutoff=news_at(game, cutoff) if active is not None else None)
 
     all_fixtures = nba_fixture_forecasts.snapshot(db, groups, due_window, now, horizon=horizon, assess=assess)
     if opened_review_snapshot:

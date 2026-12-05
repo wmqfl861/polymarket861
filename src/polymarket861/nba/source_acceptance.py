@@ -98,6 +98,84 @@ def _check(state, **evidence):
     }
 
 
+def _archived_page(db, game_id, digest, received, cutoff, *, home, away, kickoff, status):
+    """Validate the raw page and its completed, witnessed regular-season scan."""
+    row = db.execute("""SELECT r.available_at,b.body,c.finished,e.sha,e.manifest,r.id,r.query,c.scan_id,s.began
+        FROM nba_game_requests r JOIN nba_game_blobs b USING(sha)
+        JOIN nba_schedule_completions c ON c.scan_id=json_extract(r.query,'$.scan_id')
+        JOIN nba_schedule_scans s ON s.id=c.scan_id
+        JOIN nba_schedule_evidence e ON e.scan_id=c.scan_id
+        WHERE r.sha=? AND r.received_at=? AND s.began<=r.received_at AND r.available_at BETWEEN r.received_at AND ?
+          AND r.status=200 AND r.details='game_page' AND json_extract(r.query,'$.source')='balldontlie'
+          AND json_extract(r.query,'$.season_type')='regular' AND json_extract(r.query,'$.endpoint')=?
+          AND c.complete=1 AND c.state='ok' AND c.finished BETWEEN r.available_at AND ?""",
+        (digest, received, cutoff, data.BDL_URL, cutoff)).fetchone()
+    if row is None:
+        return None
+    available, packed, finished, scan_sha, scan_manifest, request_id, query, scan_id, began = row
+    if hashlib.sha256(scan_manifest.encode()).hexdigest() != scan_sha:
+        return None
+    try:
+        manifest = json.loads(scan_manifest)
+        quality = manifest["quality"]
+        zero_counts = ("quarantined_rows", "unidentified_rows", "pagination_errors", "overlapping_ids", "phase_mismatches")
+        if (manifest.get("complete") is not True or manifest.get("scan_id") != scan_id
+                or any(type(quality.get(k)) is not int or quality[k] != 0 for k in zero_counts)
+                or not any(r["id"] == request_id and r["sha"] == digest and r["received_at"] == received
+                           and r["query"] == query and r["status"] == 200 and r["details"] == "game_page"
+                           for r in manifest["requests"])):
+            return None
+        raw = zlib.decompress(packed)
+        if hashlib.sha256(raw).hexdigest() != digest:
+            return None
+        matches = [raw_game for raw_game in json.loads(raw)["data"] if isinstance(raw_game, dict)
+                   and type(raw_game.get("id")) is int and f"bdl:{raw_game['id']}" == game_id]
+        if len(matches) != 1:
+            return None
+        g = data.normalize_bdl(matches[0], "regular")
+        if not (g["stage"] == "regular" and g["home"] == home and g["away"] == away and g["status"] == status
+                and g["kickoff"] == kickoff and not g["play_observed"]):
+            return None
+    except (ValueError, KeyError, IndexError, TypeError, zlib.error):
+        return None
+    return {"page_sha256": digest, "page_available_at": available, "scan_sha256": scan_sha, "scan_began_at": began,
+            "scan_finished_at": finished, "home": g["home_abbr"], "away": g["away_abbr"]}
+
+
+def _natural_schedule(root, db, cutoff):
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if not {"nba_game_versions", "nba_game_requests", "nba_game_blobs", "nba_schedule_evidence",
+            "nba_schedule_completions", "nba_schedule_scans"} <= tables:
+        return None
+    rows = db.execute("""SELECT game_id FROM nba_game_versions WHERE source='balldontlie'
+        AND received_at<=? AND available_at<=? AND json_extract(payload,'$.status')='scheduled'
+        GROUP BY game_id HAVING COUNT(DISTINCT json_extract(payload,'$.kickoff'))>1""", (cutoff, cutoff))
+    changed, postponed = [], []
+    for change in _changes(root, {r[0] for r in rows}, cutoff):
+        pages = [_archived_page(db, change["game_id"], change[f"{side}_sha256"], change[f"{side}_received_at"], cutoff,
+                                home=change["home"], away=change["away"], kickoff=change[key], status="scheduled")
+                 for side, key in (("before", "previous_kickoff"), ("after", "kickoff"))]
+        if (not all(pages) or pages[0]["scan_sha256"] == pages[1]["scan_sha256"]
+                or pages[0]["scan_finished_at"] >= change["previous_kickoff"]
+                or pages[0]["scan_finished_at"] > change["after_received_at"]
+                or pages[1]["scan_finished_at"] >= change["kickoff"]):
+            continue
+        changed.append(dict(change, pages=pages))
+    rows = db.execute("""SELECT payload,sha,received_at,available_at FROM nba_game_versions WHERE source='balldontlie'
+        AND received_at<=? AND available_at<=? AND json_extract(payload,'$.status')='postponed'
+        ORDER BY game_id,version""", (cutoff, cutoff))
+    for payload, sha, received, available in rows:
+        g = json.loads(payload)
+        if g.get("stage_basis") not in ("provider_fields", "disjoint_phase_queries") or g.get("play_observed") is not False:
+            continue
+        page = _archived_page(db, g["game_id"], sha, received, cutoff, home=g["home"], away=g["away"],
+                              kickoff=g["kickoff"], status="postponed")
+        if page:
+            postponed.append({"game_id": g["game_id"], "received_at": received, "available_at": available, "page": page})
+    return {name: _check(True if rows else "not_observed", examples=rows[:8], count=len(rows))
+            for name, rows in (("reschedule_observed", changed), ("postponement_observed", postponed))}
+
+
 def _audit_range(root, name, scan, anchor):
     quality = scan["quality"]
     rows, pages = [], []
@@ -294,7 +372,8 @@ def verify_schedule(
 def admission_summary(root, through=None):
     cutoff = source_probes._cutoff(through, data._now())
     db = storage.open_existing(root)
-    report = None
+    report = natural = None
+    report_digest_valid = None
     try:
         if source_probes._table(db, "nba_schedule_acceptance"):
             r = db.execute(
@@ -302,7 +381,12 @@ def admission_summary(root, through=None):
                 (data._iso(cutoff),),
             ).fetchone()
             if r:
+                report_digest_valid = hashlib.sha256(r["report"].encode()).hexdigest() == r["sha"]
+            if r and report_digest_valid:
                 report = dict(json.loads(r["report"]), report_sha256=r["sha"])
+                if (report.get("reschedule_policy") == "same-teams-two-pregame-commits-v1"
+                        and report["state"] == "needs_observation"):
+                    natural = _natural_schedule(root, db, data._iso(cutoff))
     finally:
         if db:
             db.close()
@@ -310,17 +394,24 @@ def admission_summary(root, through=None):
         report
         and report.get("reschedule_policy") == "same-teams-two-pregame-commits-v1"
     )
-    schedule_state = (
-        report["state"] if report else "not_run" if data._key() else "missing_key"
-    )
+    if report_digest_valid is False:
+        schedule_state = "invalid_schedule_report_digest"
+    else:
+        schedule_state = report["state"] if report else "not_run" if data._key() else "missing_key"
     if report and report["verified"] and not current_proof:
         schedule_state = "reschedule_evidence_requires_rescan"
+    if (natural and {span["name"] for span in report["ranges"]} >= {"recent", "october", "previous_cup"}
+            and all(span["state"] == "ok" and span["checks"] and all(c["state"] == "pass" for c in span["checks"].values())
+                    for span in report["ranges"])
+            and all(natural[k]["state"] == "pass" or report["checks"][k]["state"] == "pass" for k in natural)):
+        schedule_state = "verified_with_natural_receipts"
     sources = source_probes.player_summary(root, cutoff)
     return {
         "as_of": data._iso(cutoff),
-        "schedule_verified": bool(report and report["verified"] and current_proof),
+        "schedule_verified": bool(report and report["verified"] and current_proof) or schedule_state == "verified_with_natural_receipts",
         "schedule_state": schedule_state,
         "schedule_checks": report,
+        "natural_schedule_checks": natural,
         "sources": sources,
         "eligible_player_sources": [
             source for source, item in sources.items() if item["source_verified"]

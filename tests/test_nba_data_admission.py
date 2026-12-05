@@ -347,6 +347,61 @@ class SourceAdmission(unittest.TestCase):
             )
             self.assertFalse(self.root.exists())
 
+    def test_natural_reschedule_uses_two_complete_originals_and_postponed_is_separate(self):
+        day = date(2026, 11, 3)
+        game_row = source_game(501, day, hour=21)
+        self.sync(day, {"regular": [game_row]})
+        earlier = data._iso(self.now)
+        self.advance(120)
+        self.sync(day, {"regular": [dict(game_row, datetime=f"{day}T23:00:00Z")]})
+        cutoff = data._iso(self.now)
+        with closing(storage.open_existing(self.root)) as db:
+            before = source_acceptance._natural_schedule(self.root, db, earlier)
+            after = source_acceptance._natural_schedule(self.root, db, cutoff)
+        self.assertEqual(before["reschedule_observed"]["count"], 0)
+        self.assertEqual(after["postponement_observed"]["count"], 0)
+        change, = after["reschedule_observed"]["examples"]
+        self.assertEqual(len({p["page_sha256"] for p in change["pages"]}), 2)
+        self.assertEqual(len({p["scan_sha256"] for p in change["pages"]}), 2)
+        self.advance(120)
+        self.sync(day, {"regular": [dict(game_row, postponed=True)]})
+        cutoff = data._iso(self.now)
+        with closing(storage.open_existing(self.root)) as db:
+            both = source_acceptance._natural_schedule(self.root, db, cutoff)
+        self.assertEqual(both["postponement_observed"]["count"], 1)
+        # Even a rehashed scan cannot claim missing quality or a request before the scan started.
+        with closing(storage.connect(self.root)) as db:
+            for condition in ("missing_field", "late_scan_begin"):
+                db.execute("BEGIN")
+                scan_id, raw = db.execute("SELECT scan_id,manifest FROM nba_schedule_evidence WHERE sha=?",
+                                          (change["pages"][1]["scan_sha256"],)).fetchone()
+                if condition == "missing_field":
+                    manifest = json.loads(raw)
+                    del manifest["quality"]["quarantined_rows"]
+                    raw = data._encoded(manifest)
+                    db.execute("UPDATE nba_schedule_evidence SET manifest=?,sha=? WHERE scan_id=?",
+                               (raw, hashlib.sha256(raw.encode()).hexdigest(), scan_id))
+                else:
+                    db.execute("UPDATE nba_schedule_scans SET began=? WHERE id=?", (cutoff, scan_id))
+                with self.subTest(condition=condition):
+                    self.assertEqual(source_acceptance._natural_schedule(self.root, db, cutoff)["reschedule_observed"]["count"], 0)
+                db.rollback()
+            db.execute("CREATE TABLE nba_schedule_acceptance(id INTEGER PRIMARY KEY,observed_at TEXT,sha TEXT,report TEXT)")
+            db.execute("INSERT INTO nba_schedule_acceptance VALUES(1,?,?,?)", (earlier, "0"*64,
+                       '{"verified":true,"state":"verified","reschedule_policy":"same-teams-two-pregame-commits-v1"}'))
+            db.commit()
+        with patch.object(data, "_now", self.clock):
+            invalid = source_acceptance.admission_summary(self.root)
+            self.assertEqual(invalid["schedule_state"], "invalid_schedule_report_digest")
+            self.assertFalse(invalid["schedule_verified"])
+        # A normalized version alone is insufficient after corruption of either source page.
+        with closing(storage.connect(self.root)) as db, db:
+            db.execute("UPDATE nba_game_blobs SET body=x'00' WHERE sha=?", (change["after_sha256"],))
+        with closing(storage.open_existing(self.root)) as db:
+            evidence = source_acceptance._natural_schedule(self.root, db, cutoff)
+        self.assertEqual(evidence["reschedule_observed"]["count"], 0)
+        self.assertEqual(evidence["postponement_observed"]["count"], 1)
+
     def terms(self, source, field=None):
         field = field or ("data.date" if source == "bigballs" else "date")
         terms = self.tmp / "terms.txt"

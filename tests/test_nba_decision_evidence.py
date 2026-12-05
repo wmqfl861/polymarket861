@@ -284,6 +284,27 @@ class NBADecisions(unittest.TestCase):
         self.assertEqual(sorted((team, row["topics"]) for (team,_), row in leads.items()),
                          [("DEN", ["availability"]), ("WAS", ["team_news"])])
 
+    def test_news_summary_replays_first_receipts_for_both_teams_and_unavailable_archives(self):
+        self.db.execute("CREATE TABLE nba_news_leads(edition TEXT,team TEXT,key TEXT,received TEXT,sha TEXT,item TEXT)")
+        link = {"url": "https://example.org/story", "topics": ["availability", "team_news"]}
+        def add(team, key, at, edition):
+            self.db.execute("INSERT INTO nba_news_leads VALUES(?,?,?,?,?,?)",
+                            (edition, team, key, store.iso(at), store.digest(edition), json.dumps(link)))
+        add("CHA","a",self.now-timedelta(days=4),"expired")
+        add("CHA","a",self.now,"rerun")
+        add("CHA","b",self.now-timedelta(hours=1),"home")
+        add("WAS","b",self.now,"both")
+        add("WAS","c",self.now+timedelta(seconds=1),"future")
+        earlier = self.now-timedelta(minutes=30)
+        old = index.fixture_summary(index.visible(self.db,earlier),self.game,earlier,True)
+        self.assertEqual((old["unique_team_leads"],old["leads_indexed_for_both_teams"]),(1,0))
+        report = index.fixture_summary(index.visible(self.db,self.now),self.game,self.now,True)
+        self.assertEqual((report["unique_team_leads"],report["leads_indexed_for_both_teams"]),(1,1))
+        self.assertEqual(report["teams"]["home"]["by_topic"]["availability"],1)
+        self.assertEqual(report["teams"]["away"]["first_received_at"],store.iso(self.now))
+        self.assertNotIn(link["url"],json.dumps(report))
+        self.assertIsNone(index.fixture_summary({},self.game,self.now,False)["unique_team_leads"])
+
     def test_early_manifest_mirror_checksum_and_same_url_revision(self):
         at = self.now + timedelta(minutes=14)
         edition = self.now.strftime("%Y%m%d%H%M%S")

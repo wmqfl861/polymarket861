@@ -150,8 +150,35 @@ def visible(db, cutoff):
     by_team = defaultdict(dict)
     start = store.iso(cutoff - timedelta(days=3))
     for key, team, at, sha, raw in db.execute(
-        "SELECT key,team,received,sha,item FROM nba_news_leads WHERE received BETWEEN ? AND ? ORDER BY received",
-        (start, store.iso(cutoff)),
+        """SELECT key,team,received,sha,item FROM (
+             SELECT key,team,received,sha,item,row_number() OVER (
+               PARTITION BY team,key ORDER BY received,sha,item) AS first_receipt
+             FROM nba_news_leads WHERE received<=?)
+           WHERE first_receipt=1 AND received>=? ORDER BY received,team,key""", (store.iso(cutoff), start),
     ):
         by_team[team].setdefault(key, dict(json.loads(raw), key=key, observed_at=at, sha256=sha))
     return {team: list(items.values()) for team, items in by_team.items()}
+
+
+def fixture_summary(by_team, game, cutoff, archive_available):
+    """Summarize the registered metadata leads. Each team and index revision counts once."""
+    sides, keys = {}, {}
+    for side in ("home", "away"):
+        team = game.get(side + "_abbr")
+        entries = {r["key"]: r for r in by_team.get(team, ())}
+        keys[side] = set(entries)
+        if not team or not archive_available:
+            sides[side] = {"state": "team_identity_unknown" if not team else "archive_unavailable"}
+            continue
+        topics = {k: sum(k in r["topics"] for r in entries.values()) for k in TOPICS}
+        receipts = sorted((key, r["observed_at"], r["sha256"]) for key, r in entries.items())
+        clocks = sorted(r["observed_at"] for r in entries.values())
+        sides[side] = {"state": "leads_observed" if entries else "no_indexed_team_leads",
+                       "unique_leads": len(entries), "by_topic": topics,
+                       "first_received_at": clocks[0] if clocks else None,
+                       "last_received_at": clocks[-1] if clocks else None,
+                       "receipts_sha256": store.digest(receipts)}
+    return {"schema": "nba-team-news-index-v1", "as_of": store.iso(cutoff), "window_hours": 72,
+            "teams": sides, "unique_team_leads":len(keys["home"] | keys["away"]) if archive_available else None,
+            "leads_indexed_for_both_teams":len(keys["home"] & keys["away"]) if archive_available else None,
+            "article_publication_times_verified": False, "player_facts_applied": 0}
