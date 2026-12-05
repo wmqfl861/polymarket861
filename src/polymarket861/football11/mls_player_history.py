@@ -5,7 +5,7 @@ import json
 import math
 import zlib
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, timedelta
 from urllib.parse import urlencode
 
 from ..store import digest, instant, iso, now_utc
@@ -15,6 +15,7 @@ from .http import ORIGINS, Reader, client
 
 LICENSE_TEXT = "Data returned by this API is licensed under [CC BY-SA 4.0](https://spdx.org/licenses/CC-BY-SA-4.0.html)."
 POSITIONS = {"GK", "CB", "FB", "DM", "CM", "AM", "W", "ST"}
+PLAYER_RESPONSE_LIMIT = 10000
 
 
 def _requests(start, end):
@@ -35,6 +36,27 @@ def _license(spec):
     if (not isinstance(info, dict) or info.get("title") != "American Soccer Analysis API"
             or LICENSE_TEXT not in str(info.get("description", "")).splitlines()):
         raise ValueError("ASA grant for the returned data requires verification")
+
+
+def _player_pages(start, end, get):
+    """A full response at the observed limit is only a reason to subdivide."""
+    rows = get(_requests(start, end)[2])
+    if not isinstance(rows, list):
+        raise ValueError("expected ASA player observations")
+    if len(rows) < PLAYER_RESPONSE_LIMIT:
+        return rows
+    first, last = date.fromisoformat(start), date.fromisoformat(end)
+    if first == last:
+        raise ValueError("ASA player response reaches the limit for a single date")
+    midpoint = first + (last - first) // 2
+    left = _player_pages(start, midpoint.isoformat(), get)
+    right = _player_pages((midpoint + timedelta(days=1)).isoformat(), end, get)
+    children = left + right
+    # Keep the unchanged parent rows as a cross-check on the two later editions.
+    by_identity = {(_identifier(r, "game_id"), _identifier(r, "player_id")): r for r in children}
+    if any(by_identity.get((_identifier(r, "game_id"), _identifier(r, "player_id"))) != r for r in rows):
+        raise ValueError("ASA split responses disagree with the original capped edition")
+    return children
 
 
 def _read(db, request, receipt, cutoff):
@@ -104,7 +126,7 @@ def profiles(game_rows, player_rows, start, end, received):
     if not isinstance(game_rows, list) or not isinstance(player_rows, list):
         raise ValueError("expected ASA match and player arrays")
     games, used, exclusions = _games(game_rows, start, end, received)
-    samples, seen, teams_with_rows = defaultdict(list), set(), set()
+    samples, seen, team_game_sizes = defaultdict(list), set(), Counter()
     skipped = Counter()
     for row in player_rows:
         event, player = _identifier(row, "game_id"), _identifier(row, "player_id")
@@ -126,7 +148,7 @@ def profiles(game_rows, player_rows, start, end, received):
             continue
         stage = "knockout" if game["knockout_game"] else "league"
         samples[game["season_name"], stage, team, role, player].append((minutes, xg, xa))
-        teams_with_rows.add((event, team))
+        team_game_sizes[event, team] += 1
     rows = []
     for (season, stage, team, role, player), observations in sorted(samples.items()):
         minutes = sum(o[0] for o in observations)
@@ -134,7 +156,8 @@ def profiles(game_rows, player_rows, start, end, received):
                          minutes=minutes, nonpenalty_xg_per90=math.fsum(o[1] for o in observations)*90/minutes,
                          nonpenalty_xa_per90=math.fsum(o[2] for o in observations)*90/minutes))
     return {"games_received": len(games), "eligible_finals": len(used), "game_exclusions": dict(exclusions),
-            "team_games_with_observed_minutes": len(teams_with_rows), "eligible_team_games": 2 * len(used),
+            "team_games_with_observed_minutes": len(team_game_sizes), "eligible_team_games": 2 * len(used),
+            "team_games_with_eleven_or_more_players": sum(count >= 11 for count in team_game_sizes.values()),
             "player_rows_received": len(player_rows), "player_row_exclusions": dict(skipped),
             "positive_minute_appearances": sum(r["games"] for r in rows),
             "distinct_players": len({r["player"] for r in rows}), "profiles_sha256": digest(rows), "profiles": rows}
@@ -168,21 +191,37 @@ def command(args):
             receipts = []
             with client() as connection:
                 reader = Reader(db, connection)
-                for subject, path, params in requests:
+                def fetch(request):
+                    subject, path, params = request
                     response = reader.get("asa", subject, path, params)
                     if response.state != "ok":
                         raise ValueError(f"ASA {subject} {response.transport_error or response.state} (receipt {response.id})")
-                    if subject == "mls:license":
-                        _license(response.data)
                     receipts.append(response.id)
+                    return response.data
+
+                _license(fetch(requests[0]))
+                fetch(requests[1])
+                _player_pages(args.start_date, args.end_date, fetch)
         cutoff = iso(args.as_of or now_utc())
         db.execute("BEGIN")
-        originals = [_read(db, req, rid, cutoff) for req, rid in zip(requests, receipts, strict=True)]
-    evidence = [meta for _, meta in originals]
-    if any(a["received_at"] > b["requested_at"] for a, b in zip(evidence, evidence[1:])):
-        raise ValueError("expected the ASA license, then fixtures, then player observations")
-    _license(originals[0][0])
-    report = profiles(originals[1][0], originals[2][0], args.start_date, args.end_date, evidence[1]["received_at"])
+        ids, evidence = iter(receipts), []
+
+        def archived(request):
+            rid = next(ids, None)
+            if rid is None:
+                raise ValueError("missing ASA receipt for " + request[0])
+            body, proof = _read(db, request, rid, cutoff)
+            if evidence and evidence[-1]["received_at"] > proof["requested_at"]:
+                raise ValueError("ASA receipts have overlapping or reversed clocks")
+            evidence.append(proof)
+            return body
+
+        _license(archived(requests[0]))
+        games = archived(requests[1])
+        players = _player_pages(args.start_date, args.end_date, archived)
+        if next(ids, None) is not None:
+            raise ValueError("unexpected extra ASA receipt")
+    report = profiles(games, players, args.start_date, args.end_date, evidence[1]["received_at"])
     if args.replacement:
         report["replacement"] = replacement(report["profiles"], args.replacement, args.minutes)
     return {"recipe": "asa-mls-attacking-minutes-v1", "scope": "descriptive_historical_player_input",

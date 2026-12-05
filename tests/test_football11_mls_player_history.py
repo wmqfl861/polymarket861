@@ -88,3 +88,23 @@ class MLSPlayerHistoryTests(unittest.TestCase):
         report = history.profiles([game], self.players, self.start, self.end, iso("2026-11-01T20:00:02Z"))
         self.assertEqual(report["game_exclusions"], {"unverified_final_clock": 1})
         self.assertEqual(report["profiles"], [])
+
+    def test_exactly_full_player_response_requires_complete_disjoint_subintervals(self):
+        dates = []
+        def response(request):
+            params = request[2]
+            interval = (params["start_date"], params["end_date"])
+            dates.append(interval)
+            return self.players if len(dates) == 1 else [self.players[len(dates) - 2]]
+
+        with patch.object(history, "PLAYER_RESPONSE_LIMIT", 2):
+            results = history._player_pages(self.start, self.end, response)
+            self.assertEqual(dates, [(self.start, self.end), (self.start, "2026-11-15"), ("2026-11-16", self.end)])
+            self.assertEqual(results, self.players)
+            with self.assertRaisesRegex(ValueError, "single date"):
+                history._player_pages(self.start, self.start, lambda req: [1, 2])
+            with self.assertRaisesRegex(ValueError, "missing ASA receipt"):
+                history.command(self.args)
+            versions = iter([self.players, [self.players[0]], [dict(self.players[1], xgoals=0.7)]])
+            with self.assertRaisesRegex(ValueError, "disagree"):
+                history._player_pages(self.start, self.end, lambda req: next(versions))
