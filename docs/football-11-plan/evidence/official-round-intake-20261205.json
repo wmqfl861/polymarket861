@@ -1,0 +1,126 @@
+{
+  "format": "football11-verified-official-round-intake-v1",
+  "isolated_registered_cli": {
+    "duplicate_rows": 0,
+    "environment": "installed CLI launcher and candidate checkout; isolated football11 database",
+    "full_stage_rows": 0,
+    "initial_import_versions": 26,
+    "measured_at": "2026-12-05T08:04:45.445684Z",
+    "production_database_changed": false,
+    "retry_new_versions": 0,
+    "status": {
+      "bel1": {
+        "before_registration_visible": false,
+        "complete_rounds": 4,
+        "earliest_source_received_at": "2026-12-04T15:53:57.046695Z",
+        "fixtures": 36,
+        "full_stage_denominator": null,
+        "latest_source_received_at": "2026-12-04T15:59:08.057092Z",
+        "registered_at": "2026-12-05T08:04:44.457140Z",
+        "registered_before_round_fixtures": 36,
+        "registered_before_round_numbers": [
+          "14",
+          "15",
+          "16",
+          "17"
+        ],
+        "round_document_set_sha256": "b5e841d10eca653d16d30e61ae6fb2f5055e4a63cc5914c2f438a6628c6cbccf",
+        "scope": "verified_official_rounds",
+        "source_before_round_fixtures": 36,
+        "source_before_round_numbers": [
+          "14",
+          "15",
+          "16",
+          "17"
+        ]
+      },
+      "ere": {
+        "before_registration_visible": false,
+        "complete_rounds": 22,
+        "earliest_source_received_at": "2026-12-04T15:58:08.047314Z",
+        "fixtures": 198,
+        "full_stage_denominator": null,
+        "latest_source_received_at": "2026-12-04T15:58:08.047314Z",
+        "registered_at": "2026-12-05T08:04:44.457140Z",
+        "registered_before_round_fixtures": 63,
+        "registered_before_round_numbers": [
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "33",
+          "34"
+        ],
+        "round_document_set_sha256": "a3e0a29166a6e5ab7ac8950ff44dc15e12b82883baee0d411074b64f1f35dc0e",
+        "scope": "verified_official_rounds",
+        "source_before_round_fixtures": 72,
+        "source_before_round_numbers": [
+          "15",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "33",
+          "34"
+        ]
+      }
+    }
+  },
+  "mutated_production_database": false,
+  "ordinary_import": "pm861 --data-dir \"$study\" football11 official-round-import --file \"$bundle\" --originals \"$originals\"",
+  "ordinary_status": "pm861 --data-dir \"$study\" football11 status --league ere bel1",
+  "point_in_time_scope": "Source receipt and first local registration are separate clocks. Coverage is published at or after local registration. Historical rounds retain their measured as-of times. The full-stage register is independent.",
+  "source_and_normalized_fixture_reconciliation": {
+    "as_of": "2026-12-05T08:02:53.056112+00:00",
+    "bundle_sha256": "df53a4cb589f4afdc1222d05d484dbb040e8a7ccd1889bcdf6061020c4ace365",
+    "duplicate_ids": 0,
+    "independently_rebuilt_directed_fixture_rows": {
+      "bel1": 36,
+      "ere": 198
+    },
+    "league_round_identity_kickoff_differences": 0,
+    "original_bytes_by_sha256": {
+      "40caa29db770eeb1bde7e166282cc73f2b18814852816a742e2e43016940e828": 38953,
+      "550009318c76c2a5ed738d8d030e438193a64ee4af2269737fc6d34f39fba7fd": 38962,
+      "66507396b068321a47f0ff0f4a5f12d19861825fa05290f6d8d2f908236a83e2": 239207,
+      "86d19801e03ae07cae6d95e6e9427d0963e59258451f7a9475be325d898d89fa": 38953,
+      "c52450da99eff3c2b672faf14563c50d63339845bb5206a97e2fbdf79af9d8d3": 290805
+    },
+    "original_http_body_count": 5,
+    "original_http_bytes": 646880,
+    "verified_rounds": {
+      "bel1": [
+        "14",
+        "15",
+        "16",
+        "17"
+      ],
+      "ere": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "33",
+        "34"
+      ]
+    }
+  }
+}

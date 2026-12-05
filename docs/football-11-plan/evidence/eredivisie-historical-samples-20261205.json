@@ -1,0 +1,168 @@
+{
+  "completed_at": "2026-12-05T08:35:17.658179Z",
+  "format": "football11-official-historical-regular-samples-v1",
+  "league": "ere",
+  "protocol": {
+    "allocation": "100 per season, stratified by local match month and stage, proportional with largest remainder and lexical ties",
+    "installed_commands": [
+      "pm861 --data-dir \"$isolated_study\" football11 calendar-import --file \"$calendar\"",
+      "pm861 --data-dir \"$isolated_study\" football11 history-sample --league ere --season <2024-25 or 2025-26> --stage regular-season"
+    ],
+    "local_archive_members": [
+      "ere-<season>/fixtures.body",
+      "ere-<season>/fixtures.receipt.json",
+      "ere-<season>/regular-season.json",
+      "ere-<season>/registration.json",
+      "ere-<season>/history-sample.json"
+    ],
+    "name": "football11-hist-v1",
+    "sample_clock": "Both complete sample lists were frozen before any subsequent personnel-field request.",
+    "seed": "football11-hist-v1|ere|<season>|regular-season|<official_id>"
+  },
+  "scope": {
+    "clocks": "The fixture times are retrospective match instants. HTTP Date and Last-Modified describe the response and file. The project first received both complete historical bodies in December 2026. The separate historical research register records its own later local registration time.",
+    "field_requests": 0,
+    "historical_personnel_field_counts": null,
+    "history_only_db_counts": {
+      "calendars": 2,
+      "club_rights": 0,
+      "receipts": 0,
+      "scans": 0,
+      "slots": 0
+    },
+    "known_historical_bsd_ids_in_draw": 0,
+    "live_calendar_writes": 0,
+    "neutral_flag_published_in_fixture_json": false,
+    "ordinary_installed_revision": "15116e3173f9d24fe77625b17d1a68627272c6a2",
+    "physical_stadium_location_published_in_fixture_json": false,
+    "regular_seasons_checked": 2,
+    "source_mirror": "restricted local research archive",
+    "source_publication_timestamp": null,
+    "venue_timezone_basis": "Official offset and date on each fixture agree with Europe/Amsterdam, including CET and CEST. Stadium name and neutral status are stored as null."
+  },
+  "seasons": {
+    "2024-25": {
+      "first_regular_kickoff": "2024-08-09T20:00:00+02:00",
+      "identical_repeat": true,
+      "independent_selection_differences": 0,
+      "last_regular_kickoff": "2025-05-18T14:30:00+02:00",
+      "official_rounds": 34,
+      "outside_regular_stage_count": 3,
+      "outside_regular_stage_source_group": 35,
+      "regular_fixtures": 306,
+      "regular_month_sizes": {
+        "2024-08": 30,
+        "2024-09": 31,
+        "2024-10": 28,
+        "2024-11": 32,
+        "2024-12": 31,
+        "2025-01": 26,
+        "2025-02": 30,
+        "2025-03": 33,
+        "2025-04": 31,
+        "2025-05": 34
+      },
+      "regular_stage_sha256": "0205d3b458a3178bcf36a7c1cedbdb537e899d9cf6576afc0a583f1786dcb303",
+      "sample_cli_stdout_sha256": "41832e7a9ff43d1d558859ea4483b29d29c411b9d6dc91e19af304f0b784526b",
+      "sample_size": 100,
+      "selected_per_month": {
+        "2024-08": 10,
+        "2024-09": 10,
+        "2024-10": 9,
+        "2024-11": 10,
+        "2024-12": 10,
+        "2025-01": 9,
+        "2025-02": 10,
+        "2025-03": 11,
+        "2025-04": 10,
+        "2025-05": 11
+      },
+      "source": {
+        "actual_received_at": "2026-12-05T08:23:34.239695Z",
+        "bytes": 333651,
+        "final_url": "https://eredivisie.com/seasons/2024-2025/EredivisieEN/fixtures.json",
+        "media_type": "application/json",
+        "requested_at": "2026-12-05T08:23:31.537892Z",
+        "sha256": "b570f22be6f27573c01f5f0979b828690e66d234719df735a3707f8e1e6843d8",
+        "source_last_modified": "Thu, 03 Dec 2026 08:23:32 GMT",
+        "source_response_date": "Sat, 05 Dec 2026 08:23:32 GMT",
+        "source_url": "https://eredivisie.com/seasons/2024-2025/EredivisieEN/fixtures.json",
+        "status": 200,
+        "transport_outcome": "official_json"
+      },
+      "source_http_receipt_sha256": "da4c109752450e7433dda5b46ec265d52c272ccb7b8237dda76ba27a16810653",
+      "source_total_fixtures": 309,
+      "stratified_draw_sha256": "a67bfe6653d4164e97829623c165cde89d7b091c802957cdf1ddb9804e5e8589",
+      "study_registration_at": "2026-12-05T08:28:54.937495Z",
+      "unique_clubs": 18,
+      "unique_directed_pairs": 306
+    },
+    "2025-26": {
+      "first_regular_kickoff": "2025-08-08T20:00:00+02:00",
+      "identical_repeat": true,
+      "independent_selection_differences": 0,
+      "last_regular_kickoff": "2026-05-17T14:30:00+02:00",
+      "official_rounds": 34,
+      "outside_regular_stage_count": 3,
+      "outside_regular_stage_source_group": 35,
+      "regular_fixtures": 306,
+      "regular_month_sizes": {
+        "2025-08": 34,
+        "2025-09": 29,
+        "2025-10": 28,
+        "2025-11": 34,
+        "2025-12": 27,
+        "2026-01": 30,
+        "2026-02": 38,
+        "2026-03": 32,
+        "2026-04": 27,
+        "2026-05": 27
+      },
+      "regular_stage_sha256": "ca46cdfeab5f52af27fdf12c2e33b64f15604d8b612323ccc3af01087c3a16dd",
+      "sample_cli_stdout_sha256": "da3dc66077ed19b2825af45328e648d2f6955507f786bf9a00ce9ff197df66f9",
+      "sample_size": 100,
+      "selected_per_month": {
+        "2025-08": 11,
+        "2025-09": 10,
+        "2025-10": 9,
+        "2025-11": 11,
+        "2025-12": 9,
+        "2026-01": 10,
+        "2026-02": 12,
+        "2026-03": 10,
+        "2026-04": 9,
+        "2026-05": 9
+      },
+      "source": {
+        "actual_received_at": "2026-12-05T08:20:26.763805Z",
+        "bytes": 331891,
+        "final_url": "https://eredivisie.com/seasons/2025-2026/EredivisieEN/fixtures.json",
+        "media_type": "application/json",
+        "requested_at": "2026-12-05T08:20:23.158063Z",
+        "sha256": "53483fe0c31cd0f585c036523bf40b4cceef4544738a749b8848f4bfbd75f8fd",
+        "source_last_modified": "Thu, 03 Dec 2026 08:23:32 GMT",
+        "source_response_date": "Sat, 05 Dec 2026 08:20:25 GMT",
+        "source_url": "https://eredivisie.com/seasons/2025-2026/EredivisieEN/fixtures.json",
+        "status": 200,
+        "transport_outcome": "official_json"
+      },
+      "source_http_receipt_sha256": "f637400f2a810e0a605cb792d6f6301603bab11ecb6cc71ab869036fb029c831",
+      "source_total_fixtures": 309,
+      "stratified_draw_sha256": "af9b8c556ac2277137ddfd8a53148ba1721b966d3d04c9d5e05ea39446c4cc9b",
+      "study_registration_at": "2026-12-05T08:32:49.549465Z",
+      "unique_clubs": 18,
+      "unique_directed_pairs": 306
+    }
+  },
+  "source_route_evidence": {
+    "clubs_each_round": 18,
+    "fixtures_module_sha256": "88c9b58e26f48a7da1fbe58e691a67236d211d99bcbd828c4006287c05143245",
+    "fixtures_module_url": "https://eredivisie.com/build/js/fixtures-overview.build.js?v=092323",
+    "matches_each_round": 9,
+    "official_page": "https://eredivisie.com/competition/fixtures/",
+    "official_page_sha256": "769b28fe84a2066f9f752331fd6d1ccd25c2f1eec27ea655a8ca0bb33e99dc6d",
+    "outside_stage": "The three matches in source round 35 are outside the registered regular season.",
+    "regular_rounds": "1 through 34",
+    "source_rounds_per_season": 35
+  }
+}
