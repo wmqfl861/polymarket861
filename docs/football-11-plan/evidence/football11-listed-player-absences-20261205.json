@@ -1,0 +1,216 @@
+{
+  "schema": "football11-listed-player-absences-readback-v1",
+  "fixtures": [
+    {
+      "kickoff_utc": "2026-12-04T20:15:00.000000Z",
+      "league": "por",
+      "lineup_received_utc": "2026-12-04T20:14:45.043330Z",
+      "lineup_sha256": "e6b862c076bf2b0941dae3b5775be9ddc80dcbcb7ec82f72c077641752822ff0",
+      "lineup_source_updated_utc": "2026-12-04T19:24:19.000000Z",
+      "lineup_status": "confirmed",
+      "public_fixture_id": 215590,
+      "schedule_receipt_sha256": "ffdef3389ab6738a6b5b553843ff60a8f569777fe2ca0301e33cacc1d4a5c029",
+      "teams": {
+        "away": {
+          "listed": {
+            "identified_players": 2,
+            "probability_adjustment": "none",
+            "scope": "listed_players_only",
+            "source_facts_verified": true,
+            "status_counts": {
+              "suspended": 2
+            },
+            "unclassified_rows": 0
+          },
+          "source_list_rows": 2,
+          "team_assessment_reason": "unpriced_reported_absence",
+          "team_assessment_state": "unassessed",
+          "team_assessment_verified": false
+        },
+        "home": {
+          "listed": {
+            "identified_players": 1,
+            "probability_adjustment": "none",
+            "scope": "listed_players_only",
+            "source_facts_verified": true,
+            "status_counts": {
+              "injured": 1
+            },
+            "unclassified_rows": 0
+          },
+          "source_list_rows": 1,
+          "team_assessment_reason": "unpriced_reported_absence",
+          "team_assessment_state": "unassessed",
+          "team_assessment_verified": false
+        }
+      }
+    },
+    {
+      "kickoff_utc": "2026-12-05T08:40:00.000000Z",
+      "league": "aus",
+      "lineup_received_utc": "2026-12-05T08:30:49.453756Z",
+      "lineup_sha256": "0eed7ea6809a897e7c2e108c2a07d4991a3f8217dff787bf5e7e2533071ba9e9",
+      "lineup_source_updated_utc": "2026-12-05T07:25:12.000000Z",
+      "lineup_status": "confirmed",
+      "public_fixture_id": 607437,
+      "schedule_receipt_sha256": "beb4b72f65ad09c48f81e3ffe4334aa1cea43b0419041f4513260491b44ba4fc",
+      "teams": {
+        "away": {
+          "listed": {
+            "identified_players": 0,
+            "probability_adjustment": "none",
+            "scope": "listed_players_only",
+            "source_facts_verified": false,
+            "status_counts": {},
+            "unclassified_rows": 0
+          },
+          "source_list_rows": 0,
+          "team_assessment_reason": "empty_provider_list_without_team_review",
+          "team_assessment_state": "unknown",
+          "team_assessment_verified": false
+        },
+        "home": {
+          "listed": {
+            "identified_players": 0,
+            "probability_adjustment": "none",
+            "scope": "listed_players_only",
+            "source_facts_verified": false,
+            "status_counts": {},
+            "unclassified_rows": 0
+          },
+          "source_list_rows": 0,
+          "team_assessment_reason": "empty_provider_list_without_team_review",
+          "team_assessment_state": "unknown",
+          "team_assessment_verified": false
+        }
+      }
+    },
+    {
+      "kickoff_utc": "2026-12-05T06:00:00.000000Z",
+      "league": "jap",
+      "lineup_received_utc": "2026-12-05T05:45:01.666616Z",
+      "lineup_sha256": "5a61cec43774720723b79ae268c6fe3e0ae1cdd27d1c33509e6f93649be640f1",
+      "lineup_source_updated_utc": "2026-12-05T05:23:06.000000Z",
+      "lineup_status": "confirmed",
+      "public_fixture_id": 212355,
+      "schedule_receipt_sha256": "e19684e10052a07142289962843182c0f1a8b2ab744008cf46d8a71568315ede",
+      "teams": {
+        "away": {
+          "listed": {
+            "identified_players": 0,
+            "probability_adjustment": "none",
+            "scope": "listed_players_only",
+            "source_facts_verified": false,
+            "status_counts": {},
+            "unclassified_rows": 0
+          },
+          "source_list_rows": 0,
+          "team_assessment_reason": "empty_provider_list_without_team_review",
+          "team_assessment_state": "unknown",
+          "team_assessment_verified": false
+        },
+        "home": {
+          "listed": {
+            "identified_players": 0,
+            "probability_adjustment": "none",
+            "scope": "listed_players_only",
+            "source_facts_verified": false,
+            "status_counts": {},
+            "unclassified_rows": 0
+          },
+          "source_list_rows": 0,
+          "team_assessment_reason": "empty_provider_list_without_team_review",
+          "team_assessment_state": "unknown",
+          "team_assessment_verified": false
+        }
+      }
+    },
+    {
+      "kickoff_utc": "2026-12-05T05:00:00.000000Z",
+      "league": "kor",
+      "lineup_received_utc": "2026-12-05T04:59:13.453163Z",
+      "lineup_sha256": "8392ae97952691142708f6780a7261894fc1d011b6714ebae2ba5189511d142d",
+      "lineup_source_updated_utc": "2026-12-05T04:59:09.000000Z",
+      "lineup_status": "confirmed",
+      "public_fixture_id": 643058,
+      "schedule_receipt_sha256": "1dad3989db42e661e38c3eff8c38532980f5ff56884ee831c3a34d6e00fdf49c",
+      "teams": {
+        "away": {
+          "listed": {
+            "identified_players": 0,
+            "probability_adjustment": "none",
+            "scope": "listed_players_only",
+            "source_facts_verified": false,
+            "status_counts": {},
+            "unclassified_rows": 0
+          },
+          "source_list_rows": 0,
+          "team_assessment_reason": "empty_provider_list_without_team_review",
+          "team_assessment_state": "unknown",
+          "team_assessment_verified": false
+        },
+        "home": {
+          "listed": {
+            "identified_players": 0,
+            "probability_adjustment": "none",
+            "scope": "listed_players_only",
+            "source_facts_verified": false,
+            "status_counts": {},
+            "unclassified_rows": 0
+          },
+          "source_list_rows": 0,
+          "team_assessment_reason": "empty_provider_list_without_team_review",
+          "team_assessment_state": "unknown",
+          "team_assessment_verified": false
+        }
+      }
+    }
+  ],
+  "verified_at_utc": "2026-12-05T09:48:21.650176Z",
+  "code_revision": "263a1e61c423e9be0e3863373ddb2a2336cca494",
+  "procedure": {
+    "source": "project football11 archive opened mode=ro with PRAGMA query_only=ON",
+    "at": "Each fixture was evaluated at the locally recorded pre-kickoff arrival of its selected lineup. The later readback clock records execution only.",
+    "input_validation": "The native reader checked fixture identity, uninterrupted active schedule version, receipt times, local research permission, lineup index, uncompressed SHA-256 and source update time.",
+    "selection": "One previously archived confirmed receipt per league in four distinct leagues. These examples do not estimate eleven-league coverage.",
+    "entry_points": [
+      "polymarket861.football11.lineup_replay._schedule",
+      "polymarket861.football11.pregame._latest_sheet",
+      "polymarket861.football11.pilot._games",
+      "polymarket861.football11.fixture_forecasts.pregame_review",
+      "fixture_results.published_review"
+    ],
+    "binding": "schedule_only",
+    "assertions": [
+      "Every public side matched the producer side and counted the distinct player and status pairs in the archived fixture body.",
+      "The public aggregate contains status counts and verification flags. The readback omits names, individual identifiers and source text.",
+      "All four public reviews had eligible=false and probability_adjustment=none. No forecast was supplied in this closed-fixture schedule-bound replay."
+    ]
+  },
+  "summary": {
+    "receipts": 4,
+    "teams": 8,
+    "verified_nonempty_source_lists": 2,
+    "empty_source_lists": 6,
+    "injured": 1,
+    "suspended": 2,
+    "independently_verified_whole_team_impacts": 0
+  },
+  "tests": {
+    "run": 108,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 23.92,
+    "result": "OK",
+    "modules": [
+      "test_football11_pregame",
+      "test_all_fixture_results",
+      "test_pregame_evidence",
+      "test_football11",
+      "test_pregame_research_scan",
+      "test_football11_handicap_paper",
+      "test_football11_handicap_replay",
+      "test_pregame_decision_replay"
+    ]
+  }
+}
