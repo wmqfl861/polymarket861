@@ -266,6 +266,19 @@ def register(commands):
     k1 = actions.add_parser("k1-handicap-replay", help="从登记的韩国 K1 中心公开成员回放四条让球线")
     k1.add_argument("--exchange", type=Path, help="指定已验证普通读回目录，省略时走中心公开读口")
     k1.set_defaults(func=_k1_handicap_replay)
+    from . import mls_player_history
+
+    asa = actions.add_parser("mls-player-history", help="按 ASA 比赛原件核对球员分钟和同位置替补的进攻数据")
+    asa.add_argument("--start-date", required=True)
+    asa.add_argument("--end-date", required=True)
+    asa_source = asa.add_mutually_exclusive_group(required=True)
+    asa_source.add_argument("--collect", action="store_true", help="读取 ASA 许可、赛事及球员三份当期原件")
+    asa_source.add_argument("--receipts", nargs=3, type=int, metavar=("LICENSE", "GAMES", "PLAYERS"),
+                            help="用三个原收件编号离线复算")
+    asa.add_argument("--as-of", help="本地可用的最晚时刻")
+    asa.add_argument("--replacement", nargs=6, metavar=("SEASON", "STAGE", "TEAM", "ROLE", "OUT", "IN"))
+    asa.add_argument("--minutes", type=int, help="两位球员等量转移的情景分钟")
+    asa.set_defaults(func=mls_player_history.command)
     sheets = actions.add_parser("lineup-replay", help="从已有回执回放双方正式首发的首次重算")
     scores = actions.add_parser("lineup-score", help="按固定公共赛果和已存完赛回执给原首发概率打分")
     for action in (sheets, scores):

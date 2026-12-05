@@ -16,6 +16,7 @@ from ..store import canonical, iso, instant
 from . import storage
 
 ORIGINS = {
+    "asa": "https://app.americansocceranalysis.com",
     "bsd": "https://sports.bzzoiro.com",
     "gamma": "https://gamma-api.polymarket.com",
     "clob": "https://clob.polymarket.com",

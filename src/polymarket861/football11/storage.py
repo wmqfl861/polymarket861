@@ -36,6 +36,7 @@ def retry_local(stage, operation, *args, **kwargs):
 
 
 BSD_RESEARCH_POLICY = "BSD API Data License v4.0 2026-10-01 | internal research | https://sports.bzzoiro.com/docs/api-license/"
+ASA_RESEARCH_POLICY = "American Soccer Analysis | CC-BY-SA-4.0 | https://app.americansocceranalysis.com/api/v1/openapi.json"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bodies(sha TEXT PRIMARY KEY, data BLOB NOT NULL);
@@ -276,6 +277,7 @@ def receipt(db, source, subject, url, start, end, status, state, date=None, body
             (source, subject, url, start, end, status, state, date, sha),
         )
         policy = {
+            "asa": ASA_RESEARCH_POLICY,
             "bsd": BSD_RESEARCH_POLICY,
             "resolution": "public native token resolution | https://data-api.polymarket.com/v2/tokens",
             "wiki_score": "English Wikipedia contributors | CC BY-SA 4.0 | https://creativecommons.org/licenses/by-sa/4.0/",
