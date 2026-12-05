@@ -1,0 +1,51 @@
+{
+  "candidate_read_only_preflight_at": "2026-12-05T08:12:34.662836+00:00",
+  "checked_at": "2026-12-05T08:14:51.648976+00:00",
+  "complete_two_team_projections": 0,
+  "current_team_rotation_reasons": {
+    "no_match_specific_rotation": 4
+  },
+  "direction_context_digest_differences": 0,
+  "directions": 4,
+  "fixture_pregame_team_checks_verified_of_ten": [
+    0,
+    0
+  ],
+  "installed_revision": "60a6ad96e47e3924e0adc56d9fd403b7d6999a0d",
+  "natural_export_at": "2026-12-05T08:14:28.850892+00:00",
+  "natural_feed_sha256": "3ba70d11d80dd5928bec9b07f2e10b7da99047276eaf853fee53014cb89f3fd2",
+  "observed_via": "existing_nba_forecast_timer_post_export",
+  "old_ordinary_run_at": "2026-12-05T08:11:25.750864+00:00",
+  "player_probability_adjustments": 0,
+  "previous_revision": "e853c6858741cb3b75843eb060d5d4b272e08178",
+  "registered_team_forecasts": 2,
+  "regression_suite": {
+    "errors": 0,
+    "failed": 0,
+    "modules": [
+      "test_nba_decision_evidence",
+      "test_pregame_evidence",
+      "test_nba_model",
+      "test_nba_review_pipeline"
+    ],
+    "passed": 47,
+    "python": "3.12.3",
+    "seconds": 89.498
+  },
+  "schema": "nba-player-rotation-installation-readback-v1",
+  "sealed_cutoff_team_rotation_reasons": {
+    "no_match_specific_rotation": 4
+  },
+  "select_fixture_forecasts": 2,
+  "service_restarts": 0,
+  "source_files_sha256": {
+    "export_nba.py": "d7b4d6a3436c9b38d38ad0afa5ea69f4f7d11fa341069563f08a534f06099bf1",
+    "nba_evidence.py": "48d4cc4025b34ce0af6d189041bc7071331132bb769cc8c037efdf79a48973c6",
+    "nba_fixture_forecasts.py": "cfd0fd091a220bdc6690c86f8cd3a0af2e1b37006dff3be31a19ab005c81df3d",
+    "nba_news_index.py": "f9d1f934b596e3feb2b5be7583786c3b30c16606f8e1d177aa8ab8c30d3f61b7",
+    "nba_rotation.py": "bf3e5b3c542a729e3dd72f482cae6ca36ec529f54e882ea7acad39ddeac034f9"
+  },
+  "switched_at": "2026-12-05T08:12:43.364565+00:00",
+  "team_forecast_probabilities_and_seals_sha256": "7d0392fe0bf5e4e642bc27349e79da167925d430127942c8ba66393fd47becb8",
+  "team_probability_and_seal_differences_vs_previous_and_readonly_preflight": 0
+}
