@@ -1,20 +1,22 @@
 import json
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import ExitStack
+from contextlib import ExitStack, closing, contextmanager
 from datetime import timedelta
 from decimal import Decimal
 from email.utils import format_datetime
 from pathlib import Path
+from unittest.mock import patch
 
 import httpx
 
 from polymarket861 import store
 from polymarket861.football11 import calendar, markets, pilot, pilot_coverage, sports, storage
 from polymarket861.football11.http import Reader
-from polymarket861.football11.registry import SLOTS
+from polymarket861.football11.registry import LEAGUES, SLOTS
 from test_football11 import LEAGUE, NOW, lineup, match, native
 
 
@@ -146,6 +148,257 @@ class PilotMarketTests(unittest.TestCase):
 
     def summary(self):
         return pilot_coverage.summary(self.db, "por", store.iso(self.now), detail=True)
+
+    def test_unchanged_empty_and_due_schedules_run_under_another_reserved_writer(self):
+        self.now = self.kick - timedelta(minutes=183)
+        self.calendar()
+        self.scan()
+        due_time = self.now + timedelta(minutes=2)
+        self.assertEqual(pilot.schedule(self.db, "por", self.now), [])
+        expected = pilot.schedule(self.db, "por", due_time)
+        self.assertEqual(len(expected), 2)
+        peer = self.enterContext(closing(sqlite3.connect(self.data / storage.DATABASE)))
+        peer.execute("BEGIN IMMEDIATE")
+        self.db.execute("PRAGMA busy_timeout=0")
+        before = self.db.total_changes
+        sql = []
+        self.db.set_trace_callback(sql.append)
+        self.addCleanup(self.db.set_trace_callback, None)
+        self.assertEqual(pilot.schedule(self.db, "por", self.now), [])
+        self.assertEqual(pilot.schedule(self.db, "por", due_time), expected)
+        self.assertEqual(self.db.total_changes, before)
+        self.assertNotIn("BEGIN IMMEDIATE", sql)
+
+    def test_schedule_change_rechecks_original_sources_and_clock_after_getting_the_writer(self):
+        self.now = self.kick - timedelta(minutes=181)
+        self.calendar()
+        self.scan()
+        items = pilot.schedule(self.db, "por", self.now)
+        withdrawn = items[0][2]["key"]
+        self.scan()  # A new source scan makes the persisted fixture metadata dirty.
+        revised = self.now + timedelta(seconds=1)
+        before = self.db.total_changes
+        with self.assertRaisesRegex(ValueError, "schedule clock regressed"):
+            pilot.schedule(self.db, "por", self.now, clock=lambda: self.now-timedelta(microseconds=1))
+        self.assertEqual(self.db.total_changes, before)
+        peer = self.enterContext(closing(sqlite3.connect(self.data / storage.DATABASE)))
+        old = json.loads(self.db.execute("SELECT document FROM calendars LIMIT 1").fetchone()[0])
+        old["fixtures"][0]["status"] = "postponed"
+        did_revise = []
+        def revise_on_writer(sql):
+            if sql == "BEGIN IMMEDIATE" and not did_revise:
+                with peer:
+                    peer.execute("INSERT INTO calendars VALUES(?,?,?,?,?,?)", ("por", old["season"], old["stage"],
+                                 store.iso(revised), store.digest(old), json.dumps(old)))
+                did_revise.append(True)
+        self.db.set_trace_callback(revise_on_writer)
+        self.addCleanup(self.db.set_trace_callback, None)
+        due = pilot.schedule(self.db, "por", self.now, clock=lambda: revised)
+        self.assertTrue(did_revise)
+        self.assertNotIn(withdrawn, [i[2]["key"] for i in due])
+        self.assertEqual({i[2]["planned_at"] for i in due}, {store.iso(revised)})
+        retired = self.db.execute("SELECT active,retired_at FROM pilot_fixtures WHERE key=?", (withdrawn,)).fetchone()
+        self.assertEqual(tuple(retired), (0, store.iso(revised)))
+
+    def test_slot_rechecks_locked_utc_rolls_back_on_regression_expiry_and_relative_timeout(self):
+        self.now = self.kick - timedelta(minutes=181)
+        self.calendar()
+        self.scan()
+        job = pilot.schedule(self.db, "por", self.now)[0]
+        fid, window, meta, _ = job
+        start, end = pilot.bounds(self.kick, window)
+        peer = self.enterContext(closing(sqlite3.connect(self.data / storage.DATABASE)))
+        before = self.db.execute("SELECT count(*) FROM receipts").fetchone()[0]
+        self.db.execute("PRAGMA busy_timeout=7")
+        for mode in ("expire", "regress", "frozen"):
+            with self.subTest(mode=mode):
+                self.now = end - timedelta(seconds=1)
+                mono = [0.]
+                peer.execute("BEGIN IMMEDIATE")
+                def release(_):
+                    self.assertFalse(self.db.in_transaction)
+                    peer.rollback()
+                    if mode == "expire":
+                        self.now = end + timedelta(seconds=1)
+                    elif mode == "regress":
+                        self.now -= timedelta(microseconds=1)
+                    else:
+                        mono[0] = 1.
+                with patch.object(pilot.time, "sleep", side_effect=release) as pause, \
+                     patch.object(pilot.time, "monotonic", side_effect=lambda: mono[0]):
+                    state = pilot.observe(self.reader, LEAGUE, job)
+                pause.assert_called_once()
+                self.assertEqual(state, "reservation_clock_regressed" if mode == "regress" else "reservation_window_elapsed")
+                self.assertEqual(self.db.execute("SELECT count(*) FROM slots WHERE kind='pilot_market'").fetchone()[0], 0)
+                for name in ("pilot_attempts", "pilot_handicap_attempts"):
+                    self.assertEqual(self.db.execute(f"SELECT count(*) FROM {name}").fetchone()[0], 0)
+                self.assertEqual(self.db.execute("SELECT count(*) FROM receipts").fetchone()[0], before)
+                self.assertEqual(self.db.execute("PRAGMA busy_timeout").fetchone()[0], 7)
+        # A held read lock blocks COMMIT after insertion. The failed transaction
+        # rolls back and a later, still-valid half minute gets the actual slot.
+        self.now = start + timedelta(seconds=89)
+        resumed = start + timedelta(seconds=91)
+        peer.execute("BEGIN")
+        peer.execute("SELECT count(*) FROM pilot_attempts").fetchone()
+        def release_reader(_):
+            self.assertFalse(self.db.in_transaction)
+            peer.rollback()
+            self.now = resumed
+        with patch.object(pilot.time, "sleep", side_effect=release_reader) as pause:
+            attempt, started, confirmed = pilot._reserve(self.reader, fid, window, meta, "fixture", start, end, {})
+        pause.assert_called_once()
+        self.assertEqual((started, confirmed), (resumed, resumed))
+        self.assertEqual(self.db.execute("SELECT started FROM pilot_attempts WHERE id=?", (attempt,)).fetchone()[0],
+                         store.iso(resumed))
+        self.assertEqual([r[0] for r in self.db.execute("SELECT slot FROM slots WHERE kind='pilot_market'")],
+                         [store.iso(resumed.replace(second=30, microsecond=0))])
+
+    def test_non_lock_reservation_sql_error_propagates_without_sleep_or_attempt(self):
+        self.now = self.kick - timedelta(minutes=181)
+        self.calendar()
+        self.scan()
+        job = pilot.schedule(self.db, "por", self.now)[0]
+        self.db.execute("DROP TABLE slots")
+        with patch.object(pilot.time, "sleep") as pause, self.assertRaises(sqlite3.OperationalError) as failed:
+            pilot.observe(self.reader, LEAGUE, job)
+        self.assertEqual(failed.exception.sqlite_errorcode, sqlite3.SQLITE_ERROR)
+        pause.assert_not_called()
+        self.assertFalse(self.db.in_transaction)
+
+    def test_final_millisecond_expiry_after_slot_insert_rolls_back_without_any_public_request(self):
+        self.now = self.kick - timedelta(minutes=181)
+        self.calendar()
+        self.scan()
+        job = pilot.schedule(self.db, "por", self.now)[0]
+        _, end = pilot.bounds(self.kick, job[1])
+        self.now = end - timedelta(milliseconds=1)
+        sql = []
+        def reach_deadline(statement):
+            sql.append(statement)
+            if statement.startswith("INSERT INTO pilot_handicap_attempts"):
+                self.now = end
+        self.db.set_trace_callback(reach_deadline)
+        self.addCleanup(self.db.set_trace_callback, None)
+        before = self.db.execute("SELECT count(*) FROM receipts").fetchone()[0]
+        with patch.object(pilot.time, "monotonic", return_value=0):
+            self.assertEqual(pilot.observe(self.reader, LEAGUE, job), "reservation_window_elapsed")
+        self.assertTrue(any(s.startswith("INSERT OR IGNORE INTO slots") for s in sql))
+        self.assertIn("ROLLBACK", sql)
+        for table in ("pilot_attempts", "pilot_handicap_attempts"):
+            self.assertEqual(self.db.execute(f"SELECT count(*) FROM {table}").fetchone()[0], 0)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM slots WHERE kind='pilot_market'").fetchone()[0], 0)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM receipts").fetchone()[0], before)
+
+    def test_rewound_invocation_cannot_retire_recreate_or_backdate_an_existing_fixture(self):
+        self.events = self.events[:1]
+        start, _ = pilot.bounds(self.kick, "T-180m")
+        self.now = start + timedelta(seconds=42)
+        self.calendar()
+        self.scan()
+        self.now = start + timedelta(seconds=49)
+        self.assertEqual(pilot.run(self.data, [LEAGUE], self.client, clock=lambda: self.now), {"observed": 1})
+        def counts():
+            return tuple(self.db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+                         for table in ("pilot_fixtures", "pilot_attempts", "slots", "receipts"))
+        original = counts()
+        self.now = start + timedelta(seconds=15)
+        with self.assertRaisesRegex(ValueError, "clock precedes retained league evidence"):
+            pilot.run(self.data, [LEAGUE], self.client, clock=lambda: self.now)
+        self.assertEqual(counts(), original)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM pilot_fixtures WHERE active=1 AND retired_at IS NULL").fetchone()[0], 1)
+        # After the source arrived again but before the original decision, there
+        # is no dirty schedule. The durable attempt still excludes an older slot.
+        self.now = start + timedelta(seconds=45)
+        self.assertEqual(pilot.run(self.data, [LEAGUE], self.client, clock=lambda: self.now), {"reservation_clock_regressed": 1})
+        self.now = start + timedelta(seconds=55)
+        self.assertEqual(pilot.run(self.data, [LEAGUE], self.client, clock=lambda: self.now), {"already_attempted": 1})
+        self.assertEqual(counts(), original)
+
+    def test_clock_rewinds_immediately_after_committed_slot_and_no_quote_request_starts(self):
+        self.now = self.kick - timedelta(minutes=181)
+        self.calendar()
+        self.scan()
+        job = pilot.schedule(self.db, "por", self.now)[0]
+        reader = Reader(self.db, self.client, clock=lambda: self.now)
+        before = self.db.execute("SELECT count(*) FROM receipts").fetchone()[0]
+        started = store.iso(self.now)
+        trace = []
+        def rewind_after_commit(statement):
+            trace.append(statement)
+            if statement == "COMMIT":
+                self.now -= timedelta(seconds=13)
+        self.db.set_trace_callback(rewind_after_commit)
+        self.addCleanup(self.db.set_trace_callback, None)
+        self.assertEqual(pilot.observe(reader, LEAGUE, job), "observation_clock_regressed")
+        self.assertIn("COMMIT", trace)
+        a = self.db.execute("SELECT started,finished,slots FROM pilot_attempts").fetchone()
+        self.assertEqual(tuple(a[:2]), (started, started))
+        self.assertEqual({v["state"] for v in json.loads(a[2]).values()}, {"attempt_incomplete"})
+        self.assertIsNone(self.db.execute("SELECT evaluated_at FROM pilot_handicap_attempts").fetchone()[0])
+        self.assertEqual(self.db.execute("SELECT count(*) FROM receipts").fetchone()[0], before)
+
+    def test_late_handicap_decision_or_ordered_clock_protects_next_slot_and_schedule_mutation(self):
+        self.events = self.events[:1]
+        start, _ = pilot.bounds(self.kick, "T-180m")
+        self.now = start + timedelta(seconds=8)
+        self.calendar()
+        self.scan()
+        self.assertEqual(pilot.run(self.data, [LEAGUE], self.client, clock=lambda: self.now), {"observed": 1})
+        self.now = start + timedelta(seconds=34)
+        for field in ("evaluated_at", "last_ordered_clock"):
+            with self.subTest(field=field), self.db:
+                self.db.execute("UPDATE pilot_handicap_attempts SET decision=?",
+                                (json.dumps({field: store.iso(start + timedelta(seconds=46))}),))
+            self.assertEqual(pilot.run(self.data, [LEAGUE], self.client, clock=lambda: self.now), {"reservation_clock_regressed": 1})
+        self.scan()  # The new scan would normally change the fixture's registered metadata.
+        with self.assertRaisesRegex(ValueError, "clock precedes retained league evidence"):
+            pilot.schedule(self.db, "por", self.now)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM pilot_attempts").fetchone()[0], 1)
+
+    def test_transport_uses_guarded_request_clock_and_retains_an_inflight_reversed_original(self):
+        sent = []
+        def transport(request):
+            sent.append(request.url.path)
+            return httpx.Response(200, json={})
+        with httpx.Client(transport=httpx.MockTransport(transport)) as client:
+            earlier = self.now - timedelta(seconds=13)
+            for request_at, received_at in ((earlier, self.now), (self.now, earlier)):
+                ticks = iter((self.now, request_at, received_at))
+                reader = pilot._ObservationReader(Reader(self.db, client, clock=lambda: next(ticks)), self.now)
+                self.assertEqual(reader.clock(), self.now)
+                with self.assertRaises(pilot._ObservationClockRegressed):
+                    reader.get("gamma", "local-test", "/events/slug/test")
+                count = self.db.execute("SELECT count(*) FROM receipts").fetchone()[0]
+                self.assertEqual((len(sent), count), (int(request_at == self.now),) * 2)
+            raw = self.db.execute("SELECT requested_at,received_at,sha FROM receipts").fetchone()
+            self.assertEqual(tuple(raw[:2]), (store.iso(self.now), store.iso(earlier)))
+            self.assertEqual(raw[2], store.digest({}))
+
+    def test_busy_schedule_of_a_different_league_cannot_discard_an_independent_due_attempt(self):
+        self.now = self.kick - timedelta(minutes=181)
+        self.events = self.events[:1]
+        self.calendar()
+        self.scan()
+        pilot.schedule(self.db, "por", self.now)
+        peer = self.enterContext(closing(sqlite3.connect(self.data / storage.DATABASE)))
+        peer.execute("BEGIN IMMEDIATE")
+        database, rewrite = storage.database, pilot._write_schedule
+        @contextmanager
+        def short_busy(*args, **kwargs):
+            with database(*args, **kwargs) as db:
+                db.execute("PRAGMA busy_timeout=25")
+                yield db
+        def dirty_league(*args):
+            try:
+                return rewrite(*args)
+            finally:
+                peer.rollback()
+        with patch.object(storage, "database", short_busy), patch.object(pilot, "_write_schedule", side_effect=dirty_league):
+            with self.assertRaises(sqlite3.OperationalError) as failed:
+                pilot.run(self.data, [LEAGUES["kor"], LEAGUE], self.client, clock=lambda: self.now)
+        self.assertEqual(failed.exception.sqlite_errorcode, sqlite3.SQLITE_BUSY)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM pilot_attempts").fetchone()[0], 1)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM receipts WHERE source='clob'").fetchone()[0], 6)
 
     def test_all_six_and_concurrent_fixtures_keep_unlisted_and_fee_costs(self):
         unlisted = {

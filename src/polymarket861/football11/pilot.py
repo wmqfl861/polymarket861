@@ -4,6 +4,7 @@ import json
 import logging
 import re
 import sqlite3
+import time
 import unicodedata
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -214,61 +215,124 @@ def _games(db, code, now, *, bsd_rows=None):
     return result
 
 
-def schedule(db, code, now):
+class _ScheduleChanged(Exception):
+    pass
+
+
+def _needs_schedule_write(*_):
+    raise _ScheduleChanged
+
+
+# A quote receipt and a completed simulated decision have separate clocks. In
+# older rows either decision timestamp can be absent. Only retained UTCs count.
+_ATTEMPT_CLOCK = ("max(COALESCE(a.started,''),COALESCE(a.finished,''),COALESCE(h.evaluated_at,''),"
+                  "COALESCE(json_extract(h.decision,'$.evaluated_at'),''),"
+                  "COALESCE(json_extract(h.decision,'$.last_ordered_clock'),''))")
+
+
+def _reconcile_schedule(db, code, now, write):
     due = []
     at = iso(now)
+    previous = {
+        r["key"]: r
+        for r in db.execute("SELECT * FROM pilot_fixtures WHERE league=? AND active=1", (code,))
+    }
+    games = _games(db, code, now)
+    listed_venues = {listing["fixture"] for _, listing in games if listing}
+    for meta, listing in games:
+        key, kick = meta["key"], meta["kickoff"]
+        old = previous.pop(key, None)
+        # A changed listing is checked against the actual contract at both ends.
+        # Only a change to the fixture itself starts an independent schedule version.
+        epoch = digest([meta[k] for k in ("source", "key", "kickoff", "home_id", "away_id")])
+        if old and old["epoch"] != epoch:
+            write("UPDATE pilot_fixtures SET active=0,retired_at=? WHERE id=?", (at, old["id"]))
+            old = None
+        content = json.dumps(meta, ensure_ascii=False, sort_keys=True)
+        if not old:
+            ident = write(
+                "INSERT INTO pilot_fixtures(league,key,kickoff,epoch,first_seen,active,document) "
+                "VALUES(?,?,?,?,?,1,?)",
+                (code, key, kick, epoch, at, content),
+            ).lastrowid
+        else:
+            ident = old["id"]
+            if content != old["document"]:
+                write("UPDATE pilot_fixtures SET document=? WHERE id=?", (content, ident))
+        for window in WINDOWS:
+            start, end = bounds(kick, window)
+            if start <= now <= end:
+                due.append((ident, window, {**meta, "planned_at": at}, listing))
+    for old in previous.values():
+        if old["kickoff"] <= at:
+            continue
+        # Missing venue listings stay in the observed population. A removed
+        # official/provider fixture is superseded when its own schedule changes.
+        meta = json.loads(old["document"])
+        if meta["source"] == "venue_observed" and meta["gamma_slug"] not in listed_venues:
+            meta["binding_state"] = "absent_from_latest_catalog"
+            doc = json.dumps(meta, ensure_ascii=False, sort_keys=True)
+            if doc != old["document"]:
+                write("UPDATE pilot_fixtures SET document=? WHERE id=?", (doc, old["id"]))
+            for window in WINDOWS:
+                start, end = bounds(old["kickoff"], window)
+                if start <= now <= end:
+                    due.append((old["id"], window, {**meta, "planned_at": at}, None))
+        else:
+            write("UPDATE pilot_fixtures SET active=0,retired_at=? WHERE id=?", (at, old["id"]))
+    return due
+
+
+def _read_schedule(db, code, now):
+    # An unchanged schedule, including a due window, needs only a consistent
+    # snapshot. A RESERVED collector must not delay ordinary window planning.
+    try:
+        with db:
+            db.execute("BEGIN")
+            registered = db.execute("SELECT 1 FROM pilot_leagues JOIN pilot_handicap_leagues USING(league) "
+                                    "WHERE league=?", (code,)).fetchone()
+            if registered:
+                return _reconcile_schedule(db, code, now, _needs_schedule_write)
+    except _ScheduleChanged:
+        pass
+    return None
+
+
+def _write_schedule(db, code, now, clock):
+    # The source may have changed after the read snapshot. Compute the entire
+    # plan again under the original writer transaction using its actual clock.
     with db:
         db.execute("BEGIN IMMEDIATE")
+        if clock is not None:
+            locked_at = clock()
+            if locked_at < now:
+                raise ValueError("pilot schedule clock regressed before reconciliation")
+            now = locked_at
+        at = iso(now)
+        # The writer can also be a later invocation whose UTC moved back. An
+        # existing lifetime, reservation or local schedule receipt in its future
+        # makes a historical retirement/recreation unsafe, even under this lock.
+        future = db.execute(
+            "SELECT 1 FROM pilot_fixtures WHERE league=? AND (first_seen>? OR retired_at>?) "
+            "UNION ALL SELECT 1 FROM pilot_fixtures f JOIN pilot_attempts a ON a.fixture=f.id "
+            "LEFT JOIN pilot_handicap_attempts h ON h.attempt=a.id "
+            f"WHERE f.league=? AND {_ATTEMPT_CLOCK}>? "
+            "UNION ALL SELECT 1 FROM scans WHERE league=? AND finished>? "
+            "UNION ALL SELECT 1 FROM calendars WHERE league=? AND received_at>? "
+            "UNION ALL SELECT 1 FROM fixtures f JOIN receipts r ON r.id=f.receipt "
+            "WHERE f.league=? AND r.received_at>? LIMIT 1",
+            (code, at, at) + (code, at) * 4,
+        ).fetchone()
+        if future:
+            raise ValueError("pilot schedule clock precedes retained league evidence")
         db.execute("INSERT OR IGNORE INTO pilot_leagues VALUES(?,?)", (code, at))
         db.execute("INSERT OR IGNORE INTO pilot_handicap_leagues VALUES(?,?)", (code, at))
-        previous = {
-            r["key"]: r
-            for r in db.execute("SELECT * FROM pilot_fixtures WHERE league=? AND active=1", (code,))
-        }
-        games = _games(db, code, now)
-        listed_venues = {listing["fixture"] for _, listing in games if listing}
-        for meta, listing in games:
-            key, kick = meta["key"], meta["kickoff"]
-            old = previous.pop(key, None)
-            # A changed listing is checked against the actual contract at both ends.
-            # Only a change to the fixture itself starts an independent schedule version.
-            epoch = digest([meta[k] for k in ("source", "key", "kickoff", "home_id", "away_id")])
-            if old and old["epoch"] != epoch:
-                db.execute("UPDATE pilot_fixtures SET active=0,retired_at=? WHERE id=?", (at, old["id"]))
-                old = None
-            content = json.dumps(meta, ensure_ascii=False, sort_keys=True)
-            if not old:
-                ident = db.execute(
-                    "INSERT INTO pilot_fixtures(league,key,kickoff,epoch,first_seen,active,document) "
-                    "VALUES(?,?,?,?,?,1,?)",
-                    (code, key, kick, epoch, at, content),
-                ).lastrowid
-            else:
-                ident = old["id"]
-                if content != old["document"]:
-                    db.execute("UPDATE pilot_fixtures SET document=? WHERE id=?", (content, ident))
-            for window in WINDOWS:
-                start, end = bounds(kick, window)
-                if start <= now <= end:
-                    due.append((ident, window, {**meta, "planned_at": at}, listing))
-        for old in previous.values():
-            if old["kickoff"] <= at:
-                continue
-            # Missing venue listings stay in the observed population. A removed
-            # official/provider fixture is superseded when its own schedule changes.
-            meta = json.loads(old["document"])
-            if meta["source"] == "venue_observed" and meta["gamma_slug"] not in listed_venues:
-                meta["binding_state"] = "absent_from_latest_catalog"
-                doc = json.dumps(meta, ensure_ascii=False, sort_keys=True)
-                if doc != old["document"]:
-                    db.execute("UPDATE pilot_fixtures SET document=? WHERE id=?", (doc, old["id"]))
-                for window in WINDOWS:
-                    start, end = bounds(old["kickoff"], window)
-                    if start <= now <= end:
-                        due.append((old["id"], window, meta, None))
-            else:
-                db.execute("UPDATE pilot_fixtures SET active=0,retired_at=? WHERE id=?", (at, old["id"]))
-    return due
+        return _reconcile_schedule(db, code, now, db.execute)
+
+
+def schedule(db, code, now, *, clock=None):
+    due = _read_schedule(db, code, now)
+    return _write_schedule(db, code, now, clock) if due is None else due
 
 
 def _identity(event, expected, profile, now):
@@ -424,10 +488,46 @@ def _current_fixture(row, meta):
         "league", "source", "key", "kickoff", "home_id", "away_id", "binding_state", "gamma_slug"))
 
 
-def _capture_handicaps(path, client, clock, profile, item, attempt, subject, pages, failure, model, on_fill):
+class _ObservationClockRegressed(Exception):
+    pass
+
+
+class _ObservationReader:
+    """Check one reader's clocks in order, while retaining the raw transport's actual samples."""
+    def __init__(self, source, floor):
+        self.source = source
+        self.db = source.db
+        self.last = floor
+
+    def _ordered(self, stamp):
+        at = instant(stamp)
+        if at < self.last:
+            raise _ObservationClockRegressed
+        self.last = at
+        return at
+
+    def clock(self):
+        return self._ordered(self.source.clock())
+
+    def _sample(self, method, *args):
+        # Validate the timestamp used by the transport itself, before sending.
+        sample = method(*args, request_clock=self.clock)
+        # The transport stored its exact original and UTCs before this check.
+        self._ordered(sample.requested_at)
+        self._ordered(sample.at)
+        return sample
+
+    def get(self, *args):
+        return self._sample(self.source.get, *args)
+
+    def books(self, *args):
+        return self._sample(self.source.books, *args)
+
+
+def _capture_handicaps(path, client, clock, profile, item, attempt, subject, pages, failure, model, on_fill, floor):
     with storage.database(path, write=True) as db:
-        decision = pilot_handicaps.capture(Reader(db, client, clock=clock), profile, item, attempt,
-                                           subject, pages, failure, model)
+        reader = _ObservationReader(Reader(db, client, clock=clock), floor)
+        decision = pilot_handicaps.capture(reader, profile, item, attempt, subject, pages, failure, model)
         if on_fill and decision["state"] in ("research_paper_fill_recorded", "already_held"):
             try:
                 on_fill(db)
@@ -436,26 +536,93 @@ def _capture_handicaps(path, client, clock, profile, item, attempt, subject, pag
                 logging.getLogger(__name__).warning("fast handicap publication unavailable (%s)", type(exc).__name__)
 
 
+class _ReservationUnavailable(Exception):
+    pass
+
+
+def _reserve(reader, fixture_id, window, meta, subject, start, end, pending):
+    db = reader.db
+    origin = time.monotonic()
+    last = reader.clock()
+    if meta.get("planned_at") and last < instant(meta["planned_at"]):
+        raise _ReservationUnavailable("reservation_clock_regressed")
+    if not start <= last < end:
+        raise _ReservationUnavailable("window_closed")
+    deadline = origin + (end - last).total_seconds()
+
+    def live():
+        nonlocal last
+        current = reader.clock()
+        if current < last:
+            raise _ReservationUnavailable("reservation_clock_regressed")
+        if current >= end or time.monotonic() >= deadline:
+            raise _ReservationUnavailable("reservation_window_elapsed")
+        last = current
+        return current
+
+    old_timeout = db.execute("PRAGMA busy_timeout").fetchone()[0]
+    db.execute("PRAGMA busy_timeout=0")
+    try:
+        while True:
+            try:
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    started = live()
+                    prior = db.execute(
+                        f"SELECT max(max(f.first_seen,COALESCE(f.retired_at,''),{_ATTEMPT_CLOCK})) FROM pilot_fixtures f "
+                        "LEFT JOIN pilot_attempts a ON a.fixture=f.id "
+                        "LEFT JOIN pilot_handicap_attempts h ON h.attempt=a.id WHERE f.id=?",
+                        (fixture_id,),
+                    ).fetchone()[0]
+                    if prior and instant(prior) > started:
+                        raise _ReservationUnavailable("reservation_clock_regressed")
+                    tick = started.replace(second=started.second // 30 * 30, microsecond=0)
+                    if not db.execute("INSERT OR IGNORE INTO slots VALUES(?,?,?)",
+                                      ("pilot_market", subject, iso(tick))).rowcount:
+                        raise _ReservationUnavailable("already_attempted")
+                    attempt = db.execute(
+                        "INSERT INTO pilot_attempts(fixture,window,started,finished,scan,gamma,slots) "
+                        "VALUES(?,?,?,?,?,'[]',?)",
+                        (fixture_id, window, iso(started), iso(started), meta["scan_id"], json.dumps(pending)),
+                    ).lastrowid
+                    pilot_handicaps.start(db, attempt)
+                    live()  # Roll back the slot and both attempt rows together if their window expired.
+                return attempt, started, last
+            except sqlite3.OperationalError as exc:
+                if (getattr(exc, "sqlite_errorcode", 0) & 0xFF) not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                    raise
+                now = live()
+                remaining = min((end - now).total_seconds(), deadline - time.monotonic())
+                if remaining <= 0:
+                    raise _ReservationUnavailable("reservation_window_elapsed") from exc
+                time.sleep(min(0.25, remaining))
+                live()
+    finally:
+        db.execute(f"PRAGMA busy_timeout={old_timeout}")
+
+
 def observe(reader, profile, item, *, path=None, prepared=None, on_fill=None):
     fid, window, meta, listing = item
     start, end = bounds(meta["kickoff"], window)
-    now = reader.clock()
-    if not start <= now <= end:
-        return "window_closed"
-    tick = now.replace(second=now.second // 30 * 30, microsecond=0)
     subject = f"{profile.code}:{fid}:{window}"
-    with reader.db:
-        reader.db.execute("BEGIN IMMEDIATE")
-        if not reader.db.execute(
-            "INSERT OR IGNORE INTO slots VALUES(?,?,?)", ("pilot_market", subject, iso(tick))
-        ).rowcount:
-            return "already_attempted"
-        pending = {slot: {"state": "attempt_incomplete"} for slot in SLOTS}
-        attempt = reader.db.execute(
-            "INSERT INTO pilot_attempts(fixture,window,started,finished,scan,gamma,slots) VALUES(?,?,?,?,?,'[]',?)",
-            (fid, window, iso(now), iso(now), meta["scan_id"], json.dumps(pending)),
-        ).lastrowid
-        pilot_handicaps.start(reader.db, attempt)
+    pending = {slot: {"state": "attempt_incomplete"} for slot in SLOTS}
+    try:
+        attempt, started, confirmed = _reserve(reader, fid, window, meta, subject, start, end, pending)
+    except _ReservationUnavailable as exc:
+        return str(exc)
+    try:
+        ordered = _ObservationReader(reader, confirmed)
+        ordered.clock()
+        return _observe_reserved(ordered, profile, item, path, prepared, on_fill, attempt, started, subject, pending)
+    except _ObservationClockRegressed:
+        # Keep committed receipts and the true reservation. An unfinished row
+        # cannot acquire an invented completion time from a stepped-back clock.
+        return "observation_clock_regressed"
+
+
+def _observe_reserved(reader, profile, item, path, prepared, on_fill, attempt, now, subject, pending):
+    fid, window, meta, listing = item
+    start, end = bounds(meta["kickoff"], window)
     current = reader.db.execute("SELECT active,document FROM pilot_fixtures WHERE id=?", (fid,)).fetchone()
     failure = meta["binding_state"] if meta["binding_state"] != "bound" else None
     if not _current_fixture(current, meta):
@@ -479,8 +646,8 @@ def observe(reader, profile, item, *, path=None, prepared=None, on_fill=None):
     # The two readers share only the immutable Gamma originals and the thread-safe HTTP pool.
     # A slow GET in either family cannot consume the other family's fixed observation window.
     with ThreadPoolExecutor(max_workers=1) as extra:
-        handicap = extra.submit(_capture_handicaps, path, reader.client, reader.clock, profile, item, attempt,
-                                subject, handicap_pages, failure, model, on_fill)
+        handicap = extra.submit(_capture_handicaps, path, reader.source.client, reader.source.clock, profile, item, attempt,
+                                subject, handicap_pages, failure, model, on_fill, reader.last)
         try:
             for slot in SLOTS:
                 values = bindings.get(slot, {})
@@ -523,15 +690,33 @@ def observe(reader, profile, item, *, path=None, prepared=None, on_fill=None):
 
 
 def run(path, profiles, client, *, clock, prepared=None, on_fill=None):
-    attempted = []
-    with storage.database(path, write=True) as db:
-        for profile in profiles:
-            attempted.extend((profile, d) for d in schedule(db, profile.code, clock()))
-
-    def execute(item):
-        profile, job = item
+    def execute(profile, job):
         with storage.database(path, write=True) as db:
             return observe(Reader(db, client, clock=clock), profile, job, path=path, prepared=prepared, on_fill=on_fill)
 
-    with ThreadPoolExecutor(max_workers=12) as pool:
-        return dict(Counter(pool.map(execute, attempted)))
+    pending_writes, futures = [], []
+    first_busy = None
+    with ThreadPoolExecutor(max_workers=12) as pool, storage.database(path, write=True) as db:
+        for profile in profiles:
+            now = clock()
+            due = _read_schedule(db, profile.code, now)
+            if due is None:
+                pending_writes.append((profile, now))
+            else:
+                futures.extend(pool.submit(execute, profile, job) for job in due)
+        # Start independent due windows before waiting for a different
+        # league's schedule write. Preserve an actual failed reconciliation.
+        for profile, planned in pending_writes:
+            try:
+                due = _write_schedule(db, profile.code, planned, clock)
+            except sqlite3.OperationalError as exc:
+                if (getattr(exc, "sqlite_errorcode", 0) & 0xFF) not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                    raise
+                if first_busy is None:
+                    first_busy = exc
+                continue
+            futures.extend(pool.submit(execute, profile, job) for job in due)
+        outcomes = dict(Counter(future.result() for future in futures))
+    if first_busy is not None:
+        raise first_busy
+    return outcomes

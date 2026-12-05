@@ -1,9 +1,12 @@
 import importlib.util
+import io
 import json
 import os
+import sqlite3
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -36,6 +39,21 @@ class OpeningsPublication(unittest.TestCase):
 
     def read(self):
         return json.loads(self.path.read_bytes())
+
+    def test_sqlite_error_identifies_original_code_phase_and_function_without_database_details(self):
+        def failure(*_):
+            try:
+                self.native.db.execute("SELECT * FROM unavailable_private_input")
+            except sqlite3.Error as exc:
+                raise sqlite3.OperationalError("wrapped private details") from exc
+        for stage in ("collection", "publication"):
+            with self.subTest(stage=stage), patch.object(self.publisher.sys, "argv", ["pm861", "pilot-markets"]):
+                output, errors = io.StringIO(), io.StringIO()
+                with patch.object(self.publisher.football11, "run", side_effect=failure if stage == "collection" else None,
+                                  return_value={"attempts": {"observed": 1}}), \
+                     patch.object(self.publisher, "publish", side_effect=failure), redirect_stderr(errors), redirect_stdout(output):
+                    self.assertEqual(self.publisher.main(), 2)
+                self.assertRegex(errors.getvalue(), rf"^pm861: pilot-markets/{stage} SQLITE_ERROR\(1\) at [\w.]+\.failure:\d+\n$")
 
     def restore_row(self, row):
         with self.native.db as db:

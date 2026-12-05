@@ -96,25 +96,25 @@ class Reader:
         self.db, self.client, self.key = db, client, key
         self.clock = clock or (lambda: datetime.now(UTC))
 
-    def get(self, source, subject, path, params=None):
-        return self._read(source, subject, path, params=params)
+    def get(self, source, subject, path, params=None, *, request_clock=None):
+        return self._read(source, subject, path, params=params, request_clock=request_clock)
 
-    def books(self, subject, tokens):
+    def books(self, subject, tokens, *, request_clock=None):
         """Read one anonymous batch, retaining the exact token request sent to CLOB."""
         if (not isinstance(tokens, (list, tuple)) or len(tokens) not in (2, 4, 6, 8)
                 or not all(isinstance(t, str) and t.isascii() and t.isdecimal() for t in tokens)
                 or len(set(tokens)) != len(tokens)):
             raise ValueError("expected one to four pairs of distinct native handicap token IDs")
         body = canonical([{"token_id": token} for token in tokens]).encode()
-        return self._read("clob", subject, "/books", request_body=body)
+        return self._read("clob", subject, "/books", request_body=body, request_clock=request_clock)
 
-    def _read(self, source, subject, path, *, params=None, request_body=None):
+    def _read(self, source, subject, path, *, params=None, request_body=None, request_clock=None):
         if not path.startswith("/") or path.startswith("//") or "?" in path:
             raise ValueError("expected a fixed API path")
         url = ORIGINS[source] + path
         if params:
             url += "?" + urlencode(params)
-        start = iso(self.clock())
+        start = iso((request_clock or self.clock)())
         headers = {
             "Accept": "application/json",
             "User-Agent": "polymarket861-football11/1",

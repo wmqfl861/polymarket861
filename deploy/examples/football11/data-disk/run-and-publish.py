@@ -198,6 +198,7 @@ def main():
     parser = argparse.ArgumentParser(prog="pm861")
     football11.register(parser.add_subparsers(dest="command", required=True))
     args = parser.parse_args(["football11", sys.argv[1]])
+    stage = "collection"
     try:
         args.data_dir = football11.check_root(BASE)
         if args.action == "pilot-markets":
@@ -206,8 +207,21 @@ def main():
         result = args.func(args)
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False, default=str), flush=True)
         if args.action != "pilot-markets" or result.get("attempts"):
+            stage = "publication"
             publish()
-    except (KeyError, OSError, ValueError, sqlite3.Error) as exc:
+    except sqlite3.Error as exc:
+        while isinstance(exc.__cause__, sqlite3.Error):
+            exc = exc.__cause__
+        frame = exc.__traceback__
+        while frame.tb_next:
+            frame = frame.tb_next
+        code = getattr(exc, "sqlite_errorname", type(exc).__name__)
+        number = getattr(exc, "sqlite_errorcode", None)
+        module = frame.tb_frame.f_globals["__name__"]
+        print(f"pm861: {args.action}/{stage} {code}({number}) at {module}.{frame.tb_frame.f_code.co_name}:{frame.tb_lineno}",
+              file=sys.stderr)
+        return 2
+    except (KeyError, OSError, ValueError) as exc:
         print(f"pm861: {exc}", file=sys.stderr)
         return 2
     return 0
