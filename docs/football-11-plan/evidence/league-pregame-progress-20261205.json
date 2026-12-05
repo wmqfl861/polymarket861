@@ -1,0 +1,155 @@
+{
+  "checked_at": "2026-12-05T09:39:31.875366+00:00",
+  "ci": {
+    "commit": "c298369fc7cccc1531136cbd9d64a5e8b2ac7c68",
+    "installed_component_tests": 39,
+    "previous_candidate": {
+      "commit": "87d2239813bb329907af89429e8fc8bea6ac5605",
+      "correction": "BSD competition identifier from registry and denominator from pinned official stage receipt",
+      "run_id": 47503467721,
+      "state": "failed_league_scope_check"
+    },
+    "python312_tests": 1442,
+    "run_id": 47504192717,
+    "state": "success"
+  },
+  "football_natural_feed": {
+    "checked_at": "2026-12-05T09:36:59.959182Z",
+    "completed_rounds": {
+      "bel1": [
+        4,
+        36,
+        36
+      ],
+      "ere": [
+        22,
+        198,
+        63
+      ],
+      "jap": [
+        2,
+        20,
+        20
+      ]
+    },
+    "eligible": 0,
+    "full_stage_denominators": 0,
+    "scheduled": 25,
+    "sha256": "71f8fe82a3b2ea2e7f2dd6d5ea7c01d8b1a18043ffd18cece0437cd448fc2f43",
+    "with_probabilities": 25,
+    "with_reviews": 25
+  },
+  "football_news_rights": {
+    "as_of": "2026-12-05T09:11:11Z",
+    "fixture_team_reviews": 0,
+    "query": "read-only aggregate over club_rights, team_pregame_reviews and team_news_leads",
+    "registered_grants": 0,
+    "team_leads": {
+      "ere": 6
+    },
+    "tracked_clubs_across_archived_schedules": 196
+  },
+  "football_release": {
+    "previous": "15116e3173f9d24fe77625b17d1a68627272c6a2",
+    "revision": "c298369fc7cccc1531136cbd9d64a5e8b2ac7c68",
+    "switched_at": "2026-12-05T09:35:27.770257+00:00"
+  },
+  "format": "pm861-league-pregame-natural-readback-v2",
+  "j1_official_round_intake": {
+    "bundle_sha256": "ae1107676823b5b861d69ee1e5272fe8c863fa080e7d27b723a50dcf9318ede5",
+    "first_pass_inserted": 2,
+    "ordinary_readback": {
+      "complete_rounds": 2,
+      "fixtures": 20,
+      "registered_before_round_fixtures": 20,
+      "rounds": [
+        {
+          "first_kickoff": "2026-12-12T05:00:00.000000Z",
+          "fixtures": 10,
+          "registered_at": "2026-12-05T09:36:38.666549Z",
+          "registered_before_round": true,
+          "round": "19",
+          "round_sha256": "6d12a51605a983544563178490ac06cc46a4993db83147bc5678bb0dd2f1c333",
+          "season": "2026-27",
+          "source_before_round": true,
+          "source_received_at": "2026-12-05T09:10:37.034514Z",
+          "source_sha256": "a9bf562bc54cc94904d0d8e6c17b6010726906928ff4d87f929e28536774e2c5",
+          "stage": "regular-season"
+        },
+        {
+          "first_kickoff": "2026-12-19T04:00:00.000000Z",
+          "fixtures": 10,
+          "registered_at": "2026-12-05T09:36:38.666549Z",
+          "registered_before_round": true,
+          "round": "20",
+          "round_sha256": "65bd7e986f7b983a4123763cf78e8e8e8e68fd325088e78d8655d1f0cd524e40",
+          "season": "2026-27",
+          "source_before_round": true,
+          "source_received_at": "2026-12-05T09:10:37.034514Z",
+          "source_sha256": "a9bf562bc54cc94904d0d8e6c17b6010726906928ff4d87f929e28536774e2c5",
+          "stage": "regular-season"
+        }
+      ],
+      "scope": "verified_official_rounds",
+      "source_before_round_fixtures": 20
+    },
+    "repeat_pass_inserted": 0
+  },
+  "mls_history_receipt": {
+    "file": "mls-player-history-20261205.json",
+    "sha256": "d020b8e8c2b958c21c604d35d222448d6f8aaf54284097eeeb9f066073587494"
+  },
+  "nba_release": "aa65962375908661f0b25df33673f0f14d19a9ef",
+  "ordinary_combined_scan": {
+    "archive": "20261205T093626.969201Z.json",
+    "checked_at": "2026-12-05T09:36:26.969201+00:00",
+    "fixtures_by_league": {
+      "aus": 2,
+      "bel1": 0,
+      "bra": 0,
+      "den": 1,
+      "ere": 4,
+      "jap": 4,
+      "kor": 3,
+      "mls": 1,
+      "nba": 2,
+      "nor": 2,
+      "por": 3,
+      "scop": 5
+    },
+    "recommendations": {
+      "not_recommended": 27
+    },
+    "schedule_state": {
+      "aus": "ok",
+      "bel1": "ok",
+      "bra": "ok",
+      "den": "ok",
+      "ere": "ok",
+      "jap": "ok",
+      "kor": "ok",
+      "mls": "ok",
+      "nba": "ok",
+      "nor": "ok",
+      "por": "ok",
+      "scop": "ok"
+    },
+    "sha256": "dde9984c0a8f1d77b4b12d775f07ccf624b46aa46119c4b73368fd3a75c703ba",
+    "source_commit": "15116e3173f9d24fe77625b17d1a68627272c6a2",
+    "sports": {
+      "football": 25,
+      "nba": 2
+    },
+    "windows": {
+      "upcoming": 27
+    },
+    "with_probabilities": 27,
+    "with_reviews": 27
+  },
+  "protected_account_replay": {
+    "as_of": "2026-12-05T08:47:24.060461Z",
+    "positions": 6,
+    "redemptions": 6,
+    "state": "match"
+  }
+}

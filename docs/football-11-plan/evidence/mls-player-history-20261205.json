@@ -1,0 +1,124 @@
+{
+  "actual_counts": {
+    "club_position_player_profiles": 2536,
+    "distinct_players": 878,
+    "eligible_finals": 531,
+    "eligible_team_games": 1062,
+    "game_exclusions": {},
+    "games_received": 531,
+    "knockout_games": 21,
+    "league_games": 510,
+    "player_row_exclusions": {
+      "zero_recorded_minutes": 1
+    },
+    "player_rows_received": 16384,
+    "positive_minute_appearances": 16383,
+    "profiles_sha256": "ed5509facab22c3c9bfe830f4f5b9acee32d012bd7414d9e83d15b35a6682dba",
+    "team_games_with_eleven_or_more_players": 1062,
+    "team_games_with_observed_minutes": 1062,
+    "teams": 30
+  },
+  "attribution": "American Soccer Analysis | CC-BY-SA-4.0 | https://app.americansocceranalysis.com/api/v1/openapi.json",
+  "date_interval": [
+    "2026-02-01",
+    "2026-12-04"
+  ],
+  "format": "pm861-asa-mls-historical-minutes-v1",
+  "illustrative_30_minute_exchange": {
+    "incoming": {
+      "games": 1,
+      "minutes": 99,
+      "nonpenalty_xa_per90": 0.0,
+      "nonpenalty_xg_per90": 0.6227272727272728,
+      "player": "eVq3aOPvMW",
+      "position": "ST",
+      "season": "2026",
+      "stage": "knockout",
+      "team": "WBLMvYAQxe"
+    },
+    "nonpenalty_xa_difference": -0.0908,
+    "nonpenalty_xg_difference": 0.15920432900432901,
+    "outgoing": {
+      "games": 1,
+      "minutes": 105,
+      "nonpenalty_xa_per90": 0.27240000000000003,
+      "nonpenalty_xg_per90": 0.14511428571428572,
+      "player": "4JMAormOqK",
+      "position": "ST",
+      "season": "2026",
+      "stage": "knockout",
+      "team": "WBLMvYAQxe"
+    },
+    "transferred_minutes": 30
+  },
+  "inputs_known_at": "2026-12-05T09:08:39.360621Z",
+  "installed_command_revision": "c298369fc7cccc1531136cbd9d64a5e8b2ac7c68",
+  "license": "CC-BY-SA-4.0",
+  "new_live_player_probability_adjustments": 0,
+  "ordinary_entry": "pm861 --data-dir \"$study\" football11 mls-player-history --start-date 2026-02-01 --end-date 2026-12-04 --receipts 6 7 8 9 10 --as-of 2026-12-05T09:08:39.360621Z --replacement 2026 knockout WBLMvYAQxe ST 4JMAormOqK eVq3aOPvMW --minutes 30",
+  "ordinary_output_sha256": "3dd12c64548af9d00c37426905eb788145688bbc04fa06391e46937a0c8ed62a",
+  "original_query_failure": [
+    {
+      "receipt_id": 5,
+      "transport_error": "read_timeout"
+    }
+  ],
+  "partition": {
+    "disjoint_appearances": 16384,
+    "original_response_rows": 10000,
+    "overlap_with_parent": 10000,
+    "parent_rows_differing_on_any_field": 0,
+    "subinterval_rows": [
+      6697,
+      9687
+    ]
+  },
+  "prior_window_replay": {
+    "clock_one_microsecond_before_final_receipt": "2026-12-05T08:51:03.443964Z",
+    "exit_code": 2,
+    "input_period": "2026-11-01/2026-11-30",
+    "registered_rows": 1238
+  },
+  "recipe": "asa-mls-attacking-minutes-v1",
+  "research_and_installed_outputs_byte_identical": true,
+  "scope": "Post-match observations. Scenario minutes are user inputs. xG and xA are separate descriptive measures. Each of the two strikers has one observed playoff appearance in the archive. Team membership at a future cutoff, replacement probability, baseline minutes, and a scored probability effect require separate evidence.",
+  "source_receipts": {
+    "10": {
+      "bytes": 3805420,
+      "received_at": "2026-12-05T09:08:39.360621Z",
+      "requested_at": "2026-12-05T09:08:37.351123Z",
+      "sha256": "f4030450f8cfff58bb25ab59011391a40b5d26d9609723d6e4c8e08b477709a4",
+      "subject": "mls:2026-07-05:2026-12-04:nonpenalty"
+    },
+    "6": {
+      "bytes": 241241,
+      "received_at": "2026-12-05T09:04:51.746147Z",
+      "requested_at": "2026-12-05T09:04:50.741891Z",
+      "sha256": "454d5718bcda46df778f577baa7d92142d1fd9891f1f2cd071156ab7b3f45025",
+      "subject": "mls:license"
+    },
+    "7": {
+      "bytes": 228127,
+      "received_at": "2026-12-05T09:04:53.657121Z",
+      "requested_at": "2026-12-05T09:04:51.841460Z",
+      "sha256": "b4cf7063c00f824f830ff92e5323e0ed9dd949a51b6436d1ca769cf689e197f0",
+      "subject": "mls:2026-02-01:2026-12-04:games"
+    },
+    "8": {
+      "bytes": 3925924,
+      "received_at": "2026-12-05T09:04:55.850602Z",
+      "requested_at": "2026-12-05T09:04:53.749784Z",
+      "sha256": "814f60b11de39aef48d8bbd8588cdd91af9ef8a19e38c211f6845d22fca7ba49",
+      "subject": "mls:2026-02-01:2026-12-04:nonpenalty"
+    },
+    "9": {
+      "bytes": 2629075,
+      "received_at": "2026-12-05T09:08:37.049107Z",
+      "requested_at": "2026-12-05T09:08:32.846881Z",
+      "sha256": "29d09c7a3087519e53d0efc3e569a0a4ef303ab88a657e4c8af0cd251c8cac7c",
+      "subject": "mls:2026-02-01:2026-07-04:nonpenalty"
+    }
+  },
+  "upstream": "American Soccer Analysis",
+  "verified_at": "2026-12-05T09:22:51.254099+00:00"
+}
