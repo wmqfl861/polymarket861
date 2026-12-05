@@ -1,14 +1,17 @@
 import json
+import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from polymarket861.store import iso
-from polymarket861.football11 import handicap_paper as paper, handicap_settlements as settlement, storage
+from polymarket861.football11 import handicap_paper as paper, handicap_settlements as settlement, pilot, pilot_handicaps, registry, storage
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "deploy/paper-automation/research"))
 from handicap_results import _forward_decision
@@ -58,6 +61,77 @@ class ForwardPaper(unittest.TestCase):
 
     def apply(self, rows, *, at=NOW, model=None, fid=None, window="T-180m"):
         return paper.record(self.db, fid or self.fid, window, model or self.seal, rows, at+timedelta(seconds=4))["state"]
+
+    def capture_during_lock(self, mode, resume_at, *, retire_fixture=False):
+        # Exercise an actual rollback-journal reader/writer after the original
+        # quote rows commit. The test clock advances only while the worker waits.
+        db = self.db
+        db.execute("PRAGMA busy_timeout=5")
+        with db:
+            attempt = db.execute("INSERT INTO pilot_attempts(fixture,window,started,finished,gamma,slots) "
+                                 "VALUES(?,'T-180m',?,?,'[]','{}')", (self.fid, iso(NOW), iso(NOW))).lastrowid
+            pilot_handicaps.start(db, attempt)
+        file = db.execute("PRAGMA database_list").fetchone()[2]
+        peer = self.enterContext(closing(sqlite3.connect(file, timeout=0)))
+        tick = NOW + timedelta(seconds=4)
+        q = dict(self.quote(), state="two_sided_observed", executable_20=True)
+        real_store = storage.store_rows
+        def store_then_lock(db, stage, statement, rows):
+            real_store(db, stage, statement, rows)
+            if stage == "handicap window quotes":
+                peer.execute(mode)
+                peer.execute("SELECT count(*) FROM pilot_handicap_attempts").fetchone()
+        def release(_):
+            nonlocal tick
+            self.assertTrue(peer.in_transaction)
+            self.assertFalse(db.in_transaction)
+            tick = resume_at
+            if retire_fixture:
+                peer.execute("UPDATE pilot_fixtures SET active=0 WHERE id=?", (self.fid,))
+            peer.commit()
+        reader = SimpleNamespace(db=db, clock=lambda: tick)
+        item = (self.fid, "T-180m", self.meta, self.listing)
+        with patch.object(storage, "store_rows", side_effect=store_then_lock), \
+             patch.object(pilot_handicaps, "_contracts", return_value={q["home_line"]: q}), \
+             patch.object(pilot_handicaps, "_book_rows") as get_book, \
+             patch("time.sleep", side_effect=release) as wait:
+            decision = pilot_handicaps.capture(reader, registry.LEAGUES["por"], item, attempt, "fixture", [], None, self.seal)
+        get_book.assert_called_once()
+        wait.assert_called_once()
+        self.assertEqual(db.execute("PRAGMA busy_timeout").fetchone()[0], 5)
+        stored = db.execute("SELECT decision,lines FROM pilot_handicap_attempts WHERE attempt=?", (attempt,)).fetchone()
+        self.assertEqual(json.loads(stored[0]), {**decision, "evaluated_at": iso(tick)})
+        self.assertEqual(json.loads(stored[1]), {q["home_line"]: q})
+        return decision
+
+    def test_postquote_exclusive_lock_retries_live_without_another_book(self):
+        resume_at = NOW + timedelta(seconds=7)
+        decision = self.capture_during_lock("BEGIN EXCLUSIVE", resume_at)
+        self.assertEqual(decision["state"], "research_paper_fill_recorded")
+        position, = paper.positions(self.db, "por", resume_at)
+        self.assertEqual(position["decided_at"], iso(resume_at))
+        self.assertEqual(position["book_sha256"], BOOK)
+
+    def test_reader_blocking_the_first_commit_through_expiry_cannot_backdate_a_fill(self):
+        end = pilot.bounds(KICK, "T-180m")[1]
+        decision = self.capture_during_lock("BEGIN", end)
+        self.assertEqual(decision, {"state": "ineligible_quote_evidence", "reason": "sqlite_busy_until_quote_expired"})
+        self.assertEqual(paper.positions(self.db, "por", end), [])
+
+    def test_fixture_retired_during_lock_is_not_filled_on_retry(self):
+        resumed = NOW + timedelta(seconds=6)
+        decision = self.capture_during_lock("BEGIN EXCLUSIVE", resumed, retire_fixture=True)
+        self.assertEqual(decision["state"], "schedule_or_binding_changed")
+        self.assertEqual(paper.positions(self.db, "por", resumed), [])
+
+    def test_scope_check_that_finishes_at_expiry_cannot_insert(self):
+        end = pilot.bounds(KICK, "T-180m")[1]
+        clocks = iter((NOW + timedelta(seconds=4), end))
+        with patch.object(pilot, "same_schedule", return_value=True):
+            decision = paper.record(self.db, self.fid, "T-180m", self.seal, [self.quote()],
+                                    NOW + timedelta(seconds=4), clock=lambda: next(clocks))
+        self.assertEqual(decision["state"], "decision_window_or_price_expired")
+        self.assertEqual(paper.positions(self.db, "por", end), [])
 
     def test_prepared_grid_reseals_identically_without_loading_the_score_engine(self):
         from polymarket861.football11 import fixture_forecasts

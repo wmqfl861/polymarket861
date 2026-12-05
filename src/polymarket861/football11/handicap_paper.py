@@ -246,7 +246,6 @@ def record(db, fixture_id, window, model, quote_rows, evaluated_at, *, clock=Non
         locked_at = instant(clock()) if clock else evaluated
         if locked_at < evaluated or locked_at > end or locked_at >= instant(position["valid_until"]):
             return {"state": "decision_window_or_price_expired"}
-        position["decided_at"] = iso(locked_at)
         current = db.execute("SELECT key,league,kickoff,document FROM pilot_fixtures WHERE id=? AND active=1",
                              (fixture_id,)).fetchone()
         meta = json.loads(current[3]) if current else {}
@@ -261,6 +260,10 @@ def record(db, fixture_id, window, model, quote_rows, evaluated_at, *, clock=Non
                        "home_id": model["home_id"], "away_id": model["away_id"]}
             if not pilot.same_schedule(db, model["league"], meta, listing, model["as_of"], iso(locked_at)):
                 return {"state": "schedule_or_binding_changed"}
+        decided_at = instant(clock()) if clock else locked_at
+        if not locked_at <= decided_at < instant(position["valid_until"]):
+            return {"state": "decision_window_or_price_expired"}
+        position["decided_at"] = iso(decided_at)
         inserted = db.execute(
             "INSERT INTO handicap_paper_positions(league,venue_game,fixture_key,fixture,decided_at,sha,document)"
             " VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",

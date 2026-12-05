@@ -4,6 +4,8 @@ from collections import Counter, defaultdict
 from dataclasses import replace
 from datetime import timedelta
 import json
+import sqlite3
+import time
 
 from .. import odds_football, sports_odds_common
 from ..store import canonical, digest, instant, iso
@@ -206,10 +208,47 @@ def _book_rows(reader, profile, meta, listing, subject, rows, start_at, end_at, 
         row["executable_20"] = not failed and all(s.get("cost_state") == "ok" for s in row["sides"].values())
 
 
-def capture(reader, profile, item, attempt, subject, pages, failure, model):
+def _decide(reader, profile, item, model, rows, start, end):
     from . import handicap_paper, pilot
 
     fid, window, meta, listing = item
+    qualified = [r for r in rows.values() if r.get("executable_20")]
+    if not qualified or window == "close" or model.get("state") != "sealed":
+        return handicap_paper.record(reader.db, fid, window, model, qualified, iso(reader.clock()), clock=reader.clock)
+    planned = meta.get("planned_at", iso(start))
+    expires = min(end, min(instant(r["book_received_at"]) for r in qualified) + timedelta(seconds=90))
+    now = instant(reader.clock())
+    if now >= expires:
+        return {"state": "ineligible_quote_evidence", "reason": "decision_window_closed" if now >= end else "book_expired"}
+    deadline = time.monotonic() + (expires - now).total_seconds()
+    old_timeout = reader.db.execute("PRAGMA busy_timeout").fetchone()[0]
+    # The dedicated handicap reader must not spend a 30-second SQLite wait on a
+    # shared status reader or a commit. Roll back, then retry the same retained
+    # books and schedule with the live clock, without performing another HTTP read.
+    reader.db.execute("PRAGMA busy_timeout=0")
+    try:
+        while True:
+            try:
+                if not pilot.same_schedule(reader.db, profile.code, meta, listing, planned, iso(now)):
+                    return {"state": "schedule_or_binding_changed"}
+                return handicap_paper.record(reader.db, fid, window, model, qualified, iso(reader.clock()), clock=reader.clock)
+            except sqlite3.OperationalError as exc:
+                if (getattr(exc, "sqlite_errorcode", 0) & 0xFF) not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                    raise
+            remaining = min((expires - instant(reader.clock())).total_seconds(), deadline - time.monotonic())
+            if remaining > 0:
+                time.sleep(min(0.25, remaining))
+            now = instant(reader.clock())
+            if now >= expires or time.monotonic() >= deadline:
+                return {"state": "ineligible_quote_evidence", "reason": "sqlite_busy_until_quote_expired"}
+    finally:
+        reader.db.execute(f"PRAGMA busy_timeout={old_timeout}")
+
+
+def capture(reader, profile, item, attempt, subject, pages, failure, model):
+    from . import pilot
+
+    _, window, meta, listing = item
     start_at, end_at = pilot.bounds(meta["kickoff"], window)
     rows = _gaps(failure) if failure else _contracts(profile, listing, pages)
     _book_rows(reader, profile, meta, listing, subject, rows, start_at, end_at,
@@ -219,13 +258,7 @@ def capture(reader, profile, item, attempt, subject, pages, failure, model):
                        "UPDATE pilot_handicap_attempts SET lines=?,evaluated_at=? WHERE attempt=?",
                        [(canonical(rows), checked, attempt)])
     # Preserve the quote originals before attempting any simulated decision.
-    evaluated = iso(reader.clock())
-    qualified = [r for r in rows.values() if r.get("executable_20")]
-    if qualified and not pilot.same_schedule(reader.db, profile.code, meta, listing, meta.get("planned_at", iso(start_at)), evaluated):
-        decision = {"state": "schedule_or_binding_changed"}
-    else:
-        decision = storage.retry_local("handicap forward paper", handicap_paper.record, reader.db, fid, window,
-                                       model, qualified, evaluated, clock=reader.clock)
+    decision = _decide(reader, profile, item, model, rows, start_at, end_at)
     finished = iso(reader.clock())
     storage.store_rows(reader.db, "handicap window decision",
                        "UPDATE pilot_handicap_attempts SET decision=? WHERE attempt=?",
