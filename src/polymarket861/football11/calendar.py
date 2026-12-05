@@ -13,6 +13,11 @@ from .registry import LEAGUES
 
 USES = ("read", "store_facts", "retain_original", "external_model")
 
+NFF_REGULAR_SEASONS = {
+    "2024": "https://www.fotball.no/fotballdata/turnering/hjem/?fiksId=192924",
+    "2025": "https://www.fotball.no/fotballdata/turnering/hjem/?fiksId=199603",
+}
+
 
 def label(value):
     if not isinstance(value, str) or not value.strip():
@@ -42,9 +47,14 @@ def validate(document, *, round_only=False):
     code = document["league"]
     league = LEAGUES[code]
     season, stage = label(document["season"]), label(document["stage"])
-    source = https(document["source_url"])
+    source_url = document["source_url"]
+    source = https(source_url)
     allowed = https(league.schedule_url)
-    if not (source == allowed or source.endswith("." + allowed)):
+    nff_archive = (
+        code == "nor" and not round_only and stage == "regular-season"
+        and source_url == NFF_REGULAR_SEASONS.get(season)
+    )
+    if not (source == allowed or source.endswith("." + allowed) or nff_archive):
         raise ValueError("unrecognized official schedule origin")
     if round_only:
         if document.get("complete_round") is not True or document.get("complete_stage"):
@@ -59,6 +69,8 @@ def validate(document, *, round_only=False):
         or document["expected_fixtures"] != len(games)
     ):
         raise ValueError("expected_fixtures must equal the published list length")
+    if nff_archive and len(games) != 240:
+        raise ValueError("the NFF historical regular season has 240 fixtures")
     identifiers, linked, clubs = set(), set(), set()
     for g in games:
         match_id = label(g["fixture_id"])
@@ -74,6 +86,10 @@ def validate(document, *, round_only=False):
             zone = ZoneInfo(label(g["venue_timezone"]))
         except (ZoneInfoNotFoundError, ValueError) as exc:
             raise ValueError("invalid venue timezone") from exc
+        if nff_archive and (
+            zone.key != "Europe/Oslo" or str(stamp.astimezone(zone).year) != season
+        ):
+            raise ValueError("fixture clock outside the NFF historical season or venue timezone")
         if (
             datetime.fromisoformat(g["kickoff"].replace("Z", "+00:00")).utcoffset()
             != stamp.astimezone(zone).utcoffset()
