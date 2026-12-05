@@ -254,3 +254,36 @@ class DueTests(unittest.TestCase):
         self.opener.responses.append(Response(self.bodies["ere"]))
         self.assertEqual(self.tick()["attempts"][0]["state"], "unexpected_source_document")
         self.assertEqual(len(list((self.root/"observations/bun").glob("*.json"))),2)
+
+    def test_identity_gap_is_reused_per_registered_deadline_and_center_can_advance(self):
+        self.register(self.use("bun", 24, match=999))
+        original = self.tick()["attempts"][0]["publisher_receipt_id"]
+        deadline = self.use("bun", 24, match=999)
+        self.sleep(17*60)
+        self.register(deadline)
+        self.assertEqual(self.tick()["attempts"], [])
+        self.accepted["bun"] = dict(publisher_receipt_id=original, center_batch_id=78,
+                                    center_manifest_sha256="9"*64)
+        self.ancestry()
+        self.register(self.use("bun", 9, match=999))
+        follow = self.tick()["attempts"][0]["publisher_receipt_id"]
+        self.assertEqual(due.validate_local(self.root,"bun",follow)[0]["supersedes_receipt_id"],original)
+
+    def test_combined_rolling_budget_is_enforced_independently_of_route_budget(self):
+        self.tick()
+        db=self.ledger()
+        at=(self.now-timedelta(hours=2)).timestamp()
+        with db:
+            db.executemany("INSERT INTO attempts(league,started,outcome) VALUES(?,?,'timeout')",
+                           [("ere",at)]*140)
+        self.register(self.use("bun"))
+        self.assertEqual(self.tick()["attempts"],[])
+        self.assertEqual(len(self.opener.calls),0)
+
+    def test_second_route_rechecks_cancelled_use_after_serial_wait(self):
+        self.register(self.use("bun"), self.use("ere"))
+        def cancelled(seconds):
+            self.sleep(seconds)
+            self.register()
+        result = due.run(self.root,self.file,clock=lambda:self.now,sleep=cancelled,opener=self.opener)
+        self.assertEqual([a["league"] for a in result["attempts"]], ["bun"])
