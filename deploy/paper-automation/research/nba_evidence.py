@@ -178,7 +178,15 @@ def review_check(rows, at):
     return entry, set(doc.get("reviewed_leads", []))
 
 
+def _has_columns(db, table, needed):
+    columns = {r[0] for r in db.execute("SELECT name FROM pragma_table_info(?)", (table,))}
+    return needed <= columns
+
+
 def load_reviews(db, game, now):
+    if not _has_columns(db, "nba_reviews", {"team", "field", "sha", "observed", "received", "body",
+                                           "game_id", "kickoff", "home", "away"}):
+        return None
     records = defaultdict(list)
     for side, field, sha, observed, received, body in db.execute(
         """SELECT team,field,sha,observed,received,body FROM nba_reviews
@@ -228,7 +236,10 @@ def _team_checks(archive, game, now, leads, news_status, model_sha):
                 reason = "missing_schedule_team_identity" if not identified else "team_evidence_archive_unavailable"
                 checks[field][side] = unknown(reason)
                 continue
-            entry, acknowledged = review_check(records[team, field], now)
+            if records is None:
+                entry, acknowledged = unknown("team_review_schema_unavailable"), set()
+            else:
+                entry, acknowledged = review_check(records[team, field], now)
             if entry.get("assessed_forecast") and entry["assessed_forecast"] != model_sha:
                 # A signed team assessment is model-specific. A witnessed starting five is
                 # still a match fact on the unsealed view, whose schedule gate remains held.
@@ -246,7 +257,8 @@ def _team_checks(archive, game, now, leads, news_status, model_sha):
                     entry = {"state": "unassessed", "source": lead["url"], "sha256": lead["sha256"],
                              "observed_at": lead["observed_at"], "reason": "gdelt_index_lead_requires_review"}
                 entry["unreviewed_leads"] = pending
-            elif news_status.get("state") != "ok" and field == "team_news" and entry["state"] == "unknown":
+            elif (news_status.get("state") != "ok" and field == "team_news"
+                  and entry.get("reason") == "no_match_specific_review"):
                 entry = unknown("news_index_unavailable_and_no_team_review")
             checks[field][side] = entry
         starters = checks["lineups"][side].get("players")
@@ -320,9 +332,9 @@ def archived_news(archive, now):
     """Use the index and team leads available at this cutoff, including on a disconnected replay."""
     if archive is None:
         return {}, {}
-    names = {r[0] for r in archive.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    leads = nba_news_index.visible(archive, now) if "nba_news_leads" in names else {}
-    if "nba_news_run" not in names:
+    has_leads = _has_columns(archive, "nba_news_leads", {"key", "team", "received", "sha", "item"})
+    leads = nba_news_index.visible(archive, now) if has_leads else {}
+    if not _has_columns(archive, "nba_news_run", {"id", "checked", "result"}):
         return {}, leads
     run = archive.execute("SELECT checked,result FROM nba_news_run WHERE id=1 AND checked<=?", (store.iso(now),)).fetchone()
     if not run:

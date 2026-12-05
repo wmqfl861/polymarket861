@@ -269,6 +269,35 @@ class NBADecisions(unittest.TestCase):
                 self.assertNotIn("CHA0", json.dumps(row))
         self.assertEqual(self.db.execute("SELECT count(*) FROM nba_decision_versions").fetchone()[0], 0)
 
+    def test_readonly_missing_or_partial_review_tables_keep_fixture_and_valid_news(self):
+        sports, _ = self._schedule()
+        for shape in ("empty", "legacy", "news_only"):
+            with self.subTest(shape=shape):
+                archive = sqlite3.connect(":memory:")
+                self.addCleanup(archive.close)
+                if shape == "legacy":
+                    archive.executescript("CREATE TABLE nba_reviews(game_id); CREATE TABLE nba_news_run(id);"
+                                          "CREATE TABLE nba_news_leads(team)")
+                elif shape == "news_only":
+                    archive.execute("CREATE TABLE nba_news_leads(key,team,received,sha,item)")
+                    item = {"url": "https://example.org/lead", "topics": ["availability"]}
+                    archive.execute("INSERT INTO nba_news_leads VALUES(?,?,?,?,?)",
+                                    ("a"*64, "CHA", store.iso(self.now), "b"*64, store.canonical(item)))
+                    archive.commit()
+                archive.execute("PRAGMA query_only=ON")
+                with patch.object(ev, "source_batch", side_effect=AssertionError("unexpected network read")):
+                    feed = export_nba.snapshot(sports, self.now, archive=archive,
+                                               include_markets=False, refresh_sources=False)
+                sports.rollback()
+                row, = feed["fixture_forecasts"]
+                self.assertEqual(row["model"], "N1")
+                self.assertEqual(row["pregame_review"]["eligible"], False)
+                teams = row["pregame_review"]["teams"]
+                self.assertEqual(teams["away"]["lineups"]["reason"], "team_review_schema_unavailable")
+                self.assertEqual(teams["home"]["availability"]["reason"], "gdelt_index_lead_requires_review"
+                                 if shape == "news_only" else "team_review_schema_unavailable")
+                self.assertEqual(teams["home"]["team_news"]["reason"], "team_review_schema_unavailable")
+
     def test_sealed_fixture_and_multiple_markets_share_one_private_context(self):
         sports, game = self._schedule()
         made = self.now-timedelta(hours=1)
