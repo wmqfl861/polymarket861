@@ -1,0 +1,438 @@
+{
+  "as_of_utc_date": "2026-12-05",
+  "certified_regular_fixtures": 3251,
+  "complete": {
+    "ere": {
+      "report": "eredivisie-historical-samples-20261205.json",
+      "report_sha256": "b06457c6e91dd422453063f734b2047ef4536d3be71923067fe33224add1a305",
+      "seasons": {
+        "2024-25": {
+          "draw_sha256": "a67bfe6653d4164e97829623c165cde89d7b091c802957cdf1ddb9804e5e8589",
+          "fixed_samples": 100,
+          "regular_fixtures": 306,
+          "study_registered_at": "2026-12-05T08:28:54.937495Z"
+        },
+        "2025-26": {
+          "draw_sha256": "af9b8c556ac2277137ddfd8a53148ba1721b966d3d04c9d5e05ea39446c4cc9b",
+          "fixed_samples": 100,
+          "regular_fixtures": 306,
+          "study_registered_at": "2026-12-05T08:32:49.549465Z"
+        }
+      }
+    },
+    "jap": {
+      "report": "j1-historical-samples-20261205.json",
+      "report_sha256": "69e726de8871e54d568ff426c3e12a0a55fa27177691cd1f76f019c2c00bc0b7",
+      "seasons": {
+        "2024": {
+          "draw_sha256": "9d2f557a1dc8779d7ec6184335dc1ae29619058f6b5b82072add567481263899",
+          "fixed_samples": 100,
+          "regular_fixtures": 380,
+          "study_registered_at": "2026-12-05T09:01:37.962628Z"
+        },
+        "2025": {
+          "draw_sha256": "ea6d66ba7aa85ce9246f1a93682ef1c36e9d292c622ff66b3df36f678675ca10",
+          "fixed_samples": 100,
+          "regular_fixtures": 380,
+          "study_registered_at": "2026-12-05T09:06:31.154879Z"
+        }
+      }
+    },
+    "kor": {
+      "report": "kor-historical-samples-20261205.json",
+      "report_sha256": "2a899256a46409c389b01d64bbc11de7a344d19434d36629b6b53b2e408bd8d4",
+      "seasons": {
+        "2024": {
+          "draw_sha256": "d48f1f30c31ff05afc38afcd2bfe155c02d600dca1bdbabb73ef9bd98ebd5e1d",
+          "fixed_samples": 100,
+          "regular_fixtures": 198,
+          "study_registered_at": "2026-12-05T09:20:35.341444Z"
+        },
+        "2025": {
+          "draw_sha256": "40200351b5d9f8e3a8b786ddf0cd743b79d712c853ce033f87f8f752c9b45ee2",
+          "fixed_samples": 100,
+          "regular_fixtures": 198,
+          "study_registered_at": "2026-12-05T09:23:53.954409Z"
+        }
+      }
+    },
+    "mls": {
+      "report": "mls-historical-samples-20261205.json",
+      "report_sha256": "5d4fa9cad9ae5864750e20f70e782a4e9210f5eb2b4c99259f4cd1dadec2747a",
+      "seasons": {
+        "2024": {
+          "draw_sha256": "0b2450839dee06939008ffd517333e566f7ca83fb06bcafc3d2d0084a6a62ea2",
+          "fixed_samples": 100,
+          "regular_fixtures": 493,
+          "study_registered_at": "2026-12-05T09:22:27.152388Z"
+        },
+        "2025": {
+          "draw_sha256": "659d96644537010b57c94b8182997ed3b26a724f8ac567c0265b66cd5c21d29f",
+          "fixed_samples": 100,
+          "regular_fixtures": 510,
+          "study_registered_at": "2026-12-05T09:26:46.249798Z"
+        }
+      }
+    },
+    "nor": {
+      "report": "nor-historical-samples-20261205.json",
+      "report_sha256": "c031394115571a538572e805e21e7041e104776824ca442fc883d59867e65e3c",
+      "seasons": {
+        "2024": {
+          "draw_sha256": "183c983d79af7ebf2c5aa6d4e573efafaf8433c60a02bd1cdd825da6a5684200",
+          "fixed_samples": 100,
+          "regular_fixtures": 240,
+          "study_registered_at": "2026-12-05T09:39:51.148520Z"
+        },
+        "2025": {
+          "draw_sha256": "83bb605ac2ee6445ae7f2483cebec81f551d5a0a06cde24074607b5f1c0227c9",
+          "fixed_samples": 100,
+          "regular_fixtures": 240,
+          "study_registered_at": "2026-12-05T09:42:43.572080Z"
+        }
+      }
+    }
+  },
+  "fixed_samples": 1000,
+  "format": "football11-historical-source-coverage-v1",
+  "historical_inputs_still_open": {
+    "aus": {
+      "completion_gap": "The public landing page carries competition, season and team choices. Its historical choices did not supply a season-wide native fixture list with venue times in the captured page.",
+      "seasons": {
+        "2024-2025": {
+          "fixed_samples": 0,
+          "official_competition_id": "xwnjb1az11zffwty3m6vn8y6",
+          "season_id": "4yylure37f3rnsje6vmsps2s4",
+          "season_slug": "2024-2025-alm"
+        },
+        "2025-2026": {
+          "fixed_samples": 0,
+          "official_competition_id": "xwnjb1az11zffwty3m6vn8y6",
+          "season_id": "f2s3v11z1occwbp69h73coqvo",
+          "season_slug": "2025-2026-alm"
+        }
+      },
+      "source_level": "official historical season identifiers",
+      "source_receipts": [
+        {
+          "bytes": 237193,
+          "content_type": "text/html; charset=UTF-8",
+          "final_url": "https://aleagues.com.au/matches/a-league-men/",
+          "http_date": "Sat, 05 Dec 2026 09:06:28 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:06:29.450607Z",
+          "requested_at": "2026-12-05T09:06:16.839560Z",
+          "sha256": "5f410c4ec9f9467767072439b2c631b0be34d8db932a92158a1f696b42eed145",
+          "url": "https://aleagues.com.au/a-league-men/fixtures/"
+        }
+      ]
+    },
+    "bel1": {
+      "completion_gap": "The first-party calendar state carries the 2026/2027 edition and matchweek controls. Historical edition, stage and all matchweeks for either target season were not present in this capture.",
+      "seasons": {
+        "2024-2025": {
+          "fixed_samples": 0
+        },
+        "2025-2026": {
+          "fixed_samples": 0
+        }
+      },
+      "source_level": "current edition and matchweek navigation",
+      "source_receipts": [
+        {
+          "bytes": 239207,
+          "content_type": "text/html; charset=utf-8",
+          "final_url": "https://www.proleague.be/jpl-kalender",
+          "http_date": "Sat, 05 Dec 2026 08:46:13 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T08:46:14.237443Z",
+          "requested_at": "2026-12-05T08:46:09.956879Z",
+          "sha256": "44d7e61bbebe0f955293c12081b7e418025aeaf3331e6add5ac379b81bbde10e",
+          "url": "https://www.proleague.be/jpl-kalender"
+        }
+      ]
+    },
+    "bra": {
+      "completion_gap": "Both season tables publish the official count and club appearances. Round selections load match cards separately through the site’s configured service. The season page and detailed-table view did not supply the 380 native fixture identities, directed clubs and venue clocks together. No match API credential was sent.",
+      "seasons": {
+        "2024": {
+          "competition_id": "12584",
+          "declared_fixtures": 380,
+          "declared_rounds": 38,
+          "fixed_samples": 0,
+          "phase_id": "1779",
+          "stage": "Fase Única",
+          "standing_clubs_with_38_appearances": 20
+        },
+        "2025": {
+          "competition_id": "12606",
+          "declared_fixtures": 380,
+          "declared_rounds": 38,
+          "fixed_samples": 0,
+          "phase_id": "1881",
+          "stage": "Fase Única",
+          "standing_clubs_with_38_appearances": 20
+        }
+      },
+      "source_level": "official competition phase totals and club table",
+      "source_receipts": [
+        {
+          "bytes": 116553,
+          "content_type": "text/html; charset=utf-8",
+          "final_url": "https://www.cbf.com.br/",
+          "http_date": "Sat, 05 Dec 2026 09:40:23 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:40:24.669500Z",
+          "requested_at": "2026-12-05T09:40:21.452167Z",
+          "sha256": "ebcea3a0365998ad4df97eb781c06ceb06bb6764ed306f437791895f12a539ad",
+          "url": "https://www.cbf.com.br/"
+        },
+        {
+          "bytes": 75645,
+          "content_type": "text/html; charset=utf-8",
+          "final_url": "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a",
+          "http_date": "Sat, 05 Dec 2026 09:41:16 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:41:16.576630Z",
+          "requested_at": "2026-12-05T09:41:14.256351Z",
+          "sha256": "6d299f34ba602ea0d36c9ccd08c34ba9d5744680ad72ceac0317699877cd7be3",
+          "url": "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a"
+        },
+        {
+          "bytes": 843571,
+          "content_type": "text/html; charset=utf-8",
+          "final_url": "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2024",
+          "http_date": "Sat, 05 Dec 2026 09:42:13 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:42:16.749914Z",
+          "requested_at": "2026-12-05T09:42:11.760113Z",
+          "sha256": "07cecaa628b9c7754bb90c449ff6620d07ae50b18c49dc87517c638d781549ff",
+          "url": "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2024"
+        },
+        {
+          "bytes": 901240,
+          "content_type": "text/html; charset=utf-8",
+          "final_url": "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2025",
+          "http_date": "Sat, 05 Dec 2026 09:42:13 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:42:16.157396Z",
+          "requested_at": "2026-12-05T09:42:11.457159Z",
+          "sha256": "6592e791939b313167c4c9301482e073906c50cbe9f543df425ea5334dba2103",
+          "url": "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2025"
+        },
+        {
+          "bytes": 843669,
+          "content_type": "text/html; charset=utf-8",
+          "final_url": "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2024?documento=Tabela%20Detalhada",
+          "http_date": "Sat, 05 Dec 2026 09:47:09 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:47:12.752686Z",
+          "requested_at": "2026-12-05T09:47:07.554819Z",
+          "sha256": "e12363bfd861f255a312c543af0ff01d74edb42ba3b53b5d34ab35f225386447",
+          "url": "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2024?documento=Tabela%20Detalhada"
+        },
+        {
+          "bytes": 901338,
+          "content_type": "text/html; charset=utf-8",
+          "final_url": "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2025?documento=Tabela%20Detalhada",
+          "http_date": "Sat, 05 Dec 2026 09:47:08 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:47:15.851629Z",
+          "requested_at": "2026-12-05T09:47:07.448130Z",
+          "sha256": "2e6131b1342ab6cad85c0c0a30fe1d91f42e02ac9e6fddc241a901314fc3ba60",
+          "url": "https://www.cbf.com.br/futebol-brasileiro/tabelas/campeonato-brasileiro/serie-a/2025?documento=Tabela%20Detalhada"
+        },
+        {
+          "bytes": 88053,
+          "content_type": "application/javascript; charset=UTF-8",
+          "final_url": "https://www.cbf.com.br/_next/static/chunks/app/futebol-brasileiro/tabelas/%5B...slugs%5D/page-67ccc071fc4ff125.js",
+          "http_date": "Sat, 05 Dec 2026 09:44:00 GMT",
+          "http_status": 200,
+          "last_modified": "Mon, 30 Nov 2026 19:31:32 GMT",
+          "received_at": "2026-12-05T09:44:01.555396Z",
+          "requested_at": "2026-12-05T09:43:59.356975Z",
+          "sha256": "1602e96aeef2ea0741ca5560664212ba5a4f0bae173e3d6d7b9f5e2f0c298b44",
+          "url": "https://www.cbf.com.br/_next/static/chunks/app/futebol-brasileiro/tabelas/%5B...slugs%5D/page-67ccc071fc4ff125.js"
+        },
+        {
+          "bytes": 39151,
+          "content_type": "application/javascript; charset=UTF-8",
+          "final_url": "https://www.cbf.com.br/_next/static/chunks/1087-c910f7fe14ea47ed.js",
+          "http_date": "Sat, 05 Dec 2026 09:50:21 GMT",
+          "http_status": 200,
+          "last_modified": "Mon, 30 Nov 2026 19:31:32 GMT",
+          "received_at": "2026-12-05T09:50:22.150609Z",
+          "requested_at": "2026-12-05T09:50:19.254894Z",
+          "sha256": "9e533ab7bfec6fba7a3aef0046259513dc4fed22df5887d38173e7766f55e705",
+          "url": "https://www.cbf.com.br/_next/static/chunks/1087-c910f7fe14ea47ed.js"
+        },
+        {
+          "bytes": 56872,
+          "content_type": "text/html; charset=utf-8",
+          "final_url": "https://www.cbf.com.br/futebol-brasileiro/competicoes/campeonato-brasileiro-serie-a/2024",
+          "http_date": "Sat, 05 Dec 2026 09:06:17 GMT",
+          "http_status": 404,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:06:18.342462Z",
+          "requested_at": "2026-12-05T09:06:15.052368Z",
+          "sha256": "6cae4b11586833b9357b48c6ac0bc6f2d081b058e0a6ec293755b1176c738ac4",
+          "url": "https://www.cbf.com.br/futebol-brasileiro/competicoes/campeonato-brasileiro-serie-a/2024"
+        }
+      ]
+    },
+    "den": {
+      "completion_gap": "The schedule HTML declares the SPDKSeasonFixtures widget, tournament 46. Its standalone HTML does not carry historical edition IDs or a complete table with native matches, teams and venue clocks.",
+      "seasons": {
+        "2024-2025": {
+          "fixed_samples": 0
+        },
+        "2025-2026": {
+          "fixed_samples": 0
+        }
+      },
+      "source_level": "current fixture-widget declaration",
+      "source_receipts": [
+        {
+          "bytes": 152163,
+          "content_type": "text/html; charset=utf-8",
+          "final_url": "https://superliga.dk/kampprogram",
+          "http_date": "Sat, 05 Dec 2026 08:46:13 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T08:46:13.644696Z",
+          "requested_at": "2026-12-05T08:46:10.637599Z",
+          "sha256": "3cacf01dbc9a0a7418dfff7cd6ea987c4eae66264bdc7cf06b80cc5830126082",
+          "url": "https://superliga.dk/kampprogram"
+        }
+      ]
+    },
+    "por": {
+      "completion_gap": "Both Betclic editions exist in the official season selector. Each edition has an empty rounds array in this calendar response and links the same rolling subscription. The attached December 4 report shows its earliest event on December 4, 2026.",
+      "rolling_subscription_receipt": {
+        "file": "portugal-official-icalendar-20261204.json",
+        "sha256": "34006d794487eaed1515ce5bcf800b23fe2ac960d057168034390d1c7b07745a"
+      },
+      "seasons": {
+        "2024-2025": {
+          "calendar_fixture_rows_in_page": 0,
+          "calendar_rounds_in_page": 0,
+          "fixed_samples": 0,
+          "league_edition_id": 618,
+          "season_code": "20242025",
+          "subscription_url": "webcal://www.ligaportugal.pt/calendars-ics/ligaportugalbetclic.ics"
+        },
+        "2025-2026": {
+          "calendar_fixture_rows_in_page": 0,
+          "calendar_rounds_in_page": 0,
+          "fixed_samples": 0,
+          "league_edition_id": 854,
+          "season_code": "20252026",
+          "subscription_url": "webcal://www.ligaportugal.pt/calendars-ics/ligaportugalbetclic.ics"
+        }
+      },
+      "source_level": "historical league edition IDs, empty historical calendar collections",
+      "source_receipts": [
+        {
+          "bytes": 1265491,
+          "content_type": "text/html;charset=utf-8",
+          "final_url": "https://www.ligaportugal.pt/calendar",
+          "http_date": "Sat, 05 Dec 2026 09:06:19 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:06:21.440772Z",
+          "requested_at": "2026-12-05T09:06:14.942145Z",
+          "sha256": "aff6d00e0b17d46e13d9ba81ba09f3b072c69463c7b2ffaf54dc50ade13f2e49",
+          "url": "https://www.ligaportugal.pt/calendar"
+        }
+      ]
+    },
+    "scop": {
+      "completion_gap": "The two archive pages inspected for each season publish 30 unique match-widget IDs. These widget declarations omit directed teams, round, venue and kickoff. The complete pre-split stage still needs reconciliation.",
+      "seasons": {
+        "2024-2025": {
+          "distinct_match_widget_ids_on_those_pages": 30,
+          "fixed_samples": 0,
+          "leading_pages_read": 2,
+          "official_archive_id": 381,
+          "published_widget_competition_id": "14",
+          "published_widget_season": "2024"
+        },
+        "2025-2026": {
+          "distinct_match_widget_ids_on_those_pages": 30,
+          "fixed_samples": 0,
+          "leading_pages_read": 2,
+          "official_archive_id": 390,
+          "published_widget_competition_id": "14",
+          "published_widget_season": "2025"
+        }
+      },
+      "source_level": "official historical archive with match-ID pagination",
+      "source_receipts": [
+        {
+          "bytes": 134986,
+          "content_type": "text/html; charset=UTF-8",
+          "final_url": "https://spfl.co.uk/league/premiership/archive/381",
+          "http_date": "Sat, 05 Dec 2026 08:47:53 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T08:47:53.748388Z",
+          "requested_at": "2026-12-05T08:47:52.357411Z",
+          "sha256": "c165219624ecce69d36c2eec0d956d67c431ec8d4384afe5e9a636b806bc95bf",
+          "url": "https://spfl.co.uk/league/premiership/archive/381"
+        },
+        {
+          "bytes": 134813,
+          "content_type": "text/html; charset=UTF-8",
+          "final_url": "https://spfl.co.uk/league/premiership/archive/381?page=2",
+          "http_date": "Sat, 05 Dec 2026 09:49:59 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:49:59.974444Z",
+          "requested_at": "2026-12-05T09:49:57.779124Z",
+          "sha256": "aa61b02077be12ed02da0db39bbaf3dcb537a0e211ad2e6ac13567a89e65acf6",
+          "url": "https://spfl.co.uk/league/premiership/archive/381?page=2"
+        },
+        {
+          "bytes": 134986,
+          "content_type": "text/html; charset=UTF-8",
+          "final_url": "https://spfl.co.uk/league/premiership/archive/390",
+          "http_date": "Sat, 05 Dec 2026 08:47:53 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T08:47:53.841797Z",
+          "requested_at": "2026-12-05T08:47:52.641866Z",
+          "sha256": "2005866df26630814568032b0396059dd6e274e005ed1eb1c840bc395912da0d",
+          "url": "https://spfl.co.uk/league/premiership/archive/390"
+        },
+        {
+          "bytes": 134813,
+          "content_type": "text/html; charset=UTF-8",
+          "final_url": "https://spfl.co.uk/league/premiership/archive/390?page=2",
+          "http_date": "Sat, 05 Dec 2026 09:50:00 GMT",
+          "http_status": 200,
+          "last_modified": null,
+          "received_at": "2026-12-05T09:50:00.070531Z",
+          "requested_at": "2026-12-05T09:49:57.976196Z",
+          "sha256": "662d8b474d3d561af5d4d58909fe4f24d310ad701c6b8333620a44641fe4c4a1",
+          "url": "https://spfl.co.uk/league/premiership/archive/390?page=2"
+        }
+      ]
+    }
+  },
+  "requested_leagues": 11,
+  "requested_seasons": 22,
+  "scope": {
+    "evidence_basis": "Coverage is bounded to the dated pages listed here. Complete seasons are those with a reconciled official fixture population and 100 reproducible sample selections. Other routes may expose further historical evidence.",
+    "personnel_field_requests": 0,
+    "production_writes": 0
+  },
+  "verified_complete_seasons": 10
+}
