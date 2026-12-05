@@ -28,6 +28,22 @@ pm861 football11 k1-handicap-replay
 
 单次 `lineups` 只观察当前时点。持续了解两队何时实际公布，需要部署端定时运行，并增加获准官方渠道的独立现场收件。BSD 的首次响应是供应商到达证据。当前窗口尚未冻结。挂牌、双边报价和完整季赛程各有自己的分母。[先导协议](PILOT.md)
 
+## 逐场查伤停、首发与新闻
+
+常用入口 `pm861-research-scan` 在 `fixture_results` 返回本场概率、推荐决定和 `pregame_review`。后者的 `teams.home` 和 `teams.away` 各有伤停、球员状态、球队新闻、首发和赛程五项。每项的 `verified`、`reason` 和实收时间显示本场还缺什么。临近开赛时，足球 T−60 分钟起、NBA T−30 分钟起需要正式首发。具体合格场数见各联赛的 `fixture_result_coverage.leagues[].pregame_reviews`。[决策与验收计划](PREGAME-DECISIONS.md)
+
+```bash
+pm861-research-scan
+football11_cli=/mnt/d/polymarket861-football11/current/bin/pm861
+football11_data=/mnt/d/polymarket861-football11/state
+sudo -n -u pm861-football11 "$football11_cli" --data-dir "$football11_data" football11 team-news-leads --league jap --fixture "$fixture_id"
+sudo -n -u pm861-football11 "$football11_cli" --data-dir "$football11_data" football11 team-review-import --file "$review_json" --original "$original_file"
+```
+
+`fixture_id` 取自本场 `game_id`。第二条命令只读取与本场主客队绑定的已有索引。第三条向原研究库登记一次有原件的复核，绑定本场、球队、字段、实际收到时间和有效期。第三方正面结论需要已登记且覆盖该球队、用途和时间的许可，自有观察也须提供可验证的原件。日常 `lineups` 沿用原定时器，每 15 分钟为十一联赛合取一次 GDELT Article List。索引收件记录来源时钟和本地时钟；三天以内的待核线索可令本队暂缓。一次空索引不能证明全队健康。
+
+NBA 部署的 `export_nba.py --coverage-only` 可在原服务环境中只读查看逐场输出。球员资料库缺表、比赛尚未封存或缺盘口时，输出仍列出所见比赛和能得到的球队概率。足球 M1 和 NBA N1/N2 的 `probability_adjustment=none` 表示球员资讯仅影响本轮是否推荐或开研究模拟仓。后续人员量化按计划中的同场同窗配对验证执行。
+
 ## 官方赛历、许可与历史抽样
 
 `calendar-import --file schedule.json` 接受一个联赛／赛季／阶段的完整官方赛程。文件字段为 `league, season, stage, source_url, complete_stage, expected_fixtures, fixtures`。须用当季官方域名、真实预期场数与唯一官方比赛 ID。每场包含 `fixture_id, home_id, away_id, kickoff, venue_timezone, round, neutral`，MLS 缺轮次时按纽约日历周归组。换季、分组、资格赛和中立场显式登记。再次导入修订赛程保留原分母和本机取得时间。
