@@ -2,6 +2,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
@@ -67,6 +68,60 @@ class DecisionReplay(unittest.TestCase):
             store.blob_path(root, digest).write_bytes(b"changed since verification")
             with self.assertRaises(dbscope.EvidenceChanged):
                 dbscope.recheck_originals(snapshot)
+
+    def test_unavailable_closing_archive_does_not_abort_other_terminal_checks(self):
+        from polymarket861 import market_archive
+        from test_capital_native_proof import received_entry
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        slate, market = received_entry(root)
+        intent = slate["intents"][0]
+        at = intent["decision_at"]
+        kickoff = intent["kickoff"]
+        cutoff = store.iso(store.instant(kickoff) + timedelta(hours=3))
+        token, opposite = [entry["token_id"] for entry in market["tokens"]]
+        row = {
+            "sport": "football",
+            "game_id": market["fixture"],
+            "fixture": market["fixture"],
+            "league": "epl",
+            "home": "Home FC",
+            "away": "Away FC",
+            "kickoff": kickoff,
+            "condition": market["condition_id"],
+            "token": token,
+            "opposite": opposite,
+            "market_slug": market["slug"],
+            "family": "win",
+            "outcome": market["tokens"][0]["outcome"],
+            "market_side": market["side"],
+            "model": ".6",
+            "rule": intent["rule_sha256"],
+            "quoted": at,
+            "decision_at": at,
+            "price": ".49",
+            "midpoint": ".48",
+            "executable_cost": ".50",
+            "decision_evidence": None,
+        }
+        scan = {
+            "schema": "pregame-decision-audit-v1",
+            "checked_at": at,
+            "research_picks": [],
+            "football_feed_checked_at": at,
+            "football_model_market_observations": [row],
+        }
+        market_archive.database(root)
+        with (
+            patch.object(tool, "football_close", side_effect=sqlite3.OperationalError("unavailable")),
+            patch.object(tool, "football_terminal", return_value={"payout": "1", "observed_at": cutoff}),
+        ):
+            report = tool.replay([scan], football_archive=root, cutoff=cutoff)
+
+        observation = report["observations"][0]
+        self.assertEqual(observation["unscored_close_reason"], "closing_archive_unavailable")
+        self.assertIsNone(observation["closing_quote"])
+        self.assertEqual(observation["settlement"]["payout"], "1")
 
     def test_priced_but_held_changes_and_duplicates_are_counted_once(self):
         a = candidate()

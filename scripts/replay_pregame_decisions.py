@@ -378,9 +378,15 @@ def native_outcomes(records, sport, database, cutoff, *, skip=(), closes=None):
             if sport == "football" and closes is not None and observations:
                 first_observed = min(observations, key=lambda r: store.instant(r["at"]))
                 closing_row = dict(first_observed["row"], market_side=row.get("market_side"))
-                candidate = football_close(db, database.parent, closing_row, first_observed["at"], cutoff)
+                try:
+                    candidate = football_close(db, database.parent, closing_row, first_observed["at"], cutoff)
+                except (OSError, sqlite3.Error):
+                    candidate = {"observed_at": first_observed["at"], "reason": "closing_archive_unavailable"}
                 previous = closes.get(key)
-                if candidate and (not previous or previous["observed_at"] < candidate["observed_at"]):
+                if candidate and candidate.get("reason"):
+                    if previous is None:
+                        closes[key] = candidate
+                elif candidate and (not previous or previous["observed_at"] < candidate["observed_at"]):
                     closes[key] = candidate
                 elif candidate and previous["observed_at"] == candidate["observed_at"]:
                     if previous.get("midpoint") != candidate["midpoint"]:
