@@ -602,9 +602,12 @@ def _service(root, name, now, options):
             workers=2,
         )
     if name == "results":
+        from .openligadb_http_receipts import scheduled_results
         from .result_feed import sync_season
 
-        return sync_season(root, year_of(now))
+        year = year_of(now)
+        with scheduled_results(root, year):
+            return sync_season(root, year)
     if name == "match_sheets":
         from . import wire_match_sheets
 

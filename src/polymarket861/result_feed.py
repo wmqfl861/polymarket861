@@ -15,7 +15,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from .score_bounds import INVALID_SCORE, valid_score
-from . import dbscope
+from . import dbscope, openligadb_http_receipts
 from .football import fixture_id, read_json_rows
 from .store import (
     archive_bytes,
@@ -51,7 +51,7 @@ def _db(root):
     return db
 
 
-def _get(url):
+def _get(url, *, receipt=None):
     req = Request(
         url,
         headers={
@@ -60,9 +60,15 @@ def _get(url):
             "Cache-Control": "no-cache",
         },
     )
-    with urlopen(req, timeout=25) as response:
-        data = response.read(8 * 1024 * 1024 + 1)
-    if len(data) > 8 * 1024 * 1024:
+    limit = 8 * 1024 * 1024
+    with openligadb_http_receipts.observe(req, receipt) as event:
+        with urlopen(req, timeout=25) as response:
+            if event is not None:
+                openligadb_http_receipts.received_headers(event, response)
+            data = response.read(limit + 1)
+            if event is not None:
+                openligadb_http_receipts.received_body(event, data, limit)
+    if len(data) > limit:
         raise ValueError("oversize OpenLigaDB response")
     return data
 
@@ -306,8 +312,14 @@ def sync(
                     )
                 return cached("source_marker_unchanged")
         url = f"{BASE}/getmatchdata/pl/{year}" + (f"/{round_id}" if round_id else "")
-        raw = _get(url)
-        seen = now_utc()
+        natural = {} if openligadb_http_receipts.scheduled_path(url) else None
+        raw = None
+        try:
+            raw = _get(url, receipt=natural) if natural is not None else _get(url)
+            seen = now_utc()
+        finally:
+            # Hash and retain the evidence after taking the existing native receipt clock.
+            receipt_sha = openligadb_http_receipts.retain(root, natural, raw)
         rows = list(_fixture_rows(json.loads(raw), year, only_round=round_id))
         if any(
             kickoff >= instant(seen)
@@ -315,12 +327,15 @@ def sync(
             if score is not None
         ):
             raise ValueError("finished result is dated after the actual receipt")
+        metadata = {"url": url, "license": "ODbL-1.0", "attribution": ATTRIBUTION}
+        if receipt_sha:
+            metadata.update(natural_http_receipt_id=natural["publisher_receipt_id"], natural_http_receipt_sha256=receipt_sha)
         ref = archive_bytes(
             root,
             "openligadb-results",
             raw,
             observed_at=seen,
-            metadata={"url": url, "license": "ODbL-1.0", "attribution": ATTRIBUTION},
+            metadata=metadata,
         )
         with closing(_db(root)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -462,6 +477,13 @@ def register(subparsers):
         "result-feed", help="候选免费赛果、对账与影子样本"
     ).add_subparsers(required=True)
     from . import independent_results, result_freshness
+
+    p = cmd.add_parser("natural-http-receipts", help="查看英超自然 HTTP 收据，或将一条已核收据暂存供代收")
+    p.add_argument("year", type=int)
+    p.add_argument("--round-id", required=True, type=int)
+    p.add_argument("--receipt-id")
+    p.add_argument("--stage-exchange", type=Path)
+    p.set_defaults(func=lambda a: openligadb_http_receipts.claim(a.data_dir, a.year, a.round_id, a.receipt_id, a.stage_exchange))
 
     p = cmd.add_parser("secondary", help="获取带署名与修订号的英超俱乐部终场赛果原件")
     p.add_argument("year", type=int)
