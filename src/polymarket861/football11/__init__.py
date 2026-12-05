@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .. import market_provider as public
 from ..store import instant, iso
-from . import calendar, fixture_forecasts, markets, pilot, pilot_coverage, sports, storage
+from . import calendar, markets, pilot, pilot_coverage, sports, storage
 from .http import Reader, client as http_client
 from .registry import FAMILIES, LEAGUES, League
 
@@ -18,6 +18,8 @@ CONTROL = League("epl", "英超盘口对照", 0, public.SPORT_MARKETS["epl"][0],
 
 
 def status(path, *, detail=False, leagues=None):
+    from . import fixture_forecasts
+
     report = {
         "schema": "football11-observations-v1",
         "checked_at": iso(datetime.now(UTC)),
