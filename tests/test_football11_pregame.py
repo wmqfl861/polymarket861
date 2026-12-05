@@ -157,6 +157,62 @@ class Football11PregameTests(unittest.TestCase):
         self.sheet(later + timedelta(seconds=1), absences={"home": [{"id": 20, "status":"injured"}], "away":[]})
         self.assertIn("availability.home.lineup_availability_conflict", self.read(later + timedelta(seconds=1))[1]["reasons"])
 
+    def test_discloses_only_aggregates_preserves_legacy_digest_and_distinguishes_conflicts(self):
+        known = {"id": 501, "status": "injured", "name": "private-name"}
+        players = [known, known, {"id":502,"status":"suspended"}]
+        self.sheet(NOW, absences={"home":players, "away":[]})
+        checks, _ = self.read()
+        self.assertEqual(checks["availability"]["home"]["sha256"],
+                         store.digest([99,1,[(501,"injured"),(501,"injured"),(502,"suspended")]]))
+        output = fixture_forecasts.pregame_review(self.db, self.meta, NOW, self.seal)
+        home = output["teams"]["home"]["availability"]
+        self.assertEqual(home["listed_player_statuses"]["status_counts"],{"injured":1,"suspended":1})
+        self.assertTrue(home["listed_player_statuses"]["source_facts_verified"])
+        self.assertFalse(home["verified"])
+        self.assertNotIn("private-name", json.dumps(output))
+        away = output["teams"]["away"]["availability"]["listed_player_statuses"]
+        self.assertEqual((away["source_facts_verified"],away["status_counts"]),(False,{}))
+        later = NOW + timedelta(minutes=1)
+        self.sheet(later, absences={"home":[known,{"id":501,"status":"suspended"}], "away":[known]})
+        conflict = self.read(later)[0]["availability"]
+        self.assertEqual(conflict["home"]["public_availability"]["status_counts"],{"conflict":1})
+        self.assertEqual(conflict["away"]["state"],"conflict")
+
+    def test_doubtful_own_starter_and_opposing_identity_are_different(self):
+        for index, (player, status, state) in enumerate(((20, "doubtful", "unassessed"), (40, "doubtful", "conflict"),
+                                                        (20, "injured", "conflict"))):
+            at = NOW + timedelta(seconds=index)
+            self.sheet(at, absences={"home": [{"id": player, "status": status}], "away": []})
+            check = self.read(at)[0]["availability"]["home"]
+            self.assertEqual(check["state"], state)
+            self.assertEqual(check["public_availability"]["status_counts"], {status: 1})
+
+    def test_only_exact_later_whole_team_assessment_can_review_a_listed_absence(self):
+        sample = [{"id":501,"status":"injured"},{"id":502,"status":"suspended"}]
+        rid = self.sheet(NOW, absences={"home":sample,"away":[]})
+        sheet_sha, = self.db.execute("SELECT sha FROM receipts WHERE id=?",(rid,)).fetchone()
+        reference = {"sheet_sha256": sheet_sha, "players": [dict(p,impact_on_forecast="no_material_change") for p in sample]}
+        later = NOW + timedelta(minutes=1)
+        for side, clock, changes in (("away",later,{}),("home",NOW,{}),("home",later,{"sheet_sha256":"0"*64}),
+                                     ("home",later,{"players":reference["players"][:1]}),
+                                     ("home",later,{"players":[dict(reference["players"][0],status=["injured"])]}),
+                                     ("home",later,{"players":[dict(p,impact_on_forecast="unknown") for p in sample]})):
+            with self.subTest(side=side,clock=clock,changes=changes), self.assertRaises(ValueError):
+                self.review(side,"availability",at=clock,reviewed_bsd_absences=reference|changes)
+        self.review("home","availability",at=later,reviewed_bsd_absences=reference)
+        self.assertEqual(self.read(NOW)[0]["availability"]["home"]["state"],"unassessed")
+        assessed = fixture_forecasts.pregame_review(self.db,self.meta,later,self.seal)["teams"]["home"]["availability"]
+        self.assertTrue(assessed["verified"])
+        self.assertEqual(assessed["listed_player_statuses"]["impact_review"],"reviewed_no_material_change")
+        self.assertEqual(self.read(later,seal="b"*64)[0]["availability"]["home"]["state"],"unassessed")
+        changed = later+timedelta(minutes=1)
+        self.sheet(changed,absences={"home":[],"away":[]})
+        self.assertNotEqual(self.read(changed)[0]["availability"]["home"]["state"],"clear")
+        # A classification never promotes a team's participation or a provider's uncertain status.
+        self.sheet(changed+timedelta(seconds=1),absences={"home":[dict(sample[0],status="doubtful")],"away":[]})
+        uncertain = self.read(changed+timedelta(seconds=1))[0]["availability"]["home"]
+        self.assertEqual(uncertain["reason"],"unassessed_player_status")
+
     def test_grant_source_clocks_revision_and_team_coverage(self):
         grant = {"league":"por", "season":self.meta["season"], "club_id":"1", "source_url":"https://home.example/news",
                  "terms_url":"https://home.example/terms", "terms_version":"1", "reviewed_by":"editor",

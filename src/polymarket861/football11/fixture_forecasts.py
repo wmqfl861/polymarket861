@@ -233,6 +233,9 @@ def pregame_review(db, meta, at, seal, *, schedule_sha=None, schedule_received=N
         source = context["checks"]["lineups"][side]
         review["teams"][side]["lineups"]["matchday_squad"] = source.get(
             "matchday_squad", {"state": source.get("reason", "no_verified_joint_sheet")})
+        availability = context["checks"]["availability"][side].get("public_availability")
+        if availability is not None:
+            review["teams"][side]["availability"]["listed_player_statuses"] = availability
     if not seal:
         review.update(eligible=False, evidence_status="held", valid_until=None,
                       reasons=[*review["reasons"], "missing_match_forecast"])

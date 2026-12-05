@@ -57,6 +57,39 @@ def _side(meta, doc):
     return sides[0]
 
 
+def _reviewed_absences(db, game, side, doc, at):
+    """Replay the reviewer's exact earlier BSD sheet and every individually assessed pair."""
+    reference = doc["reviewed_bsd_absences"]
+    if doc["field"] != "availability" or doc["result"] != "no_material_change" or not isinstance(reference, dict):
+        raise ValueError("only an authorized whole-team availability review can assess a BSD absence list")
+    members = reference.get("players")
+    if not isinstance(members, list) or not members:
+        raise ValueError("identify every listed player and status and assess the effect on this forecast")
+    states = []
+    for player in members:
+        if (not isinstance(player, dict) or not pregame.sports.positive(player.get("id"))
+                or not isinstance(player.get("status"), str) or player["status"] not in pregame.ABSENT
+                or player.get("impact_on_forecast") != "no_material_change"):
+            raise ValueError("player effect or reported absence is unassessed")
+        states.append((player["id"], player["status"]))
+    if len({pid for pid, _ in states}) != len(states):
+        raise ValueError("a player must be assessed once")
+    reviewed = store.iso(doc["reviewed_at"])
+    sheet, _ = pregame._latest_sheet(db, game, reviewed, {})
+    if not sheet or not sheet[1]["observed_at"] < reviewed < sheet[1]["valid_until"]:
+        raise ValueError("the reviewed sheet must already have arrived and be current at review time")
+    provider = pregame._sheet_checks(sheet, game, side)[1]
+    digest = store.digest([game["event"], game[side + "_id"], sorted(states)])
+    if reference.get("sheet_sha256") != sheet[1]["receipt_sha256"] or provider.get("absence_facts_sha256") != digest:
+        raise ValueError("the reviewed players, team, statuses and sheet must agree exactly")
+    changed = db.execute("""SELECT 1 FROM lineups l JOIN receipts r ON r.id=l.receipt WHERE l.league=? AND l.event=?
+                             AND r.received_at>? AND r.received_at<=? AND (r.sha IS NOT ? OR r.state!='ok') LIMIT 1""",
+                         (game["league"], game["event"], reviewed, at, reference["sheet_sha256"])).fetchone()
+    if changed or sheet[1]["valid_until"] <= at:
+        raise ValueError("the reviewed BSD sheet expired or changed")
+    return {"facts_sha256": digest, "sheet_sha256": reference["sheet_sha256"], "valid_until": sheet[1]["valid_until"]}
+
+
 def register(db, meta, doc, original, received_at):
     """Time of local acceptance is supplied only by the trusted importer, never by the document."""
     from ..football_pregame import REVIEW_TOPICS
@@ -97,6 +130,10 @@ def register(db, meta, doc, original, received_at):
         if field != "team_news" or not set(acknowledged) <= known:
             raise ValueError("a reviewed news lead must already belong to this team at the review deadline")
     grant_sha = _grant(db, meta, side, doc, received)
+    if "reviewed_bsd_absences" in doc:
+        if _grant(db, meta, side, doc, reviewed) != grant_sha:
+            raise ValueError("club field permission was not in effect at review time")
+        _reviewed_absences(db, then, side, doc, received)
     sha = store.digest(doc)
     storage._body(db, original)
     db.execute("INSERT OR IGNORE INTO team_pregame_reviews VALUES(?,?,?,?,?,?,?,?,?)",
@@ -148,6 +185,10 @@ def visible(db, meta, game, at, seal):
                              "observed_at": row["received_at"], "valid_until": expiry}
                     if field == "team_news" and doc.get("reviewed_leads"):
                         entry.update(reviewed_at=row["reviewed_at"], reviewed_leads=sorted(set(doc["reviewed_leads"])))
+                    if "reviewed_bsd_absences" in doc:
+                        if _grant(db, meta, side, doc, row["reviewed_at"]) != row["grant_sha"]:
+                            raise ValueError("earlier club field permission changed")
+                        entry["reviewed_bsd_absences"] = _reviewed_absences(db, game, side, doc, at)
             except (KeyError, TypeError, ValueError, zlib.error):
                 entry = pregame.gap("team_review_original_or_permission_unverified")
         checks[field, side] = entry

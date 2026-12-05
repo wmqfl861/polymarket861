@@ -73,6 +73,35 @@ class FixtureResultsTests(unittest.TestCase):
                 self.assertEqual(row["probabilities"]["home"], "0.46")
                 self.assertFalse(row["pregame_review"]["eligible"])
 
+    def test_public_football_absence_aggregates_scrub_source_and_validate_totals(self):
+        from copy import deepcopy
+        from test_pregame_evidence import verified_context
+        from polymarket861 import pregame_evidence as policy
+
+        seal = "c" * 64
+        ctx = verified_context("football", now=self.now, game_id="f", home="A", away="B", seal=seal)
+        native = ctx["checks"]["availability"]["home"]
+        native.update(state="unassessed", reason="unpriced_reported_absence", reported_players=3)
+        review = policy.fixture_review(ctx,sport="football",game_id="f",home="A",away="B",seal=seal,
+                                       kickoff=ctx["kickoff"],now=self.now,stage="paper")
+        counts = {"injured":1,"suspended":2}
+        meta = {"scope":"listed_players_only","status_counts":counts,"identified_players":3,"unclassified_rows":0,
+                "source_facts_verified":True,"probability_adjustment":"none","names":["private person"]}
+        review["teams"]["home"]["availability"]["listed_player_statuses"] = meta
+        def project(r):
+            game = dict(self.game,league="por",game_id="f",kickoff=ctx["kickoff"],evidence_sha256=seal,pregame_review=r)
+            return results.project_rows(self.now,{"eleven":{"fixture_forecasts":[game],"checked_at":self.stamp}},
+                                        self.public)["fixture_results"][0]
+        output = project(review)
+        self.assertEqual(output["pregame_review"]["teams"]["home"]["availability"]["listed_player_statuses"]["status_counts"],counts)
+        self.assertNotIn("private person",json.dumps(output))
+        self.assertFalse(output["pregame_review"]["eligible"])
+        for change in ({"identified_players":4}, {"status_counts":{"private status":3}}, {"unclassified_rows":True},
+                       {"status_counts":{"other":3}}):
+            bad = deepcopy(review)
+            bad["teams"]["home"]["availability"]["listed_player_statuses"].update(change)
+            self.assertIn("invalid_pregame_review",project(bad)["pregame_review"]["reasons"])
+
     def test_no_quote_and_no_edge_still_publish_probability_and_explicit_verdict(self):
         for kind in ("registered_model", "research_baseline"):
             game = dict(self.game, forecast_status=kind)

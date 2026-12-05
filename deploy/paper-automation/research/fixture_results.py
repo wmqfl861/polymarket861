@@ -213,6 +213,34 @@ def public_rotation(rotation, cutoff, now, kickoff):
             "model_state": rotation["model_state"], "both_team_projections_complete": all(t["state"] == "observed" for t in teams.values())}
 
 
+def _public_absence_counts(value, item, now):
+    if not isinstance(value, dict) or value.get("scope") != "listed_players_only" or value.get("probability_adjustment") != "none":
+        raise ValueError("invalid listed-player scope")
+    counts = value.get("status_counts")
+    allowed = {"injured", "suspended", "doubtful", "questionable", "other", "conflict"}
+    if (not isinstance(counts, dict) or counts.keys() - allowed
+            or any(type(v) is not int or v <= 0 for v in counts.values())):
+        raise ValueError("invalid listed-player status count")
+    known = value.get("identified_players")
+    invalid = value.get("unclassified_rows")
+    verified = value.get("source_facts_verified")
+    if (type(known) is not int or sum(counts.values()) != known or item.get("reported_players") != known
+            or type(invalid) is not int or invalid < 0 or type(verified) is not bool
+            or verified and (not known or invalid or {"other", "conflict"}.intersection(counts) or item["state"] == "conflict")):
+        raise ValueError("inconsistent listed-player evidence")
+    if item.get("valid_until") and now >= rules.instant(item["valid_until"]):
+        verified = False
+    result = {"scope": "listed_players_only", "status_counts": dict(counts), "identified_players": known,
+              "unclassified_rows": invalid, "source_facts_verified": verified, "probability_adjustment": "none"}
+    if "impact_review" in value:
+        if (value["impact_review"] != "reviewed_no_material_change" or item["state"] != "clear"
+                or not counts or counts.keys() - {"injured", "suspended"} or invalid):
+            raise ValueError("invalid team assessment of listed absences")
+        if verified and item["verified"]:
+            result["impact_review"] = "reviewed_no_material_change"
+    return result
+
+
 def _public_team_checks(review, assessed, kickoff, sport, now):
     """Recount the ten native checks, allowing only decision metadata into the scan."""
     summary, verified = {}, 0
@@ -259,6 +287,8 @@ def _public_team_checks(review, assessed, kickoff, sport, now):
                 verified += passed
             if field == "lineups" and sport == "football" and "matchday_squad" in src:
                 item["matchday_squad"] = public_matchday_squad(src["matchday_squad"], item)
+            if field == "availability" and sport == "football" and "listed_player_statuses" in src:
+                item["listed_player_statuses"] = _public_absence_counts(src["listed_player_statuses"], item, now)
             summary[side][field] = item
     return summary, verified, valid_to
 

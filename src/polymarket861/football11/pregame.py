@@ -2,6 +2,7 @@
 import hashlib
 import json
 import zlib
+from collections import Counter, defaultdict
 from datetime import timedelta
 
 from .. import pregame_evidence, store
@@ -9,6 +10,66 @@ from . import lineup_replay, lineup_timing, matchday_squads, sports, storage
 
 SIDES = pregame_evidence.SIDES
 MAX_AGE = timedelta(hours=6)
+ABSENT = {"injured", "suspended"}
+
+
+def _availability(sheet, game, side):
+    doc, clocks = sheet
+    team = game[side + "_id"]
+    missing = doc.get("unavailable_players")
+    entries = missing.get(side) if isinstance(missing, dict) else None
+    if not isinstance(entries, list):
+        return gap("no_fixture_scoped_availability_review")
+    states, by_id = [], defaultdict(set)
+    for entry in entries:
+        if (isinstance(entry, dict) and sports.positive(entry.get("id"))
+                and isinstance(entry.get("status"), str) and entry["status"].strip()):
+            states.append((entry["id"], entry["status"]))
+            by_id[entry["id"]].add(entry["status"])
+    counts = Counter()
+    for labels in by_id.values():
+        if len(labels) != 1:
+            counts["conflict"] += 1
+        else:
+            label = next(iter(labels))
+            counts[label if label in ABSENT | {"doubtful", "questionable"} else "other"] += 1
+    opposite = "away" if side == "home" else "home"
+    opposite_entries = missing.get(opposite)
+    cross_team = set()
+    if isinstance(opposite_entries, list):
+        cross_team = {p["id"] for p in opposite_entries if isinstance(p, dict) and sports.positive(p.get("id"))}
+    clash = bool(counts["conflict"] or cross_team.intersection(by_id))
+    for other in SIDES:
+        team_sheet = doc["lineups"].get(other)
+        if not isinstance(team_sheet, dict):
+            continue
+        players = sports.starting_players(team_sheet)
+        bench = team_sheet.get("substitutes")
+        if isinstance(bench, list):
+            players = [*players, *bench]
+        named = {p["id"] for p in players if isinstance(p, dict) and sports.positive(p.get("id"))}
+        # A doubtful player can appear in the same team's squad. A player cannot represent both teams.
+        clash |= any(other != side or bool(by_id[pid] & ABSENT) for pid in named.intersection(by_id))
+    complete = len(states) == len(entries)
+    if clash:
+        state, reason = "conflict", "lineup_availability_conflict"
+    elif not entries:
+        state, reason = "unknown", "empty_provider_list_without_team_review"
+    elif not complete:
+        state, reason = "unassessed", "unclassified_provider_availability"
+    elif set(counts) <= ABSENT:
+        state, reason = "unassessed", "unpriced_reported_absence"
+    else:
+        state, reason = "unassessed", "unassessed_player_status"
+    public = {"scope": "listed_players_only", "status_counts": dict(sorted(counts.items())),
+              "identified_players": len(by_id), "unclassified_rows": len(entries) - len(states),
+              "source_facts_verified": bool(entries) and complete and not clash and "other" not in counts,
+              "probability_adjustment": "none"}
+    result = dict(clocks, state=state, reason=reason, reported_players=len(by_id), public_availability=public,
+                  sha256=store.digest([game["event"], team, sorted(states)]))
+    if reason == "unpriced_reported_absence":
+        result["absence_facts_sha256"] = store.digest([game["event"], team, sorted(set(states))])
+    return result
 
 
 def gap(reason, state="unknown", **fields):
@@ -114,22 +175,30 @@ def _sheet_checks(sheet, game, side):
         starters = dict(clocks, state=state, players=sorted(ids),
                         sha256=store.digest([game["event"], team_id, state, sorted(zip(ids, positions))]))
 
-    missing = doc.get("unavailable_players")
-    entries = missing.get(side) if isinstance(missing, dict) else None
-    if not isinstance(entries, list):
-        return starters, gap("no_fixture_scoped_availability_review")
-    if not entries:
-        return starters, gap("empty_provider_list_without_team_review", reported_players=0)
-    if any(not isinstance(p, dict) or not sports.positive(p.get("id"))
-           or not isinstance(p.get("status"), str) or not p["status"].strip() for p in entries):
-        return starters, gap("unclassified_provider_availability", "unassessed", reported_players=len(entries))
-    states = sorted((p["id"], p["status"]) for p in entries)
-    overlapping = {pid for pid, _ in states}.intersection(starters.get("players", []))
-    reason = "unpriced_reported_absence" if all(s in ("injured", "suspended") for _, s in states) else "unassessed_player_status"
-    if overlapping or len({pid for pid, _ in states}) != len(states):
-        reason = "lineup_availability_conflict"
-    return starters, dict(clocks, state="conflict" if reason == "lineup_availability_conflict" else "unassessed",
-                          reason=reason, reported_players=len(states), sha256=store.digest([game["event"], team_id, states]))
+    return starters, _availability(sheet, game, side)
+
+
+def _reviewed_availability(provider, review, at):
+    if provider.get("public_availability") and provider["valid_until"] <= at:
+        provider = dict(provider, public_availability=dict(provider["public_availability"], source_facts_verified=False))
+    if not review:
+        return provider
+    acknowledged = review.get("reviewed_bsd_absences")
+    if acknowledged:
+        if (provider.get("absence_facts_sha256") == acknowledged["facts_sha256"]
+                and provider.get("receipt_sha256") == acknowledged["sheet_sha256"] and provider["valid_until"] > at):
+            result = dict(review, provider_state_sha256=provider["sha256"], reported_players=provider["reported_players"],
+                          valid_until=min(provider["valid_until"], review["valid_until"], acknowledged["valid_until"]),
+                          public_availability=dict(provider["public_availability"], impact_review="reviewed_no_material_change"))
+            result["sha256"] = store.digest(["football11-reviewed-absence-v1", review["sha256"], provider["sha256"]])
+            return result
+        if provider["state"] == "unknown":
+            return dict(provider, state="unassessed", reason="reviewed_absence_sheet_changed_or_unavailable")
+    if provider["state"] == "unknown":
+        if "public_availability" in provider:
+            return dict(review, reported_players=provider["reported_players"], public_availability=provider["public_availability"])
+        return review
+    return provider
 
 
 def context(db, meta, at, *, seal, schedule_sha=None, schedule_received=None):
@@ -164,10 +233,11 @@ def context(db, meta, at, *, seal, schedule_sha=None, schedule_received=None):
                 if squads[side]["state"] == "conflicting_matchday_player_identity":
                     starters.update(state="conflict", reason="conflicting_matchday_player_identity")
                 checks["lineups"][side] = starters
-                if availability["state"] != "unknown" or ("availability", side) not in reviews:
-                    checks["availability"][side] = availability
+                checks["availability"][side] = _reviewed_availability(availability, reviews.get(("availability", side)), at)
             else:
                 checks["lineups"][side] = gap(failure)
+                if checks["availability"][side].get("reviewed_bsd_absences"):
+                    checks["availability"][side] = gap("reviewed_absence_sheet_changed_or_unavailable", "unassessed")
         news_discovery.apply(checks, db, game, at)
     return pregame_evidence.make_context(sport="football", game_id=str(meta["key"]), kickoff=kickoff,
             home=str(meta["home"]), away=str(meta["away"]), seal=seal, as_of=at, valid_until=kickoff, checks=checks)
