@@ -38,7 +38,7 @@ def round_key(game, code):
     return f"{year}-W{week:02d}"
 
 
-def validate(document):
+def validate(document, *, round_only=False):
     code = document["league"]
     league = LEAGUES[code]
     season, stage = label(document["season"]), label(document["stage"])
@@ -46,7 +46,10 @@ def validate(document):
     allowed = https(league.schedule_url)
     if not (source == allowed or source.endswith("." + allowed)):
         raise ValueError("unrecognized official schedule origin")
-    if document.get("complete_stage") is not True:
+    if round_only:
+        if document.get("complete_round") is not True or document.get("complete_stage"):
+            raise ValueError("expected an independently identified complete official round")
+    elif document.get("complete_stage") is not True or document.get("complete_round"):
         raise ValueError("only a complete official stage can define a denominator")
     games = document["fixtures"]
     if (

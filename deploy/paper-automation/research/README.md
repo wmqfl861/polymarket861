@@ -8,6 +8,10 @@
 
 原定时任务在推荐源成功和失败后均运行。每轮从各项目赛程重算逐场结论。NBA 和十一联赛会另外提供发布间隔内即将进入窗口的场次，综合扫描按最终核验时刻取满滚动 24 小时。当前发布物缺预测时，扫描只对同联赛、同赛事标识、同主客与同开球时刻尝试恢复最近 24 小时已归档的赛前概率，标记 `recovered_from_archive` 并保留原时钟。整路赛程失联时，上次仍在窗口的比赛标记 `last_known_unconfirmed`。新赛历撤下或改期的比赛不沿用旧预测。未恢复的资料缺口写入 `repair_needed`，定时作业先归档再以非零状态结束，下一轮继续核验。`pm861-research-scan | jq '.fixture_result_coverage, .fixture_results[]'` 可同时显示覆盖和逐场结论。
 
+十一联赛距开球 60 分钟、NBA 距开球 30 分钟起，`pregame_review.decision_window` 给出本场已到的核验窗口。每队五项的 `collection_status` 区分已核实、已有预计名单待确认、尚无本场收件、待评审、来源受限和采集故障。`fixture_result_coverage.leagues[].pregame_reviews.decision_window` 汇总到窗场数及五项逐队分母。来源超时、损坏或失联的逐项原因可在 `repair_needed[].pregame_collection_failures` 对应到比赛。带 `--require-fixture-results` 的定时扫描归档后用退出码 2 请求下个常规周期复核，同一联赛、场次、双方和开球时刻最多两次，两次间隔至少十分钟。已到上限时仍展示故障。预计名单、缺评审、授权或限流暂缓由原采集任务继续跟踪。
+
+足球 `pregame_review.teams.home.lineups.matchday_squad` 和客队对应字段列出首发位置分布、具名替补人数与位置分布、名单指纹。NBA `pregame_review.player_rotation` 和 `player_rotation_at_model_cutoff` 分别列出本轮逐队轮换核验和封存时可见的轮换，包括双方是否各有齐全的常规时间 240 分钟。未封存的模型或无法核实轮换汇总时，对应字段为 `null`。
+
 本机的 `~/.local/bin/pm861-research-scan` 链接到仓库里的启动器。可在任意目录执行以下命令。启动器在每次运行时解析一次 `/usr/local/lib/polymarket861/current`，从同一发行版加载 Python、扫描脚本和赛前证据模块。发行版与定时决策审计共用。
 
 ```bash

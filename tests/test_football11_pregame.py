@@ -11,7 +11,8 @@ from unittest.mock import patch
 from polymarket861 import pregame_evidence, store
 import httpx
 
-from polymarket861.football11 import calendar, news_discovery, pilot, pregame, register, sports, storage, team_reviews
+from polymarket861.football11 import (calendar, fixture_forecasts, matchday_squads, news_discovery, pilot,
+                                     pregame, register, sports, storage, team_reviews)
 from polymarket861.football_pregame import REVIEW_TOPICS
 from test_football11 import NOW, LEAGUE, lineup, match
 
@@ -76,6 +77,56 @@ class Football11PregameTests(unittest.TestCase):
         doc, raw = self.doc(side, field, at=at, **extra)
         with self.db:
             return team_reviews.register(self.db, self.meta, doc, raw, at)
+
+    def test_public_bench_evidence_uses_only_bound_official_sheet_and_exact_trigger(self):
+        def bench(doc):
+            for offset, side in enumerate(pregame.SIDES):
+                doc["lineups"][side]["substitutes"] = [
+                    {"id": 100 + offset, "position": "G", "name": "private-role-only"},
+                    {"id": 200 + offset, "position": "F", "ai_score": 999},
+                ]
+        self.sheet(NOW - timedelta(minutes=1), "predicted", transform=bench)
+        rid = self.sheet(NOW, transform=bench)
+        report = fixture_forecasts.pregame_review(self.db, self.meta, NOW, self.seal)
+        squad = report["teams"]["home"]["lineups"]["matchday_squad"]
+        self.assertEqual((squad["state"], squad["named_substitutes"], squad["substitutes_by_position"]),
+                         ("named_substitutes", 2, {"G": 1, "F": 1}))
+        self.assertEqual(squad["starters_by_position"], {"G": 1, "M": 10})
+        self.assertNotIn("private-role-only", json.dumps(squad))
+        self.assertEqual(report["probability_adjustment"], "none")
+        sha = self.db.execute("SELECT sha FROM receipts WHERE id=?", (rid,)).fetchone()[0]
+        row = {"as_of_input": store.iso(NOW), "event": 99, "kickoff": store.iso(self.kickoff),
+               "first_joint_sheet": {"body_sha256": sha}}
+        result = matchday_squads.replay_coverage(self.db, "por", {"fixtures": [
+            row, {**row, "as_of_input": store.iso(NOW-timedelta(minutes=1)), "first_joint_sheet": None},
+            {**row, "first_joint_sheet": {"body_sha256": "0"*64}}]}, store.iso(NOW))
+        self.assertEqual((result["scheduled"], result["both_named_benches"]), (3, 1))
+        self.assertEqual(result["fixtures"][0]["teams"]["home"], squad)
+        self.assertEqual(result["team_states"], {"named_substitutes": 2, "no_verified_joint_sheet": 2,
+                                                "first_sheet_digest_mismatch": 2})
+        self.assertEqual(result["fixtures"][0]["t_minus_15"]["teams"]["away"]["state"], "window_not_due")
+        boundary = self.kickoff - timedelta(minutes=15)
+        self.sheet(boundary + timedelta(microseconds=1), "predicted")
+        result = matchday_squads.replay_coverage(self.db, "por", {"fixtures": [row]}, store.iso(self.kickoff))
+        self.assertEqual(result["both_named_benches_t_minus_15"], 1)
+        self.assertEqual(result["fixtures"][0]["t_minus_15"]["received_at"], store.iso(NOW))
+
+    def test_incomplete_bench_and_cross_team_conflict_are_distinct(self):
+        def bench(doc):
+            doc["lineups"]["home"]["substitutes"] = []
+        self.sheet(NOW, transform=bench)
+        checks, _ = self.read()
+        self.assertEqual(checks["lineups"]["home"]["matchday_squad"]["state"], "empty_substitute_list")
+        self.assertEqual(checks["lineups"]["away"]["matchday_squad"]["state"], "missing_substitute_list")
+
+        def crossed(doc):
+            away = doc["lineups"]["away"]["players"][1]
+            doc["lineups"]["home"]["substitutes"] = [{"id": 800, "position": None}, away]
+        later = NOW + timedelta(seconds=1)
+        self.sheet(later, transform=crossed)
+        checks, verdict = self.read(at=later)
+        self.assertEqual(checks["lineups"]["home"]["state"], "conflict")
+        self.assertIn("lineups.away.conflicting_matchday_player_identity", verdict["reasons"])
 
     def test_reads_projected_and_confirmed_only_when_received_and_both_known(self):
         self.sheet(NOW - timedelta(minutes=1), "predicted")

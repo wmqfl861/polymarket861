@@ -1,5 +1,6 @@
 """Screen football and NBA forecasts against live order books and include eleven-league observations."""
 import argparse
+from contextlib import closing, contextmanager, nullcontext
 from hashlib import sha256
 from importlib.metadata import PackageNotFoundError, version
 from datetime import UTC, datetime, timedelta
@@ -14,7 +15,7 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from polymarket861 import ledger_rules as rules, pregame_evidence
-from fixture_results import project_rows
+from fixture_results import project_rows, public_football11_observations
 from handicap_results import expire_forward_picks, project_forward_research, project_handicaps
 
 DAY = timedelta(days=1)
@@ -290,11 +291,54 @@ def inputs(args, now, holds=None, *, audit=False, statuses=None, football_batch=
     return candidates
 
 
-def archive_decisions(directory, checked, picks, candidates, *, output=None, gaps=(), football_observations=(),
-                      fixture_coverage=None):
+def private_directory(directory):
     directory.mkdir(parents=True, mode=0o700, exist_ok=True)
     if directory.stat().st_mode & 0o077:
         raise ValueError("decision archive requires a private directory (mode 0700)")
+
+
+@contextmanager
+def scheduled_fixture_repairs(repair, directory, now):
+    """Commit a bounded personnel retry only when this audit has been successfully archived."""
+    failures = [(league, game) for league, details in repair.items()
+                for game in details.get("pregame_collection_failures", ())]
+    if not failures:
+        yield repair
+        return
+    if directory is None:
+        state_root = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+        directory = state_root / "polymarket861/pregame-retries"
+    private_directory(directory)
+    with closing(sqlite3.connect(directory / "pregame-retries.sqlite3", timeout=30)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS retries(fixture TEXT PRIMARY KEY, kickoff TEXT NOT NULL, "
+                   "attempts INTEGER NOT NULL, last_at TEXT NOT NULL)")
+        db.execute("DELETE FROM retries WHERE kickoff <= ?", (rules.iso(now),))
+        # Schedule/forecast repair keeps its existing behavior independently of personnel retries.
+        requested = {league: {k: v for k, v in details.items() if k != "pregame_collection_failures"}
+                     for league, details in repair.items() if "pregame_collection_failures" not in details or
+                     details["invalid_records"] or details["missing_forecasts"] or details["unobserved_dates"]
+                     or details["schedule_status"] in ("unavailable", "stale")}
+        for league, game in failures:
+            key = json.dumps([league, game["game_id"], game["kickoff"], game["home"], game["away"]], separators=(",", ":"))
+            prior = db.execute("SELECT attempts, last_at FROM retries WHERE fixture=?", (key,)).fetchone()
+            attempts, prev = prior or (0, None)
+            if attempts >= 2:
+                state = "exhausted"
+            elif prev and now - rules.instant(prev) < timedelta(minutes=10):
+                state = "cooldown"
+            else:
+                attempts += 1
+                state = "requested"
+                db.execute("INSERT OR REPLACE INTO retries VALUES(?,?,?,?)", (key, game["kickoff"], attempts, rules.iso(now)))
+                requested.setdefault(league, {}).setdefault("pregame_collection_failures", []).append(game)
+            game["retry"] = {"state": state, "attempts": attempts}
+        yield requested
+
+
+def archive_decisions(directory, checked, picks, candidates, *, output=None, gaps=(), football_observations=(),
+                      fixture_coverage=None):
+    private_directory(directory)
     name = checked.strftime("%Y%m%dT%H%M%S.%fZ.json")
     data = {"schema": "pregame-decision-audit-v1", "checked_at": checked.isoformat(),
             "research_picks": picks, "evidence_candidates": candidates,
@@ -564,7 +608,7 @@ def main():
     parser.add_argument("--collect-missing-football-observations", action="store_true",
                         help="inside the archive job, sample the next 24h when the football feed lacks native research observations")
     parser.add_argument("--require-fixture-results", action="store_true",
-                        help="archive available decisions and return 2 for unresolved forecast or schedule failures")
+                        help="return 2 for forecast/schedule failures and bounded in-window personnel collection retries")
     args = parser.parse_args()
     if args.collect_missing_football_observations and not (args.football_feed and args.archive_decisions):
         parser.error("supplemental collection requires a football feed and an explicit archive")
@@ -633,23 +677,24 @@ def main():
     picks = [p for p in picks if projection_at < rules.instant(p["valid_until"])]
     output["research_picks"] = [p for p in output["research_picks"] if projection_at < rules.instant(p["valid_until"])]
     if observations is not None:
-        output["football11_observations"] = observations
+        output["football11_observations"] = public_football11_observations(observations, projection_at)
     if observations is not None or not args.football11_data_dir and not args.football11_observations:
         snapshots["eleven"] = observations
     output.update(project_rows(projection_at, snapshots, output, archive))
     output["handicap_coverage"] = project_handicaps(output, odds_evidence, projection_at, detail=args.odds_detail,
                                                    live_index=live)
-    if archive is not None:
-        coverage = ({"football_gate_fixtures":football_batch["fixtures"], "football_feed_checked_at":football_batch["feed_checked_at"]}
-                    if "fixtures" in football_batch else {})
-        if observation_checked_at:
-            coverage["football_observation_checked_at"] = observation_checked_at
-        archive_decisions(archive, projection_at, picks, candidates, output=output, gaps=gaps,
-                          football_observations=football_batch.get("observations", []), fixture_coverage=coverage)
-    print_scan(output)
     repair = output["fixture_result_coverage"]["repair_needed"]
-    if args.require_fixture_results and repair:
-        print("fixture coverage requires retry " + json.dumps(repair, separators=(",", ":")), file=sys.stderr)
+    with (scheduled_fixture_repairs(repair, archive, projection_at) if args.require_fixture_results else nullcontext({})) as requested:
+        if archive is not None:
+            coverage = ({"football_gate_fixtures":football_batch["fixtures"], "football_feed_checked_at":football_batch["feed_checked_at"]}
+                        if "fixtures" in football_batch else {})
+            if observation_checked_at:
+                coverage["football_observation_checked_at"] = observation_checked_at
+            archive_decisions(archive, projection_at, picks, candidates, output=output, gaps=gaps,
+                              football_observations=football_batch.get("observations", []), fixture_coverage=coverage)
+    print_scan(output)
+    if requested:
+        print("fixture coverage requires retry " + json.dumps(requested, separators=(",", ":")), file=sys.stderr)
         raise SystemExit(2)
 
 

@@ -5,7 +5,7 @@ import zlib
 from datetime import timedelta
 
 from .. import pregame_evidence, store
-from . import lineup_replay, lineup_timing, sports, storage
+from . import lineup_replay, lineup_timing, matchday_squads, sports, storage
 
 SIDES = pregame_evidence.SIDES
 MAX_AGE = timedelta(hours=6)
@@ -156,9 +156,13 @@ def context(db, meta, at, *, seal, schedule_sha=None, schedule_received=None):
         for (field, side), review in reviews.items():
             checks[field][side] = review
         sheet, failure = _latest_sheet(db, game, at, pages)
+        squads = matchday_squads.describe(sheet, game, at) if sheet else None
         for side in SIDES:
             if sheet:
                 starters, availability = _sheet_checks(sheet, game, side)
+                starters["matchday_squad"] = squads[side]
+                if squads[side]["state"] == "conflicting_matchday_player_identity":
+                    starters.update(state="conflict", reason="conflicting_matchday_player_identity")
                 checks["lineups"][side] = starters
                 if availability["state"] != "unknown" or ("availability", side) not in reviews:
                     checks["availability"][side] = availability

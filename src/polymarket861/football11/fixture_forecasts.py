@@ -229,6 +229,10 @@ def pregame_review(db, meta, at, seal, *, schedule_sha=None, schedule_received=N
     review = pregame_evidence.fixture_review(
         context, sport="football", game_id=meta["key"], kickoff=meta["kickoff"],
         home=str(meta["home"]), away=str(meta["away"]), seal=reference, now=at, stage="paper")
+    for side in pregame_evidence.SIDES:
+        source = context["checks"]["lineups"][side]
+        review["teams"][side]["lineups"]["matchday_squad"] = source.get(
+            "matchday_squad", {"state": source.get("reason", "no_verified_joint_sheet")})
     if not seal:
         review.update(eligible=False, evidence_status="held", valid_until=None,
                       reasons=[*review["reasons"], "missing_match_forecast"])

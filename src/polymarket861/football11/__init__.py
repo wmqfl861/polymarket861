@@ -18,7 +18,7 @@ CONTROL = League("epl", "英超盘口对照", 0, public.SPORT_MARKETS["epl"][0],
 
 
 def status(path, *, detail=False, leagues=None):
-    from . import handicap_paper, pilot_handicaps
+    from . import handicap_paper, official_rounds, pilot_handicaps
 
     report = {
         "schema": "football11-observations-v1",
@@ -42,6 +42,7 @@ def status(path, *, detail=False, leagues=None):
                 "gamma_series_id": league.series,
                 "official_schedule": league.schedule_url,
                 "official_denominator": None,
+                "official_round_denominator": official_rounds.coverage(db, code, report["checked_at"]),
                 "schedule": {"state": "not_collected"},
                 "market_scan": {
                     "state": "not_scanned",
@@ -272,6 +273,7 @@ def register(commands):
         action.add_argument("--kickoff-from", required=True, help="UTC 或带时区的开球区间起点")
         action.add_argument("--kickoff-until", required=True, help="开球区间终点（不含）")
         action.add_argument("--as-of", required=True, help="预测回放能看到的最晚收件时间")
+    sheets.add_argument("--player-inputs", action="store_true", help="从同份已核正式名单另列首发、替补位置和双队覆盖")
     sheets.set_defaults(func=_lineup_replay)
     scores.add_argument("--labels-as-of", required=True, help="赛后标签能看到的最晚收件时间")
     scores.add_argument("--score-readback", type=Path, help="日本 J1 以外联赛的固定第 65 批普通读回回执")
@@ -284,7 +286,7 @@ def register(commands):
     fit = actions.add_parser("fit-results", help="从核准的定日常规比分发布本联赛研究拟合")
     fit.add_argument("--file", required=True, type=Path)
     fit.set_defaults(func=regulation_fits.command)
-    from . import news_discovery, team_reviews
+    from . import news_discovery, official_rounds, team_reviews
 
     reviews = actions.add_parser("team-review-import", help="按比赛和来源许可登记伤停、球员状态或球队新闻复核")
     reviews.add_argument("--file", type=Path, required=True)
@@ -294,6 +296,10 @@ def register(commands):
     leads.add_argument("--league", choices=LEAGUES, required=True)
     leads.add_argument("--fixture", required=True)
     leads.set_defaults(func=news_discovery.command)
+    rounds = actions.add_parser("official-round-import", help="从已核官历原件登记范围有限的完整比赛轮次")
+    rounds.add_argument("--file", type=Path, required=True, help="已登记的完整轮次核验包")
+    rounds.add_argument("--originals", type=Path, required=True, help="已存官方原件和收件记录所在目录")
+    rounds.set_defaults(func=official_rounds.command)
     for name, title in (
         ("calendar-import", "导入官方完整阶段赛程"),
         ("rights-import", "登记逐队来源许可"),

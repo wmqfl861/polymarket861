@@ -1,5 +1,5 @@
 """Publish one decision for each known scheduled game, including games without a tradeable market."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 import json
@@ -121,6 +121,98 @@ def validated_model(raw, sport, published, earliest):
     return result
 
 
+def public_matchday_squad(squad, lineup):
+    """Copy only aggregate positions from a confirmed XI at this review's cutoff."""
+    invalid = {"state": "invalid_matchday_squad"}
+    if not isinstance(squad, dict) or not isinstance(squad.get("state"), str):
+        return invalid
+    state = squad["state"]
+    if state in {"missing_substitute_list", "unverified_substitute_identity_or_position", "named_substitutes", "empty_substitute_list"}:
+        if lineup.get("reason") in {"stale_or_future_receipt", "pregame_review_expired"}:
+            return {"state": "stale_match_sheet"}
+        if not lineup["verified"] or lineup["state"] != "confirmed" or lineup.get("player_count") != 11:
+            return invalid
+        def counts(key):
+            values = squad.get(key)
+            if (not isinstance(values, dict) or values.keys() - {"G", "D", "M", "F"}
+                    or any(type(n) != int or n <= 0 for n in values.values())):
+                return None
+            return dict(values)
+        starters = counts("starters_by_position")
+        if starters is None or starters.get("G") != 1 or sum(starters.values()) != 11:
+            return invalid
+        result = {"state": state, "starters_by_position": starters}
+        if state in {"named_substitutes", "empty_substitute_list"}:
+            bench, n, digest = counts("substitutes_by_position"), squad.get("named_substitutes"), squad.get("squad_sha256")
+            if (bench is None or type(n) != int or n != sum(bench.values()) or (n > 0) != (state == "named_substitutes")
+                    or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+                return invalid
+            result.update(named_substitutes=n, substitutes_by_position=bench, squad_sha256=digest)
+        return result
+    if state in {"stale_match_sheet", "wrong_lineup_identity", "predicted", "unavailable", "unconfirmed", "conflicting_players",
+                 "incomplete_confirmed", "unverified_matchday_identity", "unverified_opening_positions", "conflicting_matchday_player_identity",
+                 "no_verified_joint_sheet", "no_fixture_scoped_lineups_review", "no_fixture_starting_eleven", "conflicting_same_time_sheets",
+                 "unverified_lineup_source_or_permission", "lineup_schedule_version_mismatch", "lineup_body_digest_mismatch", "lineup_event_mismatch",
+                 "lineup_original_index_mismatch", "lineup_source_clock_after_receipt", "unreadable_lineup_original"}:
+        return {"state": state}
+    if state.startswith("latest_lineup_request_") and state.removeprefix("latest_lineup_request_") in {
+            "network_error", "http_error", "not_found", "invalid_json", "response_too_large", "budget_exhausted",
+            "rate_limited", "missing_credentials", "unauthorized", "forbidden"}:
+        return {"state": state}
+    return invalid
+
+
+def public_rotation(rotation, cutoff, now, kickoff):
+    """Validate and disclose each team's rotation status at the requested model or review clock."""
+    if not isinstance(rotation, dict) or cutoff is None:
+        return None
+    reasons = {"observed": {"rotation_inputs_complete"}, "missing": {"no_match_specific_rotation"},
+               "unavailable": {"rotation_archive_unavailable", "missing_schedule_team_identity", "rotation_withdrawn", "rotation_evidence_expired"},
+               "conflict": {"conflicting_player_rotation_reports", "rotation_disagrees_with_confirmed_five", "player_bound_to_both_teams"},
+               "partial": {"confirmed_lineup_identity_unresolved", "whole_team_rotation_unreported", "expected_five_unresolved",
+                           "unresolved_player_status_or_role", "minutes_or_limit_unreported", "regulation_minutes_do_not_sum_to_240"}}
+    teams = {}
+    try:
+        if (rotation.get("schema") != "nba-player-rotation-inputs-v1" or rules.instant(rotation["as_of"]) != cutoff
+                or not cutoff <= now < kickoff or rotation.get("probability_applied") is not False
+                or rotation.get("model_state") != "player_effect_and_scenario_weights_unvalidated"):
+            return None
+        observed = 0
+        for side in pregame_evidence.SIDES:
+            team = rotation["teams"][side]
+            state, reason = team["state"], team["reason"]
+            if reason not in reasons[state]:
+                return None
+            public = {"state": state, "reason": reason}
+            if "received_at" in team:
+                received = rules.instant(team["received_at"])
+                if received > cutoff:
+                    return None
+                public["received_at"] = rules.iso(received)
+            until = rules.instant(team["valid_until"]) if "valid_until" in team else None
+            if until:
+                if not cutoff < until <= kickoff:
+                    return None
+                public["valid_until"] = rules.iso(until)
+            if state == "observed":
+                receipts = team.get("source_receipts")
+                if (reason != "rotation_inputs_complete" or type(team.get("regulation_minutes")) != int or team["regulation_minutes"] != 240
+                        or type(team.get("reported_players")) != int or team["reported_players"] < 5 or not until or "received_at" not in public
+                        or not isinstance(receipts, list) or not receipts or not all(isinstance(v, str) and re.fullmatch(r"[a-f0-9]{64}", v) for v in receipts)):
+                    return None
+                observed += 1
+                public.update(reported_players=team["reported_players"], regulation_minutes=240)
+            if until and now >= until:
+                public = {"state": "unavailable", "reason": "rotation_evidence_expired", "valid_until": rules.iso(until)}
+            teams[side] = public
+        if rotation.get("both_team_projections_complete") is not (observed == 2):
+            return None
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    return {"schema": rotation["schema"], "as_of": rules.iso(cutoff), "teams": teams, "probability_applied": False,
+            "model_state": rotation["model_state"], "both_team_projections_complete": all(t["state"] == "observed" for t in teams.values())}
+
+
 def _public_team_checks(review, assessed, kickoff, sport, now):
     """Recount the ten native checks, allowing only decision metadata into the scan."""
     summary, verified = {}, 0
@@ -157,12 +249,16 @@ def _public_team_checks(review, assessed, kickoff, sport, now):
                         or rules.instant(item.get("published_at", item["observed_at"])) > received
                         or field == "lineups" and item.get("player_count") != n):
                     raise ValueError("team review contradicts its evidence")
+                awaiting_confirmation = state == "projected" and now < expires
                 if state == "projected":
-                    expires = min(expires, kickoff - timedelta(minutes=30 if sport == "nba" else 60))
+                    expires = min(expires, kickoff - pregame_evidence._CONFIRM_BEFORE[sport])
                 valid_to = min(valid_to, expires)
                 if now >= expires:
-                    item.update(verified=False, reason="pregame_review_expired")
+                    why = "confirmed_starters_due" if awaiting_confirmation else "pregame_review_expired"
+                    item.update(verified=False, reason=why)
                 verified += passed
+            if field == "lineups" and sport == "football" and "matchday_squad" in src:
+                item["matchday_squad"] = public_matchday_squad(src["matchday_squad"], item)
             summary[side][field] = item
     return summary, verified, valid_to
 
@@ -217,6 +313,11 @@ def published_review(row, review, now):
                 "news_facts_applied": 0, "teams": teams}
             if review.get("evidence_binding") in ("schedule_only", "registered_model", "team_model", "unsigned_model"):
                 result["evidence_binding"] = review["evidence_binding"]
+            if nba and "player_rotation" in review:
+                result["player_rotation"] = public_rotation(review["player_rotation"], at, now, kickoff)
+                cutoff = (rules.instant(row["input_cutoff"]) if row.get("input_cutoff")
+                          and result.get("evidence_binding") == "registered_model" and row.get("probabilities") else None)
+                result["player_rotation_at_model_cutoff"] = public_rotation(review.get("player_rotation_at_model_cutoff"), cutoff, cutoff, kickoff)
             return result
     except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
         reason = "invalid_pregame_review"
@@ -225,6 +326,75 @@ def published_review(row, review, now):
             "decision_sha256": None, "probability_adjustment": "none", "team_checks_verified": 0,
             "news_facts_applied": 0, "teams": {s: {d: {"state": "unknown", "verified": False, "reason": reason}
             for d in pregame_evidence.DIMENSIONS} for s in pregame_evidence.SIDES}}
+
+
+def public_football11_observations(data, now):
+    """Keep the source edition's own cutoff when attaching its public personnel reviews."""
+    checked = rules.instant(data["checked_at"])
+    public = data.copy()
+    for field in ("fixture_forecasts", "fixture_forecasts_lookahead"):
+        if not isinstance(data.get(field), list):
+            continue
+        rows = []
+        for source in data[field]:
+            if isinstance(source, dict) and "pregame_review" in source:
+                review = None
+                if source.get("sport") == "football" and source.get("game_id"):
+                    raw = dict(source, schedule_status="published", schedule_publication_at=data["checked_at"])
+                    review = published_review(raw, raw["pregame_review"], min(checked, now))
+                source = dict(source, pregame_review=review)
+            rows.append(source)
+        public[field] = rows
+    return public
+
+
+def collection_status(check, field, sport):
+    if check["verified"]:
+        return "verified"
+    reason = check.get("reason")
+    if reason in {"confirmed_starters_due", "projected_lineup_outside_forecast"} and check["state"] == "projected":
+        return "awaiting_confirmation"
+    if reason in {"latest_lineup_request_rate_limited", "latest_lineup_request_budget_exhausted",
+                  "latest_lineup_request_missing_credentials", "latest_lineup_request_unauthorized",
+                  "latest_lineup_request_forbidden", "unverified_lineup_source_or_permission"}:
+        return "source_blocked"
+    if reason in {"missing_match_evidence", "invalid_pregame_review", "team_evidence_archive_unavailable",
+                  "team_review_schema_unavailable", "gdelt_index_unavailable_and_no_team_review",
+                  "gdelt_index_stale_without_team_review", "news_index_unavailable_and_no_team_review",
+                  "latest_lineup_request_network_error", "latest_lineup_request_http_error",
+                  "latest_lineup_request_invalid_json", "latest_lineup_request_response_too_large",
+                  "unreadable_lineup_original", "lineup_body_digest_mismatch", "lineup_original_index_mismatch",
+                  "lineup_source_clock_after_receipt"}:
+        return "collection_failure"
+    if sport == "football" and field == "lineups" and reason in {"stale_or_future_receipt", "pregame_review_expired"}:
+        return "collection_failure"
+    if reason in {"no_fixture_starting_eleven", "latest_lineup_request_not_found", "no_match_specific_review",
+                  "no_match_specific_rotation", "no_fixture_scoped_availability_review", "no_fixture_scoped_player_form_review",
+                  "no_fixture_scoped_team_news_review", "no_fixture_scoped_lineups_review", "gdelt_no_match_without_team_review"}:
+        return "not_observed"
+    if check["state"] in {"unassessed", "conflict"} or reason in {"latest_review_expired", "pregame_review_expired"}:
+        return "review_required"
+    return "unverified"
+
+
+def decision_window(review, kickoff, now):
+    """Only request collection retries for a current fixture inside its registered confirmation window."""
+    opens = kickoff - pregame_evidence._CONFIRM_BEFORE[review["sport"]]
+    window = {"opens_at": rules.iso(opens), "state": "upcoming", "retryable_checks": []}
+    if now < opens:
+        return window
+    window["state"] = "ready" if review["eligible"] else "held"
+    for side, team in review["teams"].items():
+        for field, check in team.items():
+            status = collection_status(check, field, review["sport"])
+            check["collection_status"] = status
+            if status == "collection_failure":
+                window["retryable_checks"].append(f"{side}.{field}")
+            elif status == "source_blocked":
+                window["state"] = "source_blocked"
+    if window["retryable_checks"]:
+        window["state"] = "collection_failure"
+    return window
 
 
 def previous_results(directory, now, wanted):
@@ -448,6 +618,8 @@ def project_rows(now, snapshots, output, archive=None):
         group = coverage[row["league"]]["expected_source"]
         if group in ("eleven", "nba"):
             review = published_review(row, row.get("pregame_review"), now)
+            if row.get("kickoff"):
+                review["decision_window"] = decision_window(review, rules.instant(row["kickoff"]), now)
             row["pregame_review"] = review
             reasons[key].update(review["reasons"])
         pick = picks.get((*key, row.get("kickoff")))
@@ -475,22 +647,34 @@ def project_rows(now, snapshots, output, archive=None):
 
     rows = sorted((r for r in forecasts.values() if r.get("kickoff")), key=lambda r: (r["kickoff"], game_key(r)))
     dates = sorted((r for r in forecasts.values() if not r.get("kickoff")), key=lambda r: (r["fixture_date"], game_key(r)))
+    repair = {}
     for league, status in coverage.items():
         games = [r for r in rows if r["league"] == league]
         status.update(known_fixtures=len(games), with_probability=sum(bool(r["probabilities"]) for r in games),
                       date_only=sum(r["league"] == league for r in dates))
+        failures = []
         if status["expected_source"] in ("eleven", "nba"):
             reviews = [r["pregame_review"] for r in games]
+            windows = Counter(v["decision_window"]["state"] for v in reviews)
+            for game in games:
+                window = game["pregame_review"]["decision_window"]
+                if window["retryable_checks"]:
+                    failures.append({k: game.get(k) for k in ("game_id", "kickoff", "home", "away")} |
+                                    {"checks": window["retryable_checks"]})
             status["pregame_reviews"] = {"scheduled": len(games),
                 "with_fixture_review": sum(bool(v["evidence_sha256"]) for v in reviews),
                 "eligible": sum(v["eligible"] for v in reviews),
-                "held": sum(not v["eligible"] for v in reviews)}
-    repair = {}
-    for league, status in coverage.items():
-        missing = [r["game_id"] for r in rows if r["league"] == league and not r["probabilities"]]
-        if missing or status["invalid_records"] or status["unobserved_dates"] or status["schedule_status"] in ("unavailable", "stale"):
+                "held": sum(not v["eligible"] for v in reviews),
+                "decision_window": {"due": len(reviews) - windows["upcoming"], "states": dict(windows),
+                    "checks_by_dimension": {d: dict(Counter(team[d]["collection_status"] for v in reviews
+                        if v["decision_window"]["state"] != "upcoming" for team in v["teams"].values()))
+                        for d in pregame_evidence.DIMENSIONS}}}
+        missing = [r["game_id"] for r in games if not r["probabilities"]]
+        if failures or missing or status["invalid_records"] or status["unobserved_dates"] or status["schedule_status"] in ("unavailable", "stale"):
             repair[league] = {"schedule_status": status["schedule_status"], "invalid_records": status["invalid_records"],
                               "missing_forecasts": missing, "unobserved_dates": status["unobserved_dates"]}
+            if failures:
+                repair[league]["pregame_collection_failures"] = failures
     complete = all(v["schedule_status"] == "ok" and not v["invalid_records"] and v["known_fixtures"] == v["with_probability"]
                    and not v["date_only"] for v in coverage.values())
     return {"fixture_results": rows, "kickoff_unconfirmed": dates, "fixture_result_coverage": {

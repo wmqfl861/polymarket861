@@ -312,5 +312,10 @@ def command(args):
             raise ValueError("archived football11 research database is missing")
         db.execute("BEGIN")
         leagues = {c: league_replay(db, c, start, end, at) for c in dict.fromkeys(args.leagues)}
+        if getattr(args, "player_inputs", False):
+            from . import matchday_squads
+
+            for code, replay in leagues.items():
+                replay["player_input_coverage"] = matchday_squads.replay_coverage(db, code, replay, at)
     return {"recipe": "football11-joint-sheet-v1", "verification_version": 3, "scope": "retrospective_as_of_internal_research",
             "kickoff_from": start, "kickoff_until_exclusive": end, "as_of": at, "leagues": leagues}
