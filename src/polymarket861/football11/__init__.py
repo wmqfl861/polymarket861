@@ -253,6 +253,7 @@ def register(commands):
     sample.set_defaults(func=calendar.sample_command)
     fields = actions.add_parser("history-fields", help="用已收原件复核荷甲两季固定抽样的四项球员与 xG 覆盖")
     fields.add_argument("--official", type=Path, required=True, help="两季官方抽样的固定比赛与比分附件")
+    fields.add_argument("--calendar-proof", type=Path, help="官方阶段抽样回执，默认与比赛附件同目录的 official-calendar-proof.json")
     fields.add_argument("--as-of", help="仅读取截至此 UTC 时刻的来源回执")
     fields.add_argument("--detail", action="store_true", help="列出每场匹配、覆盖状态和回执摘要")
     fields.set_defaults(func=_historical_personnel)

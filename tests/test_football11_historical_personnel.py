@@ -54,12 +54,16 @@ class HistoricalIdentity(unittest.TestCase):
             state = root / 'study'
             with storage.database(state, write=True):
                 pass
-            args = SimpleNamespace(official=attachment, data_dir=state, as_of=None, detail=False)
+            frozen_proof = Path(__file__).resolve().parents[1] / 'docs/football-11-plan/evidence/eredivisie-historical-samples-20261205.json'
+            args = SimpleNamespace(official=attachment, calendar_proof=frozen_proof, data_dir=state, as_of=None, detail=False)
             clock = '2026-12-05T09:00:00.000000Z'
             with (patch.object(history, 'INPUT_SHA', hashlib.sha256(attachment.read_bytes()).hexdigest()),
                   patch.object(history, 'now_utc', return_value=clock),
-                  patch.object(history, 'report', side_effect=lambda db, data, at, detail: (db.in_transaction, data, at))):
+                  patch.object(history, 'report', side_effect=lambda db, data, at, **kwargs: (db.in_transaction, data, at))):
                 self.assertEqual(history.command(args), (True, json.loads(attachment.read_bytes()), clock))
+            self.assertEqual(history.official_stage_sizes(frozen_proof.read_bytes()), {'2024-25': 306, '2025-26': 306})
+            with self.assertRaisesRegex(ValueError, 'stage verification receipt'):
+                history.official_stage_sizes(frozen_proof.read_bytes() + b' ')
 
     def test_exact_directed_stage_round_time_and_score(self):
         original, source = official_game(), source_game()

@@ -9,12 +9,14 @@ from urllib.parse import urlencode
 
 from ..store import instant, iso, now_utc
 from . import sports, storage
+from .registry import LEAGUES
 
 SEASONS = {"2024-25": 278, "2025-26": 279}
 SAMPLE_SHA = {"2024-25": "a67bfe6653d4164e97829623c165cde89d7b091c802957cdf1ddb9804e5e8589",
               "2025-26": "af9b8c556ac2277137ddfd8a53148ba1721b966d3d04c9d5e05ea39446c4cc9b"}
 SOURCE = "https://sports.bzzoiro.com/api/v2/events/"
 INPUT_SHA = "45cec46f1c93e7efeb34c40680ca90358d8423af6b1f1fea1c3481e9581f4878"
+OFFICIAL_STAGE_RECEIPT_SHA = "b06457c6e91dd422453063f734b2047ef4536d3be71923067fe33224add1a305"
 # Exact labels in the two pinned regular seasons. Each source club ID must be unique
 # within its season; the directed pairing, round, instant and final score must agree.
 OFFICIAL_TO_BSD = {"AZ": "AZ Alkmaar", "Ajax": "AFC Ajax", "Excelsior Rotterdam": "Excelsior",
@@ -45,7 +47,7 @@ def catalog(db, season, cutoff=None):
     events, proofs = {}, []
     expected_count = None
     for offset in (0, 200):
-        query = urlencode({"league_id": 10, "season_id": SEASONS[season], "limit": 200, "offset": offset})
+        query = urlencode({"league_id": LEAGUES["ere"].bsd, "season_id": SEASONS[season], "limit": 200, "offset": offset})
         page, proof = read_receipt(db, SOURCE + "?" + query, cutoff)
         if not isinstance(page, dict) or not isinstance(page.get("results"), list):
             raise ValueError(f"incomplete BSD catalog {season} {offset} {proof['state']}")
@@ -55,7 +57,7 @@ def catalog(db, season, cutoff=None):
             raise ValueError("BSD season catalog pagination changed")
         expected_count = count
         for row in page["results"]:
-            if (row["id"] in events or not sports.positive(row["id"]) or row["league_id"] != 10
+            if (row["id"] in events or not sports.positive(row["id"]) or row["league_id"] != LEAGUES["ere"].bsd
                     or row["season_id"] != SEASONS[season]):
                 raise ValueError("BSD season catalog identities changed")
             events[row["id"]] = row
@@ -266,8 +268,25 @@ def _population(data, season):
     return selected
 
 
-def report(db, official, cutoff=None, *, detail=False):
+def official_stage_sizes(raw):
+    if hashlib.sha256(raw).hexdigest() != OFFICIAL_STAGE_RECEIPT_SHA:
+        raise ValueError("unrecognized official stage verification receipt")
+    evidence = json.loads(raw)
+    if evidence['league'] != 'ere' or set(evidence['seasons']) != set(SEASONS):
+        raise ValueError("wrong official stage verification scope")
+    sizes = {}
+    for season, record in evidence['seasons'].items():
+        size = sum(record['regular_month_sizes'].values())
+        if (size != record['regular_fixtures'] or record['stratified_draw_sha256'] != SAMPLE_SHA[season]
+                or record['independent_selection_differences'] != 0):
+            raise ValueError("official stage population differs from the registered draw")
+        sizes[season] = size
+    return sizes
+
+
+def report(db, official, cutoff=None, *, stage_sizes, detail=False):
     report = {"protocol": "football11-hist-v1", "as_of": cutoff, "input_sha256": INPUT_SHA,
+              "official_stage_receipt_sha256": OFFICIAL_STAGE_RECEIPT_SHA,
               "bsd_license": storage.BSD_RESEARCH_POLICY, "scope": "retrospective_regular_season", "seasons": {}}
     for season in SEASONS:
         selected = _population(official, season)
@@ -299,7 +318,7 @@ def report(db, official, cutoff=None, *, detail=False):
             shot_xg_states[result['shot_xg_status']] += 1
             rows.append(dict(matched, **result, receipts=proofs))
         encoded = json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()
-        summary = {"official_draw": 100, "official_draw_sha256": SAMPLE_SHA[season], "official_stage_fixtures": 306,
+        summary = {"official_draw": len(selected), "official_draw_sha256": SAMPLE_SHA[season], "official_stage_fixtures": stage_sizes[season],
                    "catalog_event_ids": len(src), "catalog_regular_event_ids": sum(v.get("stage") == "league-phase" for v in src),
                    "catalog_receipts": pages, "matched": 100 - len(conflicts), "conflicts": conflicts, "field_numerators": metrics,
                    "field_receipt_states": {kind: {state: n for (key, state), n in sorted(response_states.items()) if key == kind} for kind in RESOURCES},
@@ -317,9 +336,11 @@ def command(args):
     raw = args.official.read_bytes()
     if hashlib.sha256(raw).hexdigest() != INPUT_SHA:
         raise ValueError("unrecognized historical official sample attachment")
+    proof = args.calendar_proof or args.official.with_name('official-calendar-proof.json')
+    stage_sizes = official_stage_sizes(proof.read_bytes())
     cutoff = iso(args.as_of or now_utc())
     with storage.database(args.data_dir) as db:
         if db is None:
             raise ValueError("historical source archive is unavailable")
         db.execute("BEGIN")
-        return report(db, json.loads(raw), cutoff, detail=args.detail)
+        return report(db, json.loads(raw), cutoff, stage_sizes=stage_sizes, detail=args.detail)
