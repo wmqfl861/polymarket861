@@ -1,0 +1,247 @@
+{
+  "aggregate_original_receipt_bytes": 8420,
+  "aggregate_original_receipt_sha256": "04fe6850cfdbc607e13361de259e87bb95f7edfba5db8b39f8c05e530dd4e0ae",
+  "completed_at": "2026-12-05T10:05:09.963498Z",
+  "format": "football11-eredivisie-historical-personnel-coverage-v1",
+  "metadata_fields": {
+    "any_xg": "One or more finite, non-negative per-side xG values or a non-shootout shot with xG.",
+    "descriptor": "Each side has 11 distinct, provider-confirmed non-beta starters in the same native fixture response. Non-appearance does not establish an injury.",
+    "event_and_minutes": "The incident stream contains HT and FT. Every substitution has two side-consistent, named player IDs, a match minute and an optional stoppage minute. Entering/exiting squads and all recorded player minutes must reconcile. Whole-minute zero is possible for a substitute in stoppage time.",
+    "identity": "The match has the official regular stage, directed clubs with unique in-season identities, matching round and kickoff UTC, final regulation score and eligible source status. All conflicting fixtures remain in the 100.",
+    "limits": "The two archived study runs shared football11’s UTC daily/minute quota with current collection. The resumed run conservatively prebooked at most 12 requests in the same UTC minute and yielded to SQLite contention. Unused reservations are retained in the shared budget until that minute expires.",
+    "normal_offline_command": "pm861 --data-dir \"$historical_db\" football11 history-fields --official \"$study/official-input.json\" --calendar-proof \"$study/official-calendar-proof.json\" --as-of 2026-12-05T10:02:19.554741Z",
+    "official_time_conflict": "For 2025-26 regular round 10 the official snapshot records 16:40 local, with first-period start at 16:40:16 local. BSD records 16:30 local. Both record the same directed teams and final score. No reason for the clock difference has been assigned.",
+    "qualified_xg": "Both full-match team xG aggregates carry estimated=false. The root xg_estimated flag describes the shots and can be true even when both team aggregates are marked false. The report counts shot-level flags separately.",
+    "sample_timing": "Both 100-ID draws froze before the first historical sports-data request. All four personnel measures were obtained after the fixtures. No score gained a pre-kickoff clock from these receipts.",
+    "source_rights": "BSD API Data License v4.0, 2026-10-01, internal research. Only counts, public match identities, timestamps and hashes are in this report.",
+    "source_schema_html_sha256": "40ec8fcfad446dad7fc46e1673f5fd85a192180bd61d9cac50a589bff5ff3661",
+    "source_schema_url": "https://sports.bzzoiro.com/docs/football/events/"
+  },
+  "normal_cli": {
+    "exit_codes": [
+      0,
+      0
+    ],
+    "installed_revision": "263a1e61c423e9be0e3863373ddb2a2336cca494",
+    "private_detail_bytes": 402735,
+    "private_detail_sha256": "baf71d96ce21226e66713be3b293d0610780d2874229df56b852ad43f31b8390",
+    "repeat_stdout_bytes": 4592,
+    "repeat_stdout_sha256": "173a93d957d38b6dedf3a6de5cd8062a2dccf971bf50718164b5646ba9b7b396",
+    "replays": 2,
+    "source_revision": "c298369fc7cccc1531136cbd9d64a5e8b2ac7c68",
+    "tool": "football11 history-fields"
+  },
+  "raw_source_gap_diagnostics": {
+    "2024-25": {
+      "other_reconciled_native_gaps": {
+        "incoming_id_absent_from_own_bench": 1,
+        "substitution_events_missing_incoming_id": 1
+      },
+      "period_marker_gaps_among_the_otherwise_eligible_squads": {},
+      "source_reported_lineup_shape": {
+        "both_list_eleven_positions": 100,
+        "one_or_more_missing_native_starter_ids": 0,
+        "one_or_more_nonnull_invalid_native_starter_ids": 0,
+        "source_confirmed_and_beta_false": 100
+      },
+      "starter_position_id_counts": {
+        "away_missing_native_player_id": 0,
+        "home_missing_native_player_id": 0,
+        "starter_positions": 2200
+      }
+    },
+    "2025-26": {
+      "other_reconciled_native_gaps": {},
+      "period_marker_gaps_among_the_otherwise_eligible_squads": {
+        "both_half_and_full_end_missing": 0,
+        "only_ft_marker_missing": 8,
+        "only_ht_marker_missing": 0
+      },
+      "source_reported_lineup_shape": {
+        "both_list_eleven_positions": 99,
+        "one_or_more_missing_native_starter_ids": 88,
+        "one_or_more_nonnull_invalid_native_starter_ids": 0,
+        "source_confirmed_and_beta_false": 99
+      },
+      "starter_position_id_counts": {
+        "away_missing_native_player_id": 957,
+        "home_missing_native_player_id": 958,
+        "starter_positions": 2178
+      }
+    }
+  },
+  "report": {
+    "as_of": "2026-12-05T10:02:19.554741Z",
+    "bsd_license": "BSD API Data License v4.0 2026-10-01 | internal research | https://sports.bzzoiro.com/docs/api-license/",
+    "input_sha256": "45cec46f1c93e7efeb34c40680ca90358d8423af6b1f1fea1c3481e9581f4878",
+    "official_stage_receipt_sha256": "b06457c6e91dd422453063f734b2047ef4536d3be71923067fe33224add1a305",
+    "protocol": "football11-hist-v1",
+    "scope": "retrospective_regular_season",
+    "seasons": {
+      "2024-25": {
+        "catalog_event_ids": 321,
+        "catalog_receipts": [
+          {
+            "http": 200,
+            "id": 1,
+            "received_at": "2026-12-05T08:48:21.837809Z",
+            "requested_at": "2026-12-05T08:48:20.554145Z",
+            "sha": "1539ce7fd528f2a9984574026b8f50d175df8ff47b9cff8933b0c250899b4a45",
+            "state": "ok"
+          },
+          {
+            "http": 200,
+            "id": 3,
+            "received_at": "2026-12-05T08:48:24.337825Z",
+            "requested_at": "2026-12-05T08:48:23.663194Z",
+            "sha": "79aa7364f57a7686a77438196d09e5b8c4085a877ac4125abf3b5e95f81fc359",
+            "state": "ok"
+          }
+        ],
+        "catalog_regular_event_ids": 306,
+        "conflicts": [],
+        "field_numerators": {
+          "any_xg": 100,
+          "both_team_xg_proven_not_supplier_estimated": 100,
+          "complete_substitutions_and_minutes": 98,
+          "confirmed_both_xi": 100
+        },
+        "field_receipt_states": {
+          "incidents": {
+            "ok": 100
+          },
+          "lineups": {
+            "ok": 100
+          },
+          "player-stats": {
+            "ok": 100
+          },
+          "stats": {
+            "ok": 100
+          }
+        },
+        "lineup_status": {
+          "confirmed": 100
+        },
+        "matched": 100,
+        "minutes_status": {
+          "complete": 98,
+          "incomplete_substitution_identity_or_clock": 1,
+          "substitutions_disagree_with_squads": 1
+        },
+        "official_draw": 100,
+        "official_draw_sha256": "a67bfe6653d4164e97829623c165cde89d7b091c802957cdf1ddb9804e5e8589",
+        "official_stage_fixtures": 306,
+        "ordered_rows_sha256": "31dd995582a6219191e1e5ebec046052bd75c800668a9921bc9429651820268c",
+        "shot_xg_root_flag": {
+          "no_supplier_estimate_reported": 93,
+          "supplier_estimates_present": 7
+        },
+        "source_event_id_mismatches": {},
+        "xg_status": {
+          "upstream_team_xg_both": 100
+        }
+      },
+      "2025-26": {
+        "catalog_event_ids": 321,
+        "catalog_receipts": [
+          {
+            "http": 200,
+            "id": 2,
+            "received_at": "2026-12-05T08:48:22.851014Z",
+            "requested_at": "2026-12-05T08:48:22.041703Z",
+            "sha": "28953405c3b2b259c9212e5e2bc68ab58f1628c4acf0229d868d1af0eb22f400",
+            "state": "ok"
+          },
+          {
+            "http": 200,
+            "id": 4,
+            "received_at": "2026-12-05T08:48:25.636736Z",
+            "requested_at": "2026-12-05T08:48:24.954402Z",
+            "sha": "7d104ed578d7e1ea7374e1007cb785a6b4f92daf6d482e59da068f0c1429044c",
+            "state": "ok"
+          }
+        ],
+        "catalog_regular_event_ids": 306,
+        "conflicts": [
+          {
+            "bsd_kickoff": "2025-10-25T14:30:00+00:00",
+            "event": 2835,
+            "issues": [
+              "official_kickoff_conflict"
+            ],
+            "official_id": "64yrqxp53w6gm0lm8aypt2ntg",
+            "official_kickoff": "2025-10-25T16:40:00+02:00"
+          }
+        ],
+        "field_numerators": {
+          "any_xg": 99,
+          "both_team_xg_proven_not_supplier_estimated": 99,
+          "complete_substitutions_and_minutes": 3,
+          "confirmed_both_xi": 11
+        },
+        "field_receipt_states": {
+          "incidents": {
+            "ok": 99
+          },
+          "lineups": {
+            "ok": 99
+          },
+          "player-stats": {
+            "ok": 99
+          },
+          "stats": {
+            "ok": 99
+          }
+        },
+        "lineup_status": {
+          "confirmed": 11,
+          "incomplete_confirmed": 88
+        },
+        "matched": 99,
+        "minutes_status": {
+          "complete": 3,
+          "confirmed_complete_squads_unavailable": 88,
+          "missing_full_period_coverage": 8
+        },
+        "official_draw": 100,
+        "official_draw_sha256": "af9b8c556ac2277137ddfd8a53148ba1721b966d3d04c9d5e05ea39446c4cc9b",
+        "official_stage_fixtures": 306,
+        "ordered_rows_sha256": "4fbf64360e4468249d9d89b6b0312409b3125de39266196caa6f3857af965925",
+        "shot_xg_root_flag": {
+          "no_supplier_estimate_reported": 92,
+          "supplier_estimates_present": 7
+        },
+        "source_event_id_mismatches": {},
+        "xg_status": {
+          "upstream_team_xg_both": 99
+        }
+      }
+    }
+  },
+  "source_receipts": {
+    "actual_requests": 800,
+    "captured_compressed_blob_bytes": 2729207,
+    "distinct_request_urls": 800,
+    "first_cutoff_sample_frozen_at": "2026-12-05T08:35:17.658179Z",
+    "first_requested_at": "2026-12-05T08:48:20.554145Z",
+    "last_received_at": "2026-12-05T10:02:19.554741Z",
+    "research_shared_quota_charged_or_reserved": {
+      "2026-12-05": 808
+    },
+    "source_field_endpoints": {
+      "incidents": 199,
+      "lineups": 199,
+      "player-stats": 199,
+      "stats": 199
+    },
+    "source_schedule_pages": 4,
+    "status_counts": [
+      {
+        "http": 200,
+        "requests": 800,
+        "state": "ok"
+      }
+    ]
+  }
+}
