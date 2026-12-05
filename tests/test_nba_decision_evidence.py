@@ -71,6 +71,120 @@ class NBADecisions(unittest.TestCase):
                                  away="WAS", seal=self.digest, now=at)
         return ctx, effect
 
+    def rotation(self, team="CHA", *, complete=True, members=None, **extra):
+        if members is None:
+            members = [{"id": f"test:{team.lower()}{i}", "team": team, "team_from": store.iso(self.now),
+                        "team_until": None, "status": "available", "role": "starter" if i < 5 else "bench",
+                        "regulation_minutes": 40 if i < 5 else 20} for i in range(7)]
+        return self.review(team, "player_rotation", "reported", rotation={"roster_complete": complete,
+                           "members": members}, **extra)
+
+    def test_complete_rotations_preserve_team_probabilities_and_hide_player_ids(self):
+        sports, game = self._schedule()
+        baseline = export_nba.snapshot(sports, self.now, archive=self.db, refresh_sources=False)["fixture_forecasts"][0]
+        sports.rollback()
+        for team in ("WAS", "CHA"):
+            doc = self.rotation(team)
+            limited = doc["rotation"]["members"][5]
+            limited.update(status="limited", minutes_cap=20)
+            self.assertEqual(ev.ingest(self.db, game, doc, self.now, self.raw),
+                             ev.ingest(self.db, game, doc, self.now+timedelta(seconds=1), self.raw))
+        row, = export_nba.snapshot(sports, self.now, archive=self.db, refresh_sources=False)["fixture_forecasts"]
+        inputs = row["pregame_review"]["player_rotation"]
+        self.assertTrue(inputs["both_team_projections_complete"])
+        for team in inputs["teams"].values():
+            self.assertEqual((team["regulation_minutes"], team["reported_players"], team["status_counts"]["limited"]), (240, 7, 1))
+            self.assertEqual(len(team["source_receipts"]), 1)
+        self.assertEqual(row["model_probabilities"], baseline["model_probabilities"])
+        self.assertFalse(inputs["probability_applied"])
+        self.assertNotIn("test:cha0", json.dumps(row))
+        self.assertIsNone(row["pregame_review"]["player_rotation_at_model_cutoff"])
+
+    def test_rotation_checks_rights_identity_limits_and_team_minutes(self):
+        bad = self.rotation()
+        with self.assertRaises(ValueError):
+            ev.ingest(self.db, self.game, bad | {"source_use":"manual_reference"}, self.now, self.raw)
+        with self.assertRaises(ValueError):
+            ev.ingest(self.db, self.game, bad | {"source_use":"licensed_observation"}, self.now, self.raw)
+        for edits in ({"team":"WAS"}, {"id":"name only"}, {"team_until":self.game["kickoff"]},
+                      {"team_from":store.iso(self.tip+timedelta(seconds=1))}, {"regulation_minutes": True},
+                      {"status":"out"}, {"status":"limited", "minutes_cap":30}):
+            doc = self.rotation()
+            doc["rotation"]["members"][0].update(edits)
+            with self.subTest(edits=edits), self.assertRaises(ValueError):
+                ev.ingest(self.db, self.game, doc, self.now, self.raw)
+        doc = self.rotation()
+        doc["rotation"]["members"][0]["regulation_minutes"] = 39
+        ev.ingest(self.db, self.game, doc, self.now, self.raw)
+        records = ev.load_reviews(self.db, self.game, self.now)
+        inputs = ev.nba_rotation.fixture(records, self.game, self.now)
+        self.assertEqual(inputs["teams"]["home"]["reason"], "regulation_minutes_do_not_sum_to_240")
+        self.assertEqual(inputs["teams"]["away"]["reason"], "no_match_specific_rotation")
+
+    def test_rotation_receipt_clock_supersession_and_conflict(self):
+        later = self.now + timedelta(minutes=5)
+        doc = self.rotation()
+        for side in ("CHA", "WAS"):
+            for field in ev.DIMENSIONS:
+                ev.ingest(self.db, self.game, self.review(side, field, "projected" if field == "lineups" else "clear"),
+                          self.now, self.raw)
+        digest = ev.ingest(self.db, self.game, doc, later, self.raw)
+        records = ev.load_reviews(self.db, self.game, later)
+        self.assertEqual(ev.nba_rotation.fixture(records, self.game, self.now)["teams"]["home"]["state"], "missing")
+        self.assertTrue(self.decision(self.now)[1]["eligible"])
+        ctx, result = self.decision(later)
+        self.assertFalse(result["eligible"])
+        self.assertEqual(ctx["as_of"], store.iso(later))
+        self.assertEqual(ctx["checks"]["availability"]["home"]["reason"], "new_player_rotation_requires_review")
+        for field in ("availability", "player_form"):
+            cleared = self.review("CHA", field, "clear", observed_at=store.iso(later))
+            cleared["assessment"]["reviewed_rotations"] = [digest]
+            ev.ingest(self.db, self.game, cleared, later, self.raw)
+        self.assertTrue(self.decision(later)[1]["eligible"])
+        # A decision from a second origin conflicts about the same player's status.
+        member = dict(doc["rotation"]["members"][0], status="out", role="out", regulation_minutes=0)
+        second = self.rotation(members=[member], complete=False, source="urn:second:observation")
+        ev.ingest(self.db, self.game, second, later, self.raw)
+        self.assertEqual(self.decision(later)[0]["checks"]["availability"]["home"]["state"], "conflict")
+        until = later + timedelta(minutes=5)
+        withdrawn = {k:v for k,v in second.items() if k != "rotation"}
+        withdrawn.update(state="withdrawn", observed_at=store.iso(until))
+        ev.ingest(self.db, self.game, withdrawn, until, self.raw)
+        updated = ev.nba_rotation.fixture(ev.load_reviews(self.db,self.game,until),self.game,until)
+        self.assertEqual(updated["teams"]["home"]["state"], "observed")
+        self.assertFalse(self.decision(until)[1]["eligible"])
+
+    def test_equal_source_time_with_different_expiry_cannot_promote_and_ids_reconcile(self):
+        doc = self.rotation()
+        digest = ev.ingest(self.db, self.game, doc, self.now, self.raw)
+        same = {**doc, "observed_at": "2026-11-30T07:00:00-05:00"}
+        same["rotation"] = dict(doc["rotation"], members=list(reversed(doc["rotation"]["members"])))
+        self.assertEqual(ev.ingest(self.db, self.game, same, self.now+timedelta(seconds=1), self.raw), digest)
+        early = self.now + timedelta(minutes=1)
+        ev.ingest(self.db, self.game, doc | {"valid_until":store.iso(early)}, self.now, self.raw)
+        current = lambda at: ev.rotation_at(ev.load_reviews(self.db,self.game,at),self.game,at)["teams"]["home"]
+        self.assertEqual(current(early)["state"], "conflict")
+        later = early + timedelta(minutes=1)
+        ev.ingest(self.db, self.game, doc | {"observed_at":store.iso(later)}, later, self.raw)
+        lineup = self.review("CHA","lineups","confirmed",observed_at=store.iso(later))
+        ev.ingest(self.db, self.game, lineup, later, self.raw)
+        self.assertEqual(current(later)["reason"], "confirmed_lineup_identity_unresolved")
+        after = later + timedelta(minutes=1)
+        lineup["observed_at"] = store.iso(after)
+        for i, member in enumerate(lineup["players"]):
+            member["id"] = f"test:cha{i}"
+        ev.ingest(self.db,self.game,lineup,after,self.raw)
+        self.assertEqual(current(after)["state"], "observed")
+        after += timedelta(minutes=1)
+        lineup.update(observed_at=store.iso(after))
+        lineup["players"][0]["id"] = "test:cha5"
+        ev.ingest(self.db,self.game,lineup,after,self.raw)
+        self.assertEqual(current(after)["reason"], "rotation_disagrees_with_confirmed_five")
+        away = self.rotation("WAS")
+        away["rotation"]["members"][0]["id"] = "test:cha0"
+        ev.ingest(self.db,self.game,away,after,self.raw)
+        self.assertEqual(current(after)["reason"], "player_bound_to_both_teams")
+
     def test_typed_positive_path_projection_cutoff_and_shared_paper_gates(self):
         for t in ("WAS", "CHA"):
             for f in ev.DIMENSIONS:
@@ -347,3 +461,18 @@ class NBADecisions(unittest.TestCase):
             offline = export_nba.snapshot(sports, self.now, archive=self.db, refresh_sources=False)
         self.assertEqual(offline["fixture_forecasts"][0]["pregame_review"], review)
         self.assertEqual(offline["markets"], [])
+        sports.rollback()
+        self.db.execute("PRAGMA query_only=OFF")
+        # This player report was known to the source at model cutoff but arrived one hour later.
+        rotation = self.rotation("CHA", observed_at=stamp)
+        for member in rotation["rotation"]["members"]:
+            member["team_from"] = stamp
+        ev.ingest(self.db,game,rotation,self.now,self.raw)
+        with patch.object(export_nba, "sealed_markets", return_value=[{"token":"one"}, {"token":"two"}]):
+            current = export_nba.snapshot(sports,self.now,archive=self.db,refresh_sources=False)
+        changed, = current["fixture_forecasts"]
+        review = changed["pregame_review"]
+        self.assertEqual(review["player_rotation_at_model_cutoff"]["teams"]["home"]["state"], "missing")
+        self.assertEqual(review["player_rotation"]["teams"]["home"]["reason"], "confirmed_lineup_identity_unresolved")
+        self.assertEqual(changed["model_probabilities"],row["model_probabilities"])
+        self.assertEqual([store.digest(m["decision_evidence"]) for m in current["markets"]],[review["evidence_sha256"]]*2)

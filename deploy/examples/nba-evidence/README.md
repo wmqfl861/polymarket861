@@ -29,9 +29,17 @@ nba_export="$HOME/.local/lib/polymarket861-research/evidence-current/export_nba.
 
 首发为 `projected` 或 `confirmed`，`players` 列出同队五个不同且 `active_for_game=true` 的球员 ID。临赛前 30 分钟进入确认窗口。名单与此前伤停或轮换核验采用的五人不同，需要重新核对两项影响。对新换帅、新伤停、限时和异常行程等重大变化，保持 `unassessed`，直至更新后的事实与对应预测有可核实的依据。量化调整按 NBA 计划完成历史验证和赛前前向比较，再提交负责人审核。
 
+## 逐场球员轮换输入
+
+沿用上述 `--review`、`--original` 入口和来源权限。填 `field=player_rotation`、`state=reported`，并在 `rotation` 中填写布尔值 `roster_complete` 与 `members`。每条成员记录给出同一命名空间内稳定的 `id`（如 `sample:17`）、`team`、`team_from`、`team_until`。尚在生效期内的开放式队属以 `team_until=null` 表示。比赛开球必须落在该队属区间。已获许可的来源，其许可 `fields` 明列 `player_rotation`。更正使用相同的来源、场次和球队，附上新观察时刻和整份替换。撤回以 `state=withdrawn` 附撤回原件，省略 `rotation`。
+
+逐人 `status` 支持 `available`、`limited`、`out`、`suspended`、`ineligible`、`questionable`、`unknown`，`role` 支持 `starter`、`bench`、`out`、`unknown`。`regulation_minutes` 是有依据的常规时间预测分钟，`minutes_cap` 是已证实的上限，未知填 `null`。单一来源同队完整名单正好五名预计首发，分钟总计 240、个人至多 48、限时与缺席均自洽时，才记一队的轮换输入完整。已确认首发另按稳定 ID 验证。同一球员跨源只计一次。同源同观察时刻相斥，或一人同时绑定主客两队时记录冲突。
+
+普通导出和只读 `--coverage-only` 对每场提供 `pregame_review.player_rotation`，已封存预测另提供 `player_rotation_at_model_cutoff`。后者只纳入预测截止时已经收到的记录。公开结果包含状态分类、人数、回执摘要与时钟，原件和逐人内容留在专用私库。新的轮换会重新打开双方中对应球队的伤停及轮换核验。复核人员须在新版 `assessment.reviewed_rotations` 列出已核的回执 SHA-256。输入完整后仍要单独验证球员效应和场景权重，期间沿用现有球队概率。[球队与球员模型](../../../docs/nba-plan/MODELING.md)
+
 ## 安装、验收与回退
 
-在专用 NBA venv 中安装本版本 `polymarket861.pregame_evidence`，并把 `deploy/paper-automation/research/` 下的 `export_nba.py`、`nba_evidence.py`、`nba_news_index.py` 复制到同一版本目录。在 NBA 账号下让 `~/.local/lib/polymarket861-research/evidence-current` 指向该目录，先用 `--output` 试导，再把同目录的 `60-pregame-evidence.conf` 装到 `~/.config/systemd/user/polymarket861-nba-forecast.service.d/`，执行 `systemctl --user daemon-reload`。现有 timer 会自动使用新配置。
+在专用 NBA venv 中安装本版本 `polymarket861.pregame_evidence`，并把 `deploy/paper-automation/research/` 下的 `export_nba.py`、`nba_evidence.py`、`nba_fixture_forecasts.py`、`nba_news_index.py`、`nba_rotation.py` 复制到同一版本目录。先用 `--coverage-only` 做只读预检，再让 `~/.local/lib/polymarket861-research/evidence-current` 指向该目录。首次安装需要把同目录的 `60-pregame-evidence.conf` 装到 `~/.config/systemd/user/polymarket861-nba-forecast.service.d/`，执行 `systemctl --user daemon-reload`。已有该配置的部署由原定时器在下一轮运行新版。
 
 ```sh
 systemctl --user list-timers polymarket861-nba-forecast.timer

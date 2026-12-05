@@ -128,21 +128,26 @@ def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC)
 
     def assess(fixture, game, active, until):
         until = min(until, store.instant(game["kickoff"]))
+        records = nba_evidence.load_reviews(archive, game, now) if (
+            archive is not None and game.get("home_abbr") and game.get("away_abbr")) else None
+        rotation = nba_evidence.rotation_at(records, game, now)
         if active is None:
             reference = fixture.get("evidence_sha256") or fixture["schedule_receipt_sha256"]
             binding = "unsigned_model" if fixture.get("evidence_sha256") else "schedule_only"
-            context = nba_evidence.unsealed_context(archive, game, reference, now, until, team_leads, news)
+            context = nba_evidence.unsealed_context(archive, game, reference, now, until, team_leads, news,
+                                                    records=records, rotation=rotation)
         else:
             reference = active["sha256"]
             binding = "registered_model"
             cutoff = store.instant(fixture["input_cutoff"])
             context = nba_evidence.context(archive, active, now, until, team_leads, news, history(cutoff), history(now),
-                                           persist=False)
+                                           persist=False, records=records, rotation=rotation)
         contexts[game["game_id"], reference] = context
         review = pregame_evidence.fixture_review(context, sport="nba", game_id=game["game_id"],
             kickoff=game["kickoff"], home=game.get("home_abbr") or game["home"],
             away=game.get("away_abbr") or game["away"], seal=reference, now=now)
-        return dict(review, evidence_binding=binding)
+        return dict(review, evidence_binding=binding, player_rotation=rotation,
+                    player_rotation_at_model_cutoff=(nba_evidence.rotation_at(records, game, cutoff) if active is not None else None))
 
     all_fixtures = nba_fixture_forecasts.snapshot(db, groups, due_window, now, horizon=horizon, assess=assess)
     if opened_review_snapshot:

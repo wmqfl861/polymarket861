@@ -10,6 +10,7 @@ from polymarket861 import pregame_evidence, store
 import polymarket861.nba.model as model
 
 import nba_news_index
+import nba_rotation
 
 DIMENSIONS = ("availability", "player_form", "team_news", "lineups")
 ALLOWED = {
@@ -17,6 +18,7 @@ ALLOWED = {
     "player_form": {"clear", "unassessed", "unknown", "conflict"},
     "team_news": {"clear", "unassessed", "unknown", "conflict"},
     "lineups": {"confirmed", "projected", "unassessed", "unknown", "conflict"},
+    nba_rotation.FIELD: {"reported", "withdrawn"},
 }
 HASH = re.compile(r"[a-f0-9]{64}")
 NEWS_TOPICS = {"coaching_and_system", "roster_and_transactions", "travel_and_schedule", "team_announcements"}
@@ -53,6 +55,11 @@ def positive_scope(doc):
         raise ValueError("positive review must reference the signed forecast")
     binding = {"assessed_forecast": assessment["forecast_sha256"]}
     field = doc["field"]
+    if field in ("availability", "player_form") and "reviewed_rotations" in assessment:
+        refs = assessment["reviewed_rotations"]
+        if not isinstance(refs, list) or any(not isinstance(v, str) or not HASH.fullmatch(v) for v in refs):
+            raise ValueError("reviewed rotations must be identified by their receipt digests")
+        binding["reviewed_rotations"] = sorted(set(refs))
     if field == "lineups":
         return binding
     if assessment.get("scope") != "whole_team_pregame" or assessment.get("unresolved_material_changes") != []:
@@ -106,14 +113,17 @@ def ingest(db, game, document, now, evidence=None, permission=None):
             or not isinstance(document.get("reason"), str) or not document["reason"].strip()
             or not HASH.fullmatch(str(document.get("source_sha256", "")))):
         raise ValueError("review needs attributable source, original digest, reviewer and reason")
-    positive = state in ("clear", "confirmed", "projected")
+    positive = state in ("clear", "confirmed", "projected") or field == nba_rotation.FIELD
     mode = document.get("source_use")
     if mode not in ("manual_reference", "own_observation", "licensed_observation"):
         raise ValueError("unrecognized source use")
     if positive and (mode == "manual_reference" or not evidence
                      or sha256(evidence).hexdigest() != document["source_sha256"]):
         raise ValueError("positive review requires an allowed, digest-checked source record")
-    if positive:
+    if field == nba_rotation.FIELD:
+        nba_rotation.read_observation(document)
+        document = nba_rotation.canonical_review(document)
+    elif positive:
         positive_scope(document)
     if positive and mode == "own_observation" and urlsplit(source).scheme != "urn":
         raise ValueError("own observation requires an original local source identifier")
@@ -122,9 +132,11 @@ def ingest(db, game, document, now, evidence=None, permission=None):
             raise ValueError("licensed evidence needs the permission record")
         grant = json.loads(permission)
         if (grant.get("schema") != "nba-evidence-permission-v1" or grant.get("source") != source
-                or field not in grant.get("fields", []) or grant.get("research_decisions") is not True
+                or not isinstance(grant.get("fields"), list) or field not in grant["fields"]
+                or grant.get("research_decisions") is not True
                 or grant.get("betting_related_research") is not True or grant.get("retention") is not True
-                or not grant.get("upstream") or not grant.get("reviewer")
+                or not isinstance(grant.get("upstream"), str) or grant["upstream"].strip().casefold() in ("", "unknown", "unverified", "未知")
+                or not isinstance(grant.get("reviewer"), str) or not grant["reviewer"].strip()
                 or not store.instant(grant["valid_from"]) <= observed < until <= store.instant(grant["valid_until"])):
             raise ValueError("source grant does not cover this field, decision and period")
     players = document.get("players", [])
@@ -197,6 +209,20 @@ def load_reviews(db, game, now):
     return records
 
 
+def rotation_at(records, game, at):
+    confirmed = {}
+    if records:
+        for side in ("home", "away"):
+            team = game.get(side + "_abbr")
+            if records.get((team, nba_rotation.FIELD)):
+                visible = [r for r in records.get((team, "lineups"), ())
+                           if store.instant(r[1]) <= at and store.instant(r[2]) <= at]
+                lineup, _ = review_check(visible, at)
+                if lineup["state"] == "confirmed":
+                    confirmed[side] = lineup["players"]
+    return nba_rotation.fixture(records, game, at, confirmed)
+
+
 def team_history(db, cutoff):
     """Comparable signed-model inputs for each team, as actually known at a given cutoff."""
     history = defaultdict(dict)
@@ -224,11 +250,10 @@ def team_history(db, cutoff):
     return history
 
 
-def _team_checks(archive, game, now, leads, news_status, model_sha):
+def _team_checks(archive, game, now, leads, news_status, model_sha, records, rotation):
     checks = {field: {} for field in (*DIMENSIONS, "schedule")}
     home, away = (game.get(side + "_abbr") for side in ("home", "away"))
     identified = bool(home and away and home != away)
-    records = load_reviews(archive, game, now) if archive is not None and identified else defaultdict(list)
     for side in ("home", "away"):
         team = game.get(side + "_abbr")
         for field in DIMENSIONS:
@@ -262,14 +287,15 @@ def _team_checks(archive, game, now, leads, news_status, model_sha):
                 entry = unknown("news_index_unavailable_and_no_team_review")
             checks[field][side] = entry
         starters = checks["lineups"][side].get("players")
-        availability, rotation = (checks[f][side] for f in ("availability", "player_form"))
-        if (availability.get("roster_sha256") and rotation.get("roster_sha256")
-                and availability["roster_sha256"] != rotation["roster_sha256"]):
-            rotation.update(state="conflict", reason="team_roster_changed_since_availability_review")
+        availability, form = (checks[f][side] for f in ("availability", "player_form"))
+        if (availability.get("roster_sha256") and form.get("roster_sha256")
+                and availability["roster_sha256"] != form["roster_sha256"]):
+            form.update(state="conflict", reason="team_roster_changed_since_availability_review")
         if starters:
-            for entry in (availability, rotation):
+            for entry in (availability, form):
                 if entry.get("expected_starters_sha256") and entry["expected_starters_sha256"] != id_digest(id_set(starters)):
                     entry.update(state="unassessed", reason="changed_starting_five_requires_new_team_review")
+    nba_rotation.apply_reviews(checks, rotation)
     return checks
 
 
@@ -277,6 +303,8 @@ def _context(game, model_sha, first_known, until, checks):
     # Re-exporting an unchanged source must not renew its clock.
     times = [store.instant(entry["observed_at"]) for by_side in checks.values() for entry in by_side.values()
              if entry.get("observed_at")]
+    times.extend(store.instant(entry["rotation_received_at"]) for by_side in checks.values() for entry in by_side.values()
+                 if entry.get("rotation_received_at"))
     times.extend(store.instant(item["observed_at"]) for pair in checks.values() for entry in pair.values()
                  for item in entry.get("unreviewed_leads", []))
     return pregame_evidence.make_context(
@@ -285,18 +313,24 @@ def _context(game, model_sha, first_known, until, checks):
         seal=model_sha, as_of=max([store.instant(first_known), *times]), valid_until=until, checks=checks)
 
 
-def unsealed_context(archive, game, reference, now, until, leads, news_status):
+def unsealed_context(archive, game, reference, now, until, leads, news_status, *, records=None, rotation=None):
     """A team forecast may have no seal. Keep fixture-specific observations and flag that limitation."""
-    checks = _team_checks(archive, game, now, leads, news_status, None)
+    if records is None and archive is not None and game.get("home_abbr") and game.get("away_abbr"):
+        records = load_reviews(archive, game, now)
+    checks = _team_checks(archive, game, now, leads, news_status, None, records,
+                          rotation if rotation is not None else rotation_at(records, game, now))
     for side in ("home", "away"):
         checks["schedule"][side] = unknown("no_registered_forecast_for_schedule_review")
     return _context(game, reference, max(game["received_at"], game["available_at"]), until, checks)
 
 
-def context(archive, row, now, until, leads, news_status, before, after, *, persist=True):
+def context(archive, row, now, until, leads, news_status, before, after, *, persist=True, records=None, rotation=None):
     seal = json.loads(row["payload"])
     game, forecast = seal["game"], seal["forecast"]
-    checks = _team_checks(archive, game, now, leads, news_status, row["sha256"])
+    if records is None and archive is not None and game.get("home_abbr") and game.get("away_abbr"):
+        records = load_reviews(archive, game, now)
+    checks = _team_checks(archive, game, now, leads, news_status, row["sha256"], records,
+                          rotation if rotation is not None else rotation_at(records, game, now))
     # Other teams' finals also affect the N1/N2 score distribution.
     league_before = {k: v for k, v in before[ALL_FINALS].items() if v[0] < game["game_date"]}
     league_after = {k: v for k, v in after[ALL_FINALS].items() if v[0] < game["game_date"]}
