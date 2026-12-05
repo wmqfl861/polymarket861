@@ -1,5 +1,6 @@
 import hashlib
 import importlib.util
+import json
 import os
 import tempfile
 import unittest
@@ -35,6 +36,38 @@ def candidate():
 
 
 class DecisionReplay(unittest.TestCase):
+    def test_payout_history_is_reused_only_for_a_bound_pair_and_rechecked(self):
+        from polymarket861 import dbscope, market_archive, settlement
+        from test_capital_native_proof import received_entry, record_terminal, terminal_row
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        slate, market = received_entry(root)
+        intent = slate["intents"][0]
+        at = intent["decision_at"]
+        cutoff = store.iso(store.instant(intent["kickoff"]) + timedelta(hours=3))
+        tokens = [t["token_id"] for t in market["tokens"]]
+        rows = []
+        for index, token in enumerate(tokens):
+            payload = json.dumps({"data": [terminal_row(market, index, str(1 - index))]}).encode()
+            digest = record_terminal(root, token, payload, cutoff)
+            rows.append(dict(token=token, opposite=tokens[1 - index], condition=market["condition_id"],
+                             fixture=market["fixture"], market_slug=market["slug"], rule=intent["rule_sha256"],
+                             kickoff=intent["kickoff"]))
+        with (
+            closing(market_archive.database(root)) as db,
+            dbscope.bind(root, db) as snapshot,
+            patch.object(settlement, "resolution_history", wraps=settlement.resolution_history) as proof,
+        ):
+            for row, expected in zip(rows, ("1", "0"), strict=True):
+                self.assertEqual(tool.football_terminal(db, root, row, at, cutoff)["payout"], expected)
+            self.assertEqual(proof.call_count, 2)
+            with self.assertRaisesRegex(ValueError, "matching pair"):
+                tool.football_terminal(db, root, dict(rows[0], opposite="wrong"), at, cutoff)
+            dbscope.recheck_originals(snapshot)
+            store.blob_path(root, digest).write_bytes(b"changed since verification")
+            with self.assertRaises(dbscope.EvidenceChanged):
+                dbscope.recheck_originals(snapshot)
+
     def test_priced_but_held_changes_and_duplicates_are_counted_once(self):
         a = candidate()
         b = dict(a, token="102", model=".4", initial_evidence_sha256="f" * 64)

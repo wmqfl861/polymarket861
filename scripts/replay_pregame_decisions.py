@@ -9,14 +9,14 @@ import re
 import sqlite3
 import zlib
 from collections import Counter
-from contextlib import closing
+from contextlib import closing, nullcontext
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from itertools import chain
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from polymarket861 import football_observation_review, pregame_evidence, store
+from polymarket861 import dbscope, football_observation_review, pregame_evidence, store
 from polymarket861.football_gate_coverage import GateCoverage
 
 _spec = importlib.util.spec_from_file_location("nba_gap_review", Path(__file__).with_name("nba_gap_review.py"))
@@ -231,7 +231,7 @@ def nba_terminal(db, row, cutoff):
 
 
 def football_terminal(db, root, row, at, cutoff):
-    from polymarket861 import archive_proof, settlement
+    from polymarket861 import archive_proof
 
     possible = db.execute("SELECT 1 FROM ma_requests WHERE operation='resolution' AND selector=? "
                           "AND status='ok' AND received_at<=? LIMIT 1", (row["token"], cutoff)).fetchone()
@@ -250,13 +250,23 @@ def football_terminal(db, root, row, at, cutoff):
         outcome = market["tokens"][pair.index(row["token"])]["outcome"]
         if outcome.casefold() != (row.get("outcome") or "").casefold():
             raise ValueError("football observation outcome differs from the original team contract")
+    # Both directions of this exact Gamma version require the same pair of histories.
+    key = ("replay_terminal_pair", row["condition"], market["source_sha256"], market["recorded_at"], cutoff)
+    pair_result = dbscope.checked(root, key, lambda: football_payout_pair(db, root, market, pair, cutoff))
+    return pair_result[row["token"]] if pair_result is not None else None
+
+
+def football_payout_pair(db, root, market, pair, cutoff):
+    from polymarket861 import settlement
+
+    kickoff = store.instant(market["game_times"][0])
     observed = {}
     for token in pair:
         history = settlement.resolution_history(db, root, token, as_of=cutoff, market=market)
         receipts = [r for r in history if r["status"] == "resolved"]
         if not receipts:
             return None
-        if any(store.instant(r["resolved_at"]) < store.instant(row["kickoff"]) for r in receipts):
+        if any(store.instant(r["resolved_at"]) < kickoff for r in receipts):
             raise ValueError("football terminal receipt predates kickoff")
         # Later, more complete official receipts may fill formerly absent identity fields.
         receipt = next((r for r in receipts if r["row"].get("closed") is True and
@@ -268,8 +278,9 @@ def football_terminal(db, root, row, at, cutoff):
         observed[token] = receipt
     if sorted(Decimal(v["payout"]) for v in observed.values()) not in ([0, 1], [Decimal(".5"), Decimal(".5")]):
         raise ValueError("football terminal receipts have contradictory payout vectors")
-    return {"payout": observed[row["token"]]["payout"],
-            "observed_at": max(store.iso(v["resolved_at"]) for v in observed.values())}
+    observed_at = max(store.iso(v["resolved_at"]) for v in observed.values())
+    return {token: {"payout": receipt["payout"], "observed_at": observed_at}
+            for token, receipt in observed.items()}
 
 
 def football_close(db, root, row, at, cutoff):
@@ -346,7 +357,10 @@ def native_outcomes(records, sport, database, cutoff, *, skip=(), closes=None):
             groups.setdefault(key, []).append(rec)
     if not groups:
         return results, verified
-    with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)) as db:
+    with (
+        closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)) as db,
+        (dbscope.bind(database.parent, db) if sport == "football" else nullcontext()) as evidence,
+    ):
         db.row_factory = sqlite3.Row
         db.execute("BEGIN")
         for key, group in groups.items():
@@ -385,6 +399,10 @@ def native_outcomes(records, sport, database, cutoff, *, skip=(), closes=None):
                 results[key] = final
             else:
                 verified[key] = "awaiting_verified_terminal_pair"
+        if evidence is not None:
+            # Many directions refer to the same original event response. The transaction
+            # fixes the SQL receipts. Check its on-disk originals again before releasing it.
+            dbscope.recheck_originals(evidence)
     return results, verified
 
 
