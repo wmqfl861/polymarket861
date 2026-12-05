@@ -209,8 +209,8 @@ def _package(packages, blobs, digest, manifest, members):
 def publish(exchange, league, event, body, previous, existing, authorization_ref):
     """Install one audited source event. Return the marker under ready/v1/<manifest SHA>.json."""
     _require(league in ROUTES, "unsupported league")
-    _require(isinstance(authorization_ref, str) and authorization_ref.strip() and len(authorization_ref) <= 512
-             and all(ch.isprintable() for ch in authorization_ref), "missing authorization reference")
+    _require(isinstance(authorization_ref, str) and DIGEST.fullmatch(authorization_ref),
+             "authorization must identify a pinned document")
     native, season = _public_event(league, event, body)
     receipt_id = native["publisher_receipt_id"]
     predecessor = _previous(previous, native["source_path"], receipt_id)

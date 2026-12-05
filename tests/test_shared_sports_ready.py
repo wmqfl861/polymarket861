@@ -15,7 +15,7 @@ spec.loader.exec_module(ready)
 ANCHOR = {"dataset_id": "peer-openligadb-eleven-calendar", "version": "delta-test", "batch_id": 77,
           "manifest_sha256": "a" * 64}
 PREVIOUS = {"previous_center_anchor": ANCHOR, "publisher_receipt_id": "pm861-http-observation-v1:" + "b" * 64}
-AUTH = "alpha-owner-three-calendar-updates/v1"
+AUTH = "ad5183001c48c80376c247ce78b6483e4bfb3e363a016aab0bc1abf76d1474a9"
 SHA = lambda raw: hashlib.sha256(raw).hexdigest()
 
 
