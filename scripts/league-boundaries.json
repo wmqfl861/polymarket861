@@ -417,6 +417,16 @@
     "if row[\"zero_appearances\"] and row[\"identity_basis\"] == \"touchline_directory_id\":",
     "or row[\"identity_basis\"] == \"touchline_id_to_roster\""
   ],
+  "openligadb_http_receipts.py": [
+    "\"\"\"Public HTTP evidence for matchweek GETs already issued by the EPL results job.\"\"\"",
+    "\"reference_dataset_id\": \"peer-openligadb-epl\", \"reference_manifest_sha256\": _RIGHTS_PIN,",
+    "\"source_path\": f\"getmatchdata/pl/{season_year}/{rnd}\", \"method\": request.get_method(),",
+    "\"source_path\": f\"observations/openligadb/calendar-{stamp}.json\", \"league\": \"epl\",",
+    "_PATH = re.compile(r\"https://api\\.openligadb\\.de/getmatchdata/pl/([0-9]{4})/([1-9]|[12][0-9]|3[0-8])\")",
+    "if not 2000 <= year <= 2100 or not 1 <= round_id <= 38:",
+    "raise ValueError(\"invalid EPL season or matchweek\")",
+    "url = f\"https://api.openligadb.de/getmatchdata/pl/{year}/{round_id}\""
+  ],
   "opportunity.py": [
     "raise ValueError(\"a main EPL event slug is required\")",
     "raise ValueError(\"supply the main EPL exchange fixture slug\")"

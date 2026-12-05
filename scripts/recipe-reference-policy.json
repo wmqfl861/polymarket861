@@ -162,6 +162,67 @@
       "pipeline.make_forecast"
     ]
   },
+  "openligadb_http_receipts.observe": {
+    "reason": "Registers request timing for the existing urllib call, preserves the yielded request and propagates HTTPError. HTTP header fields and their allowlist are pinned.",
+    "callers": [
+      "result_feed._get"
+    ],
+    "reviewed_bindings": {
+      "openligadb_http_receipts._ATTRIBUTION": "daa5db67f74b9d5fc48a8c6518b6dbb30e94d50f5bd648f22d70db22fc8d0c8b",
+      "openligadb_http_receipts._JOB": "91c943881b16e7e5d71a3d2241ef8856edb63b662d9e3854edeb2424e3ab683d",
+      "openligadb_http_receipts._LICENSE": "2214dd9836c979260432b2b7da6fd9754bad71e334d512ce9f94c32f40c97c7e",
+      "openligadb_http_receipts._PATH": "ad9710320b9c22ed85210fc2a0dda1eb11d57e33dfc811a4071e60da11b0deb9",
+      "openligadb_http_receipts._PUBLIC_HEADERS": "934345072285709de1be0afe30d4b6ce1a4dd90aa7514a234efd159da21d5a68",
+      "openligadb_http_receipts._headers": "3bd44480c20a3f449e9654cafa13e2f9812114b19942ec9c02e2ad98f0da73a4",
+      "openligadb_http_receipts.observe": "80f857cbcde3b78e0b4765efca9e3c025941e2601223cd2e293d22826529aecf",
+      "openligadb_http_receipts.scheduled_path": "bf584177c60d8a00f275b0eaf77e2b9d13474aa1396181e977f5ca78481695e4"
+    }
+  },
+  "openligadb_http_receipts.received_body": {
+    "reason": "Checks the length of the already returned bytes and timestamps a sidecar dictionary. Native parsing receives the original bytes.",
+    "callers": [
+      "result_feed._get"
+    ],
+    "reviewed_bindings": {
+      "openligadb_http_receipts.received_body": "b143cb1858754faf615d3011758ebee4dc95679a850379331b9eb5e408d1e2c0"
+    }
+  },
+  "openligadb_http_receipts.received_headers": {
+    "reason": "Records metadata from the already open response. No response stream is consumed, replaced or used to choose a source.",
+    "callers": [
+      "result_feed._get"
+    ],
+    "reviewed_bindings": {
+      "openligadb_http_receipts._PUBLIC_HEADERS": "934345072285709de1be0afe30d4b6ce1a4dd90aa7514a234efd159da21d5a68",
+      "openligadb_http_receipts._headers": "3bd44480c20a3f449e9654cafa13e2f9812114b19942ec9c02e2ad98f0da73a4",
+      "openligadb_http_receipts.received_headers": "ad2c4da8e2c71cdafdc7d9bd01fc6b5840e7c8c19f9335e9ab995bc92a768951"
+    }
+  },
+  "openligadb_http_receipts.retain": {
+    "reason": "Writes only the optional HTTP evidence beside the original archive. OSError and conflicting sidecars leave the native result outcome intact.",
+    "callers": [
+      "result_feed.sync"
+    ],
+    "reviewed_bindings": {
+      "openligadb_http_receipts._folder": "42a0fb17ca06c800bc92398a84c851e21d9f7d8d1e555dd0a98b82e1322a9ae5",
+      "openligadb_http_receipts._json": "4e9f7b85b2359a1a383a92751fb8614106e83086ac45511ac6eaf6c0701e4759",
+      "openligadb_http_receipts._persist": "b02871bd1a064d5ce6c1488fdaff795d6b8588e16f912f6a7033e019aff5679f",
+      "openligadb_http_receipts._sha": "e775a8cc887be5de83b8e91419c1f458900c0221f9d81b946f18685625ec8810",
+      "openligadb_http_receipts.retain": "14ab8084011ebc09985f0ee7b9d2efdc26f5e8a7088083f4ef457387994a9d3d"
+    }
+  },
+  "openligadb_http_receipts.scheduled_path": {
+    "reason": "Only the registered results context and exact matchweek URL enable passive evidence. Both branches invoke the same native GET.",
+    "callers": [
+      "result_feed.sync"
+    ],
+    "reviewed_bindings": {
+      "openligadb_http_receipts._JOB": "91c943881b16e7e5d71a3d2241ef8856edb63b662d9e3854edeb2424e3ab683d",
+      "openligadb_http_receipts._PATH": "ad9710320b9c22ed85210fc2a0dda1eb11d57e33dfc811a4071e60da11b0deb9",
+      "openligadb_http_receipts.scheduled_path": "bf584177c60d8a00f275b0eaf77e2b9d13474aa1396181e977f5ca78481695e4",
+      "openligadb_http_receipts.scheduled_results": "414bcbc16da7673ea8280cc635a197a94caefd997e5ede689795b0ec907b49a4"
+    }
+  },
   "result_admission.database": {
     "reason": "Initializes the result-admission schema and opens its connection. The receipt, source-pair and cutoff queries run in the signed reader/writer.",
     "callers": [

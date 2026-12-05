@@ -1,26 +1,27 @@
 {
-  "source_commit": "83259fe3940d642fa9f1f3780060185c9f47a69c",
-  "patch_source_commit": "f3e3f3f9f2d7acdee68947785a3ddf528ea502c6",
-  "release": "B1@2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f",
-  "release_provenance_sha256": "27bd90b8af36f9ba922d7f1ee55a0b61a206229b23752016c439514307dd51d3",
-  "approval_report": "f97c6ec0ca7f10b1aa2e5d6ef89c93bb0e7ed58af68077346820e299c78f0f06",
+  "source_commit": "8b911acb99075a14706d0144617be48e750a18c2",
+  "patch_source_commit": "8b911acb99075a14706d0144617be48e750a18c2",
+  "release": "B1@ac5c255501ec7f1e24ac087633409453e30d16f019b49d7eaa8313a39c8a6cb1",
+  "release_provenance_sha256": "fb6bfafc61c5fe025e233e984a8a30f42196084f87a879d35270b89fccfd668b",
+  "approval_report": "a6ed19e255fbeb5ca3dfec85e9def5be0d3deddb7eea4b5737f7621c3279146c",
   "approval_scope": "B1/primary",
+  "previous_release": "B1@2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f",
   "recipes": {
     "B0": {
-      "primary": "8fb91838a15b6a52510f1af829cb755cf0b0e8f9eb36f1bb120f0d13a7087022",
-      "paired": "464f83498f90489a65da5561ea78cb2baa0924bf518e5b837c41fad5c0bc5fdd"
+      "primary": "b6ba8302344470dd453f055b2c9172d26187dc76500b5627d13da121404f7a19",
+      "paired": "215af550097e450d4fcb94354aaa48b2b7486e43d141c05a87da2fa78eda1220"
     },
     "B1": {
-      "primary": "2fbf93565950865e7add8e63d393ad5270d822f24a58a8a91e30c3587a3f7b2f",
-      "paired": "0cc47b7f4b4dce838192d5e22e39c8e01782f423b6f930af91d50bf0f2fa60d0"
+      "primary": "ac5c255501ec7f1e24ac087633409453e30d16f019b49d7eaa8313a39c8a6cb1",
+      "paired": "9bbe4edafc10cbb6f0899272fd1c09d1a109d69a04a187bbf47756b09fd6acc8"
     },
     "B2": {
-      "primary": "d87fa2b0c0e73945574f73b8b56dbf1067c748c39ef1781607b3135b65b82f54",
-      "paired": "f3989b10a769519b430ad0b1b607b346b43cd0619831852e1815ae82a2d92ef4"
+      "primary": "ac71391b4a8e5818e4508c0b300544237b9a26dc125efa8d9403aebc4915655e",
+      "paired": "47f5d532ecf34271b13a781d793f56c6b6470acf3d92cb5f67d16d925866fd17"
     },
     "B3": {
-      "primary": "0422f5c057cc00ee417fbbf7d4d44fc0599a10e93227cbf4fb5e54fea012c269",
-      "paired": "0422f5c057cc00ee417fbbf7d4d44fc0599a10e93227cbf4fb5e54fea012c269"
+      "primary": "e04d20fcb8a6a8638169e5b729f1b20c12455b3033bfcc8c5b48bd4902d8e2b2",
+      "paired": "e04d20fcb8a6a8638169e5b729f1b20c12455b3033bfcc8c5b48bd4902d8e2b2"
     }
   }
 }
