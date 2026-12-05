@@ -14,7 +14,8 @@ from pathlib import Path
 
 DATASETS = {"epl": "peer-calendar-refresh-source-receipts",
             "bun": "peer-openligadb-eleven-calendar", "ere": "peer-openligadb-eleven-calendar"}
-ROUTES = {"epl": r"getmatchdata/pl/(20[0-9]{2})/([1-9]|[12][0-9]|3[0-8])",
+AUTHORIZATION_SHA256 = "ad5183001c48c80376c247ce78b6483e4bfb3e363a016aab0bc1abf76d1474a9"
+ROUTES = {"epl": r"getmatchdata/pl/(2026)/([1-9]|[12][0-9]|3[0-8])",
           "bun": r"getmatchdata/bl1/(2026)", "ere": r"getmatchdata/ere/(2026)"}
 NOTICE = {"batch_id": 11, "dataset_id": "peer-openligadb-epl", "version": "source-00576d64d99491634fdd",
           "manifest_sha256": "77782a4113a8d07c864593a22f6653c918233a18554bdfdeb3e89005e155c55c",
@@ -73,7 +74,10 @@ def _public_event(league, event, body):
     shortcut = {"epl": "pl", "bun": "bl1", "ere": "ere"}[league]
     _require(isinstance(rows, list) and rows and all(
         isinstance(r, dict) and str(r.get("leagueSeason")) == str(season_year)
-        and r.get("leagueShortcut") == shortcut and type(r.get("matchID")) is int and r["matchID"] > 0
+        and isinstance(r.get("leagueShortcut"), str) and r["leagueShortcut"].casefold() == shortcut
+        and type(r.get("leagueId")) is int
+        and r["leagueId"] == {"epl": 5996, "bun": 4937, "ere": 6027}[league]
+        and type(r.get("matchID")) is int and r["matchID"] > 0
         and (r.get("group", {}).get("groupOrderID") == int(match[2]) if league == "epl"
              else r.get("leagueId") == {"bun": 4937, "ere": 6027}[league]) for r in rows
     ), "body contains a different competition or matchweek")
@@ -142,7 +146,9 @@ def _directory(parent, name):
     try:
         child.mkdir(mode=0o750)
     except FileExistsError:
-        _require(stat.S_ISDIR(child.lstat().st_mode), "unexpected exchange directory entry")
+        info = child.lstat()
+        _require(stat.S_ISDIR(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o750,
+                 "unexpected exchange directory or permissions")
     else:
         child.chmod(0o750)
         _sync_dir(parent)
@@ -153,8 +159,8 @@ def _verify(path, data):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as f:
         st = os.fstat(f.fileno())
-        _require(stat.S_ISREG(st.st_mode) and st.st_size == len(data) and f.read() == data,
-                 "conflict in immutable exchange file")
+        _require(stat.S_ISREG(st.st_mode) and stat.S_IMODE(st.st_mode) == 0o640
+                 and st.st_size == len(data) and f.read() == data, "conflict in immutable exchange file")
 
 
 def _immutable(path, data):
@@ -209,7 +215,7 @@ def _package(packages, blobs, digest, manifest, members):
 def publish(exchange, league, event, body, previous, existing, authorization_ref):
     """Install one audited source event. Return the marker under ready/v1/<manifest SHA>.json."""
     _require(league in ROUTES, "unsupported league")
-    _require(isinstance(authorization_ref, str) and DIGEST.fullmatch(authorization_ref),
+    _require(authorization_ref == AUTHORIZATION_SHA256,
              "authorization must identify a pinned document")
     native, season = _public_event(league, event, body)
     receipt_id = native["publisher_receipt_id"]
@@ -269,7 +275,8 @@ def publish(exchange, league, event, body, previous, existing, authorization_ref
               "league": league, "source_path": native["source_path"], "source_receipt_id": receipt_id,
               "previous_source_receipt_id": predecessor["publisher_receipt_id"], "body": body_ref}
     root = Path(exchange)
-    _require(stat.S_ISDIR(root.lstat().st_mode), "exchange must exist as a directory")
+    root_stat = root.lstat()
+    _require(stat.S_ISDIR(root_stat.st_mode), "exchange must exist as a directory")
     packages = _directory(_directory(root, "packages"), "v1")
     blobs = _directory(_directory(root, "blobs"), "v1")
     _package(packages, blobs, manifest_sha, manifest, members)
