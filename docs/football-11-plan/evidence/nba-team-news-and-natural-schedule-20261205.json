@@ -1,0 +1,271 @@
+{
+  "application_revision": "aa65962375908661f0b25df33673f0f14d19a9ef",
+  "as_of": "2026-12-05T04:59:59.999999Z",
+  "checked_at": "2026-12-05T09:05:55.451306+00:00",
+  "clock_scope": "Each scan started before its page receipt and finished before the scheduled tip. The archive records no separate per-page request-send clock. Exchange listings independently attest to the new tip only.",
+  "direction_digest_differences": 0,
+  "directions_sharing_verified_fixture_evidence": 4,
+  "earlier_readonly_preflight_at": "2026-12-05T09:02:27.659389+00:00",
+  "natural_export_at": "2026-12-05T09:04:27.955890+00:00",
+  "natural_feed_sha256": "43181b9265d92147b789b664e1c5090440d7348dadfe26b7ae53fe8ce2cae925",
+  "natural_postponements": 0,
+  "natural_reschedules": [
+    {
+      "after_available_at": "2026-11-28T06:08:03.459519Z",
+      "after_received_at": "2026-11-28T06:07:32.837761Z",
+      "after_sha256": "49ef99d5b7b785e03d5d8b95d717a154bbdcbe5ed5b3bae09efeab0f87121762",
+      "away": "bdl:12",
+      "before_available_at": "2026-11-28T05:53:07.064769Z",
+      "before_received_at": "2026-11-28T05:52:36.259046Z",
+      "before_sha256": "014eff7900c7d608b42fb7681f52c368a30ae2f1e24ad374dc78f22aa112aa4d",
+      "exchange_new_tip_observed_at": "2026-11-30T21:09:30.269976Z",
+      "game_id": "bdl:21718244",
+      "home": "bdl:1",
+      "kickoff": "2026-12-03T01:00:00.000000Z",
+      "pages": [
+        {
+          "away": "IND",
+          "home": "ATL",
+          "page_available_at": "2026-11-28T05:52:36.274043Z",
+          "page_sha256": "014eff7900c7d608b42fb7681f52c368a30ae2f1e24ad374dc78f22aa112aa4d",
+          "scan_began_at": "2026-11-28T05:52:20.864412Z",
+          "scan_finished_at": "2026-11-28T05:53:07.070204Z",
+          "scan_sha256": "faed387b6660cb1995ef359f6368b30d33da409d34a5359b75bf307e11999ca1"
+        },
+        {
+          "away": "IND",
+          "home": "ATL",
+          "page_available_at": "2026-11-28T06:07:32.862145Z",
+          "page_sha256": "49ef99d5b7b785e03d5d8b95d717a154bbdcbe5ed5b3bae09efeab0f87121762",
+          "scan_began_at": "2026-11-28T06:07:17.464191Z",
+          "scan_finished_at": "2026-11-28T06:08:03.471530Z",
+          "scan_sha256": "d1966a03f838f088e5f695f1d39980e8fb65bab1d1593d70a0274eeed67f32c6"
+        }
+      ],
+      "previous_kickoff": "2026-12-04T00:00:00.000000Z"
+    },
+    {
+      "after_available_at": "2026-11-28T06:08:03.459519Z",
+      "after_received_at": "2026-11-28T06:07:32.837761Z",
+      "after_sha256": "49ef99d5b7b785e03d5d8b95d717a154bbdcbe5ed5b3bae09efeab0f87121762",
+      "away": "bdl:28",
+      "before_available_at": "2026-11-28T05:53:07.064769Z",
+      "before_received_at": "2026-11-28T05:52:36.259046Z",
+      "before_sha256": "014eff7900c7d608b42fb7681f52c368a30ae2f1e24ad374dc78f22aa112aa4d",
+      "exchange_new_tip_observed_at": "2026-11-30T21:09:30.270294Z",
+      "game_id": "bdl:21718247",
+      "home": "bdl:27",
+      "kickoff": "2026-12-03T01:00:00.000000Z",
+      "pages": [
+        {
+          "away": "TOR",
+          "home": "SAS",
+          "page_available_at": "2026-11-28T05:52:36.274043Z",
+          "page_sha256": "014eff7900c7d608b42fb7681f52c368a30ae2f1e24ad374dc78f22aa112aa4d",
+          "scan_began_at": "2026-11-28T05:52:20.864412Z",
+          "scan_finished_at": "2026-11-28T05:53:07.070204Z",
+          "scan_sha256": "faed387b6660cb1995ef359f6368b30d33da409d34a5359b75bf307e11999ca1"
+        },
+        {
+          "away": "TOR",
+          "home": "SAS",
+          "page_available_at": "2026-11-28T06:07:32.862145Z",
+          "page_sha256": "49ef99d5b7b785e03d5d8b95d717a154bbdcbe5ed5b3bae09efeab0f87121762",
+          "scan_began_at": "2026-11-28T06:07:17.464191Z",
+          "scan_finished_at": "2026-11-28T06:08:03.471530Z",
+          "scan_sha256": "d1966a03f838f088e5f695f1d39980e8fb65bab1d1593d70a0274eeed67f32c6"
+        }
+      ],
+      "previous_kickoff": "2026-12-04T01:00:00.000000Z"
+    }
+  ],
+  "natural_team_news": [
+    {
+      "at_model_cutoff": {
+        "leads_indexed_for_both_teams": 0,
+        "teams": {
+          "away": {
+            "by_topic": {
+              "availability": 1,
+              "player_form": 0,
+              "team_news": 0
+            },
+            "first_received_at": "2026-12-02T03:18:08.142650Z",
+            "last_received_at": "2026-12-02T03:18:08.142650Z",
+            "receipts_sha256": "e2171798121719172bef09cdd0341ee9905d4cf6fb824affc9c88a655b7a02bf",
+            "state": "leads_observed",
+            "unique_leads": 1
+          },
+          "home": {
+            "by_topic": {
+              "availability": 0,
+              "player_form": 0,
+              "team_news": 0
+            },
+            "first_received_at": null,
+            "last_received_at": null,
+            "receipts_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "state": "no_indexed_team_leads",
+            "unique_leads": 0
+          }
+        },
+        "unique_team_leads": 1
+      },
+      "away": "BOS",
+      "current": {
+        "leads_indexed_for_both_teams": 1,
+        "teams": {
+          "away": {
+            "by_topic": {
+              "availability": 1,
+              "player_form": 0,
+              "team_news": 0
+            },
+            "first_received_at": "2026-12-05T02:18:23.146614Z",
+            "last_received_at": "2026-12-05T02:18:23.146614Z",
+            "receipts_sha256": "31bed02df132096ae7ddcb05f31077ccb791d72bb80fa558b3b911040d20767f",
+            "state": "leads_observed",
+            "unique_leads": 1
+          },
+          "home": {
+            "by_topic": {
+              "availability": 1,
+              "player_form": 0,
+              "team_news": 0
+            },
+            "first_received_at": "2026-12-05T02:18:23.146614Z",
+            "last_received_at": "2026-12-05T02:18:23.146614Z",
+            "receipts_sha256": "31bed02df132096ae7ddcb05f31077ccb791d72bb80fa558b3b911040d20767f",
+            "state": "leads_observed",
+            "unique_leads": 1
+          }
+        },
+        "unique_team_leads": 1
+      },
+      "home": "DET",
+      "model_cutoff": "2026-12-05T00:28:58.643286Z",
+      "verified_reviews": 0
+    },
+    {
+      "at_model_cutoff": {
+        "leads_indexed_for_both_teams": 0,
+        "teams": {
+          "away": {
+            "by_topic": {
+              "availability": 0,
+              "player_form": 0,
+              "team_news": 1
+            },
+            "first_received_at": "2026-12-02T22:30:53.570546Z",
+            "last_received_at": "2026-12-02T22:30:53.570546Z",
+            "receipts_sha256": "f73093e821cc5fdffdfffc5a52507e614b8cf16aa869da8eec91d2a36dba6931",
+            "state": "leads_observed",
+            "unique_leads": 1
+          },
+          "home": {
+            "by_topic": {
+              "availability": 2,
+              "player_form": 0,
+              "team_news": 1
+            },
+            "first_received_at": "2026-12-03T04:50:20.551284Z",
+            "last_received_at": "2026-12-03T23:33:13.148493Z",
+            "receipts_sha256": "0c6d29572fdcba3bdf8e0ea2ba3e3504dbf159fe7f32e88df114a45e5d710de8",
+            "state": "leads_observed",
+            "unique_leads": 3
+          }
+        },
+        "unique_team_leads": 4
+      },
+      "away": "MEM",
+      "current": {
+        "leads_indexed_for_both_teams": 1,
+        "teams": {
+          "away": {
+            "by_topic": {
+              "availability": 1,
+              "player_form": 0,
+              "team_news": 1
+            },
+            "first_received_at": "2026-12-02T22:30:53.570546Z",
+            "last_received_at": "2026-12-05T03:50:22.165101Z",
+            "receipts_sha256": "867c16daebd71eef4ee44e4b66dbb1794dc36894c96d8e2be0899a38500fcfa0",
+            "state": "leads_observed",
+            "unique_leads": 2
+          },
+          "home": {
+            "by_topic": {
+              "availability": 3,
+              "player_form": 0,
+              "team_news": 1
+            },
+            "first_received_at": "2026-12-03T04:50:20.551284Z",
+            "last_received_at": "2026-12-05T03:50:22.165101Z",
+            "receipts_sha256": "f48bf4cb4979114f86098e5d98eb210ae2246feca1fe1bd45f9797b39e495936",
+            "state": "leads_observed",
+            "unique_leads": 4
+          }
+        },
+        "unique_team_leads": 5
+      },
+      "home": "POR",
+      "model_cutoff": "2026-12-05T02:56:37.267881Z",
+      "verified_reviews": 0
+    }
+  ],
+  "nba_phase_two_activated": false,
+  "news_archive": {
+    "editions": 470,
+    "meaning": "Team-related index evidence with receipt times. Individual player changes and article publication clocks require independent verification.",
+    "source": "GDELT GKG metadata",
+    "team_edition_rows": 53,
+    "teams_with_indexed_leads": 23,
+    "unique_revision_keys": 35
+  },
+  "ordinary_schedule_state": "needs_observation",
+  "paper_trading": false,
+  "player_sources_eligible": [],
+  "prior_model_and_seal_differences": 0,
+  "schedule_ordinary_entry": "pm861 --data-dir <nba-state> nba readiness --through 2026-12-04",
+  "schema": "nba-natural-schedule-and-team-news-receipt-v1",
+  "service_restarts": 0,
+  "signed_schedule_report_observed_at": "2026-11-28T05:45:08.983079Z",
+  "signed_schedule_report_sha256": "3a7b66e9d43437d03fe5c532f808745744142e3669b8be26a0b1e10c38dbdbfe",
+  "source_candidates": {
+    "bigballs": {
+      "game_days": 7,
+      "seven_day_all_windows": true,
+      "seven_day_same_day_status": false,
+      "source_verified": false,
+      "t60_fresh_days": 7,
+      "terms_approved": false,
+      "upstream_verified": false
+    },
+    "dunkapi": {
+      "game_days": 7,
+      "seven_day_all_windows": true,
+      "seven_day_same_day_status": false,
+      "source_verified": false,
+      "t60_fresh_days": 7,
+      "terms_approved": false,
+      "upstream_verified": false
+    }
+  },
+  "switched_at": "2026-12-05T09:02:33.245578+00:00",
+  "team_probability_and_seal_sha256": "7d0392fe0bf5e4e642bc27349e79da167925d430127942c8ba66393fd47becb8",
+  "tests": {
+    "elapsed_seconds": 156.886,
+    "errors": 0,
+    "failed": 0,
+    "modules": [
+      "test_nba_data_admission",
+      "test_nba_readiness",
+      "test_nba_decision_evidence",
+      "test_pregame_evidence",
+      "test_nba_review_pipeline"
+    ],
+    "passed": 55,
+    "python": "3.12.3"
+  },
+  "through_eastern": "2026-12-04"
+}
