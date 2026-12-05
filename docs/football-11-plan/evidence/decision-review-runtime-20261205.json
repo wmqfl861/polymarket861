@@ -1,0 +1,35 @@
+{
+  "reviewed_commit": "17533f6ea2d2ca9fe60d293b5bba8bba7e730876",
+  "installed_baseline": "263a1e61c423e9be0e3863373ddb2a2336cca494",
+  "entry": "scripts/replay_pregame_decisions.py",
+  "mode": "Normal offline summary CLI with two football archives, the NBA archive, --days 30 and the explicit cutoffs below. Private network namespace, read-only SQLite transactions and isolated report outputs.",
+  "service_timeout_seconds": 900,
+  "original_service": {"started_utc": "2026-12-05T12:15:00Z", "ended_utc": "2026-12-05T12:30:00Z", "result": "timeout"},
+  "fixed_cutoff_runs": [
+    {
+      "cutoff_utc": "2026-12-04T12:15:17.945230Z",
+      "snapshots": 595,
+      "football_observations": 16050,
+      "legacy_selected_observations": 308,
+      "nba_market_directions": 213,
+      "summary_bytes": 287960,
+      "summary_sha256": "eba5962615540bc0dc1833228b259b2fe1eaeb6f3797ace87bcff79f931ceed1",
+      "comparison": "Every byte matches the previously published daily report at the same cutoff.",
+      "elapsed_seconds": 266.01,
+      "exit_code": 0
+    },
+    {
+      "cutoff_utc": "2026-12-05T12:15:00.000000Z",
+      "snapshots": 748,
+      "football_observations": 40383,
+      "legacy_selected_observations": 308,
+      "nba_market_directions": 219,
+      "summary_bytes": 299591,
+      "summary_sha256": "5ef4f48e5580d5bf4dd7d8a8a2638edace9534ff1e8a45bfd345bc319ef3017f",
+      "elapsed_seconds": 601.70,
+      "exit_code": 0
+    }
+  ],
+  "component_tests": {"modules": ["test_pregame_decision_replay", "test_hot_storage"], "passed": 18},
+  "deployment_state_at_verification": "Independent maintenance branch tested with the installed interpreter. Production release activation is handled by the common release installer."
+}
