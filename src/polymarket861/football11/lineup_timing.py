@@ -58,38 +58,54 @@ def _new_day_plan(db, now):
     }
 
 
+def _pending_groups(db, now, plan):
+    seen = {tuple(item[:3]) for tag in ("admitted", "omitted") for item in plan[tag]}
+    groups = defaultdict(list)
+    for row in db.execute(
+        "SELECT league,data FROM (SELECT f.*,row_number() OVER (PARTITION BY f.league,event "
+        "ORDER BY r.received_at DESC,r.id DESC) n FROM fixtures f JOIN receipts r ON r.id=f.receipt "
+        "WHERE r.received_at<=?) WHERE n=1",
+        (store.iso(now),),
+    ):
+        g = json.loads(row["data"])
+        key = (row["league"], g["event"], g["kickoff"])
+        if key in seen or g["status"] not in OPEN or g["replaced_by"]:
+            continue
+        cost = sum(t.date() == now.date() for t in _minutes(g["kickoff"]))
+        if cost:
+            groups[(row["league"], str(g["stage"]))].append((*key, cost))
+    return groups
+
+
+def _plan_row(db, day):
+    return db.execute("SELECT document FROM football11_lineup_day_plans WHERE day=?", (day,)).fetchone()
+
+
 def day_sample(db, now):
     """Freeze source-visible fixtures for the UTC day's finite lineup budget, across all leagues."""
     day = store.iso(now)[:10]
+    with db:
+        db.execute("BEGIN")
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='football11_lineup_day_plans'"
+        ).fetchone():
+            row = _plan_row(db, day)
+            if row:
+                plan = json.loads(row[0])
+                if not _pending_groups(db, now, plan):
+                    return {tuple(r[:3]) for r in plan["admitted"]}
+
+    # A collector may finish a plan or receive another fixture after the read
+    # snapshot. Recompute the additions from committed state under the write lock.
     with db:
         db.execute("BEGIN IMMEDIATE")
         db.execute(
             "CREATE TABLE IF NOT EXISTS football11_lineup_day_plans("
             "day TEXT PRIMARY KEY, known_at TEXT NOT NULL, policy TEXT NOT NULL, document TEXT NOT NULL)"
         )
-        row = db.execute(
-            "SELECT document FROM football11_lineup_day_plans WHERE day=?", (day,)
-        ).fetchone()
+        row = _plan_row(db, day)
         plan = json.loads(row[0]) if row else _new_day_plan(db, now)
-        seen = {
-            tuple(item[:3]) for tag in ("admitted", "omitted") for item in plan[tag]
-        }
-        # Keep the original selection on retries. Late additions can use leftover
-        # capacity, and can never displace a fixture after observing its lineup.
-        groups = defaultdict(list)
-        for row in db.execute(
-            "SELECT league,data FROM (SELECT f.*,row_number() OVER (PARTITION BY f.league,event "
-            "ORDER BY r.received_at DESC,r.id DESC) n FROM fixtures f JOIN receipts r ON r.id=f.receipt "
-            "WHERE r.received_at<=?) WHERE n=1",
-            (store.iso(now),),
-        ):
-            g = json.loads(row["data"])
-            key = (row["league"], g["event"], g["kickoff"])
-            if key in seen or g["status"] not in OPEN or g["replaced_by"]:
-                continue
-            cost = sum(t.date() == now.date() for t in _minutes(g["kickoff"]))
-            if cost:
-                groups[(row["league"], str(g["stage"]))].append((*key, cost))
+        groups = _pending_groups(db, now, plan)
 
         def rank(key):
             return hashlib.sha256(

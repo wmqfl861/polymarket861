@@ -42,10 +42,11 @@ class FootballElevenTiming(unittest.TestCase):
             **extra,
         )
 
-    def schedule(self, games, seen, *, override=None):
+    def schedule(self, games, seen, *, override=None, db=None):
+        db = self.db if db is None else db
         body = json.dumps({"results": games}).encode()
         rid = storage.receipt(
-            self.db,
+            db,
             "bsd",
             self.league.code + ":schedule",
             "https://sports.bzzoiro.com/api/v2/events/",
@@ -56,10 +57,10 @@ class FootballElevenTiming(unittest.TestCase):
             None,
             body,
         )
-        with self.db:
+        with db:
             for g in games:
                 normalized = sports.fixture(g, self.league)
-                self.db.execute(
+                db.execute(
                     "INSERT INTO fixtures VALUES(?,?,?,?)",
                     (
                         self.league.code,
@@ -241,6 +242,49 @@ class FootballElevenTiming(unittest.TestCase):
             (plan["prior_requests"], plan["lineup_budget"], len(plan["omitted"])),
             (5600, 0, 2),
         )
+
+    def test_registered_lineup_sample_reads_while_another_writer_is_reserved(self):
+        at = self.kick - timedelta(minutes=75)
+        self.schedule([self.raw(1), self.raw(2)], at)
+        self.schedule([self.raw(3)], at + timedelta(seconds=1))
+        with patch.object(timing, "LINEUP_CAP", 65):
+            admitted = timing.day_sample(self.db, at)
+        self.assertEqual(1, len(admitted))
+        with storage.database(self.path, write=True) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            with storage.database(self.path) as reader:
+                reader.execute("PRAGMA busy_timeout=100")
+                reader.execute("PRAGMA query_only=ON")
+                statements = []
+                reader.set_trace_callback(statements.append)
+                self.assertEqual(admitted, timing.day_sample(reader, at))
+                self.assertFalse(reader.in_transaction)
+                self.assertIn("BEGIN", statements)
+                self.assertNotIn("BEGIN IMMEDIATE", statements)
+
+    def test_lineup_extension_rechecks_a_competing_commit_before_allocating(self):
+        at = self.kick - timedelta(minutes=75)
+        self.schedule([self.raw(1)], at)
+        first = timing.day_sample(self.db, at)
+        self.schedule([self.raw(2)], at)
+        competing = []
+        with storage.database(self.path, write=True) as other:
+            def commit_first(statement):
+                if statement == "BEGIN IMMEDIATE" and not competing:
+                    self.schedule([self.raw(3)], at, db=other)
+                    competing.append(timing.day_sample(other, at))
+
+            self.db.set_trace_callback(commit_first)
+            try:
+                selected = timing.day_sample(self.db, at)
+            finally:
+                self.db.set_trace_callback(None)
+        self.assertEqual([selected], competing)
+        self.assertTrue(first < selected)
+        self.assertEqual({1, 2, 3}, {row[1] for row in selected})
+        saved = json.loads(self.db.execute("SELECT document FROM football11_lineup_day_plans").fetchone()[0])
+        self.assertEqual(3, len(saved["admitted"]))
+        self.assertEqual([], saved["omitted"])
 
     def test_original_reinterpretation_replaced_and_two_official_scores(self):
         self.league = LEAGUES["mls"]
