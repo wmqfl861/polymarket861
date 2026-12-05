@@ -269,6 +269,11 @@ def record(db, fixture_id, window, model, quote_rows, evaluated_at, *, clock=Non
             " VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",
             (model["league"], model["venue_game_id"], model["fixture_key"], model["fixture"],
              position["decided_at"], digest(position), canonical(position))).rowcount
+        # Hashing, serialization or the write can use the final fraction of the
+        # live window. An ordinary return from this context would commit the row.
+        if clock and not decided_at <= instant(clock()) < instant(position["valid_until"]):
+            db.rollback()
+            return {"state": "decision_window_or_price_expired"}
     return {"state": "research_paper_fill_recorded" if inserted else "already_held"}
 
 
@@ -316,22 +321,31 @@ def live_positions(db, at):
 
 
 def last_attempts(db, league, at):
+    from .pilot_handicaps import quotes_available_at
+
     if db is None or not db.execute("SELECT 1 FROM sqlite_master WHERE name='pilot_handicap_attempts'").fetchone():
         return {}
+    cutoff = iso(at)
     rows = db.execute(
         "SELECT f.key,f.kickoff,p.window,h.evaluated_at,h.lines,h.decision FROM pilot_handicap_attempts h "
         "JOIN pilot_attempts p ON p.id=h.attempt JOIN pilot_fixtures f ON f.id=p.fixture "
         "WHERE f.league=? AND f.first_seen<=? AND (f.retired_at IS NULL OR f.retired_at>?) "
-        "AND h.evaluated_at<=? AND p.window IN ('T-30m','T-180m') ORDER BY h.evaluated_at,p.id",
-        (league, iso(at), iso(at), iso(at)))
+        "AND p.started<=? AND h.evaluated_at<=? AND p.window IN ('T-30m','T-180m') ORDER BY p.id",
+        (league, cutoff, cutoff, cutoff, cutoff))
     attempts = {}
-    cutoff = iso(at)
     for key, kickoff, window, stamp, lines, decision in rows:
+        lines = json.loads(lines)
+        # Older archives can have a wall-clock evaluation preceding the raw books.
+        stamp = quotes_available_at(stamp, lines)
+        previous = attempts.get((key, kickoff))
+        if stamp > cutoff or previous and stamp < previous["evaluated_at"]:
+            continue
         decision_doc = json.loads(decision)
-        if decision_doc.get("evaluated_at") and decision_doc["evaluated_at"] > cutoff:
+        if (decision_doc.get("evaluated_at") and decision_doc["evaluated_at"] > cutoff
+                or decision_doc.get("last_ordered_clock") and decision_doc["last_ordered_clock"] >= cutoff):
             decision_doc = {"state": "attempt_incomplete"}
         attempts[key, kickoff] = {"window": window, "evaluated_at": stamp, "decision": decision_doc,
-                                  "line_states": {k: v["state"] for k, v in json.loads(lines).items()}}
+                                  "line_states": {k: v["state"] for k, v in lines.items()}}
     return attempts
 
 

@@ -208,19 +208,53 @@ def _book_rows(reader, profile, meta, listing, subject, rows, start_at, end_at, 
         row["executable_20"] = not failed and all(s.get("cost_state") == "ok" for s in row["sides"].values())
 
 
-def _decide(reader, profile, item, model, rows, start, end):
+class _DecisionClockError(ValueError):
+    pass
+
+
+class _DecisionClock:
+    """Order all readings for one attempt, including reads inside a rolled-back transaction."""
+    def __init__(self, source):
+        self.source = source
+        self.started_monotonic = time.monotonic()
+        self.last = instant(source())
+
+    def __call__(self):
+        current = instant(self.source())
+        if current < self.last:
+            raise _DecisionClockError("decision_clock_regressed")
+        self.last = current
+        return current
+
+
+def quotes_available_at(stamp, lines):
+    """The four lines are classified together from locally timestamped UTC receipts."""
+    for row in lines.values():
+        stamp = max(stamp, row.get("gamma_received_at") or "", row.get("book_received_at") or "")
+    return stamp
+
+
+def _decide(reader, profile, item, model, rows, start, end, clock):
     from . import handicap_paper, pilot
 
     fid, window, meta, listing = item
     qualified = [r for r in rows.values() if r.get("executable_20")]
     if not qualified or window == "close" or model.get("state") != "sealed":
-        return handicap_paper.record(reader.db, fid, window, model, qualified, iso(reader.clock()), clock=reader.clock)
+        return handicap_paper.record(reader.db, fid, window, model, qualified, iso(clock()), clock=clock)
     planned = meta.get("planned_at", iso(start))
-    expires = min(end, min(instant(r["book_received_at"]) for r in qualified) + timedelta(seconds=90))
-    now = instant(reader.clock())
+    received = [instant(r["book_received_at"]) for r in qualified]
+    expires = min(end, min(received) + timedelta(seconds=90))
+    deadline = clock.started_monotonic + (expires - clock.last).total_seconds()
+    now = clock()
     if now >= expires:
         return {"state": "ineligible_quote_evidence", "reason": "decision_window_closed" if now >= end else "book_expired"}
-    deadline = time.monotonic() + (expires - now).total_seconds()
+
+    def live_clock():
+        at = clock()
+        if time.monotonic() >= deadline:
+            raise _DecisionClockError("decision_monotonic_deadline_elapsed")
+        return at
+
     old_timeout = reader.db.execute("PRAGMA busy_timeout").fetchone()[0]
     # The dedicated handicap reader must not spend a 30-second SQLite wait on a
     # shared status reader or a commit. Roll back, then retry the same retained
@@ -231,14 +265,14 @@ def _decide(reader, profile, item, model, rows, start, end):
             try:
                 if not pilot.same_schedule(reader.db, profile.code, meta, listing, planned, iso(now)):
                     return {"state": "schedule_or_binding_changed"}
-                return handicap_paper.record(reader.db, fid, window, model, qualified, iso(reader.clock()), clock=reader.clock)
+                return handicap_paper.record(reader.db, fid, window, model, qualified, iso(live_clock()), clock=live_clock)
             except sqlite3.OperationalError as exc:
                 if (getattr(exc, "sqlite_errorcode", 0) & 0xFF) not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
                     raise
-            remaining = min((expires - instant(reader.clock())).total_seconds(), deadline - time.monotonic())
+            remaining = min((expires - clock()).total_seconds(), deadline - time.monotonic())
             if remaining > 0:
                 time.sleep(min(0.25, remaining))
-            now = instant(reader.clock())
+            now = clock()
             if now >= expires or time.monotonic() >= deadline:
                 return {"state": "ineligible_quote_evidence", "reason": "sqlite_busy_until_quote_expired"}
     finally:
@@ -253,16 +287,30 @@ def capture(reader, profile, item, attempt, subject, pages, failure, model):
     rows = _gaps(failure) if failure else _contracts(profile, listing, pages)
     _book_rows(reader, profile, meta, listing, subject, rows, start_at, end_at,
                meta.get("planned_at", iso(start_at)))
-    checked = iso(reader.clock())
+    clock = _DecisionClock(reader.clock)
+    wall_at = iso(clock.last)
+    checked = quotes_available_at(max([wall_at, *(sample.at for _, sample, _ in pages)]), rows)
     storage.store_rows(reader.db, "handicap window quotes",
                        "UPDATE pilot_handicap_attempts SET lines=?,evaluated_at=? WHERE attempt=?",
                        [(canonical(rows), checked, attempt)])
     # Preserve the quote originals before attempting any simulated decision.
-    decision = _decide(reader, profile, item, model, rows, start_at, end_at)
-    finished = iso(reader.clock())
+    try:
+        if checked > wall_at:
+            # The clock stepped back after a native receipt. Keep its real time
+            # as the floor for both archive visibility and the decision status.
+            clock.last = instant(checked)
+            raise _DecisionClockError("decision_clock_regressed")
+        decision = _decide(reader, profile, item, model, rows, start_at, end_at, clock)
+    except _DecisionClockError as exc:
+        decision = {"state": "ineligible_quote_evidence", "reason": str(exc)}
+    try:
+        completion = {"evaluated_at": iso(clock())}
+    except _DecisionClockError:
+        # A stepped-back clock cannot timestamp a decision as available in the past.
+        completion = {"evaluated_at": None, "last_ordered_clock": iso(clock.last), "completion_clock": "regressed"}
     storage.store_rows(reader.db, "handicap window decision",
                        "UPDATE pilot_handicap_attempts SET decision=? WHERE attempt=?",
-                       [(canonical({**decision, "evaluated_at": finished}), attempt)])
+                       [(canonical({**decision, **completion}), attempt)])
     return decision
 
 
@@ -280,7 +328,11 @@ def _observations(db, code, at):
         bucket["attempts"] += 1
         if not stamp or stamp > at:
             continue
-        for line, row in json.loads(lines).items():
+        lines = json.loads(lines)
+        stamp = quotes_available_at(stamp, lines)
+        if stamp > at:
+            continue
+        for line, row in lines.items():
             if stamp >= bucket["latest"].get(line, ("", {}))[0]:
                 bucket["latest"][line] = (stamp, row)
             if row.get("binding_sha256"):

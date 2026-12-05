@@ -62,7 +62,7 @@ class ForwardPaper(unittest.TestCase):
     def apply(self, rows, *, at=NOW, model=None, fid=None, window="T-180m"):
         return paper.record(self.db, fid or self.fid, window, model or self.seal, rows, at+timedelta(seconds=4))["state"]
 
-    def capture_during_lock(self, mode, resume_at, *, retire_fixture=False):
+    def capture_during_lock(self, mode, resume_at, *, retire_fixture=False, first_insert_at=None):
         # Exercise an actual rollback-journal reader/writer after the original
         # quote rows commit. The test clock advances only while the worker waits.
         db = self.db
@@ -74,6 +74,12 @@ class ForwardPaper(unittest.TestCase):
         file = db.execute("PRAGMA database_list").fetchone()[2]
         peer = self.enterContext(closing(sqlite3.connect(file, timeout=0)))
         tick = NOW + timedelta(seconds=4)
+        def observe_insert(statement):
+            nonlocal tick
+            if first_insert_at is not None and statement.startswith("INSERT INTO handicap_paper_positions"):
+                tick = first_insert_at
+        db.set_trace_callback(observe_insert)
+        self.addCleanup(db.set_trace_callback, None)
         q = dict(self.quote(), state="two_sided_observed", executable_20=True)
         real_store = storage.store_rows
         def store_then_lock(db, stage, statement, rows):
@@ -100,7 +106,14 @@ class ForwardPaper(unittest.TestCase):
         wait.assert_called_once()
         self.assertEqual(db.execute("PRAGMA busy_timeout").fetchone()[0], 5)
         stored = db.execute("SELECT decision,lines FROM pilot_handicap_attempts WHERE attempt=?", (attempt,)).fetchone()
-        self.assertEqual(json.loads(stored[0]), {**decision, "evaluated_at": iso(tick)})
+        if decision.get("reason") == "decision_clock_regressed":
+            ordered = first_insert_at or NOW + timedelta(seconds=4)
+            self.assertEqual(json.loads(stored[0]), {**decision, "evaluated_at": None, "completion_clock": "regressed",
+                                                     "last_ordered_clock": iso(ordered)})
+            last_at_high_water = paper.last_attempts(db, "por", ordered)[self.meta["key"], KICK]
+            self.assertEqual(last_at_high_water["decision"], {"state": "attempt_incomplete"})
+        else:
+            self.assertEqual(json.loads(stored[0]), {**decision, "evaluated_at": iso(tick)})
         self.assertEqual(json.loads(stored[1]), {q["home_line"]: q})
         return decision
 
@@ -123,6 +136,67 @@ class ForwardPaper(unittest.TestCase):
         decision = self.capture_during_lock("BEGIN EXCLUSIVE", resumed, retire_fixture=True)
         self.assertEqual(decision["state"], "schedule_or_binding_changed")
         self.assertEqual(paper.positions(self.db, "por", resumed), [])
+
+    def test_clock_step_back_after_busy_commit_rejects_even_after_original_request_time(self):
+        # The new wall time is later than the original evaluation but earlier than
+        # the last clock already observed inside the rolled-back first attempt.
+        decision = self.capture_during_lock("BEGIN", NOW + timedelta(seconds=10),
+                                            first_insert_at=NOW + timedelta(seconds=15))
+        self.assertEqual(decision, {"state": "ineligible_quote_evidence", "reason": "decision_clock_regressed"})
+        self.assertEqual(paper.positions(self.db, "por", NOW + timedelta(minutes=2)), [])
+
+    def test_rewound_reading_cannot_publish_new_or_archived_quote_before_its_native_receipt(self):
+        tick = NOW + timedelta(seconds=2)
+        quote = dict(self.quote(), state=pilot_handicaps.QUALITY, executable_20=True)
+        received = quote["book_received_at"]
+        line = quote["home_line"]
+        key = (self.meta["key"], KICK)
+        with self.db:
+            attempt = self.db.execute("INSERT INTO pilot_attempts(fixture,window,started,finished,gamma,slots) "
+                                      "VALUES(?,'T-180m',?,?,'[]','{}')", (self.fid, iso(NOW), iso(NOW))).lastrowid
+            pilot_handicaps.start(self.db, attempt)
+        with patch.object(pilot_handicaps, "_contracts", return_value={line: quote}), \
+             patch.object(pilot_handicaps, "_book_rows"):
+            decision = pilot_handicaps.capture(SimpleNamespace(db=self.db, clock=lambda: tick), registry.LEAGUES["por"],
+                                               (self.fid, "T-180m", self.meta, self.listing), attempt, "fixture",
+                                               [], None, self.seal)
+        self.assertEqual(decision, {"state": "ineligible_quote_evidence", "reason": "decision_clock_regressed"})
+        stamp, doc = self.db.execute("SELECT evaluated_at,decision FROM pilot_handicap_attempts").fetchone()
+        self.assertEqual(stamp, received)
+        self.assertEqual(json.loads(doc)["last_ordered_clock"], received)
+        self.assertEqual(paper.positions(self.db, "por", NOW + timedelta(minutes=2)), [])
+        # The second pass reproduces the evaluation timestamp held by older archives.
+        for stored in (stamp, iso(tick)):
+            with self.subTest(stamp=stored), self.db:
+                self.db.execute("UPDATE pilot_handicap_attempts SET evaluated_at=? WHERE attempt=?", (stored, attempt))
+                before = pilot_handicaps._observations(self.db, "por", iso(tick))[self.fid]["T-180m"]
+                self.assertFalse(before["latest"])
+                self.assertFalse(before["selected"])
+                self.assertNotIn(key, paper.last_attempts(self.db, "por", tick))
+                visible = pilot_handicaps._observations(self.db, "por", received)[self.fid]["T-180m"]
+                self.assertEqual(visible["selected"][line], quote)
+                live = paper.last_attempts(self.db, "por", received)[key]
+                self.assertEqual(live["line_states"], {line: pilot_handicaps.QUALITY})
+                self.assertEqual(live["decision"], {"state": "attempt_incomplete"})
+
+    def test_expiry_while_hashing_the_position_rolls_back_the_actual_insert(self):
+        tick = NOW + timedelta(seconds=4)
+        end = pilot.bounds(KICK, "T-180m")[1]
+        original_digest = paper.digest
+        def spend_remaining_time(doc):
+            nonlocal tick
+            if "decided_at" in doc:
+                tick = end
+            return original_digest(doc)
+        statements = []
+        self.db.set_trace_callback(statements.append)
+        self.addCleanup(self.db.set_trace_callback, None)
+        with patch.object(paper, "digest", side_effect=spend_remaining_time):
+            decision = paper.record(self.db, self.fid, "T-180m", self.seal, [self.quote()], tick, clock=lambda: tick)
+        self.assertEqual(decision["state"], "decision_window_or_price_expired")
+        insert = next(i for i, s in enumerate(statements) if s.startswith("INSERT INTO handicap_paper_positions"))
+        self.assertIn("ROLLBACK", statements[insert+1:])
+        self.assertEqual(paper.positions(self.db, "por", end), [])
 
     def test_scope_check_that_finishes_at_expiry_cannot_insert(self):
         end = pilot.bounds(KICK, "T-180m")[1]
