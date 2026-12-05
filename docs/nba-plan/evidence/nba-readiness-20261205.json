@@ -1,0 +1,426 @@
+{
+  "schema": "pm861-nba-real-readiness-20261205-v1",
+  "ordinary_installed_cli": {
+    "command": "pm861 --data-dir <nba-state> nba readiness --through 2026-12-04",
+    "started_utc": "2026-12-05T10:04:38.950985Z",
+    "finished_utc": "2026-12-05T10:05:29.567612Z",
+    "exit_code": 0,
+    "stdout_bytes": 834501,
+    "stdout_sha256": "ea2273058a238cfcdd0752efcb284853f2108a4f1aa15465e689b5c3485bc492",
+    "through_et": "2026-12-04",
+    "state": "collecting",
+    "gates": {
+      "forward_coverage": false,
+      "keyed_schedule": false,
+      "three_paired_schedule_days": true,
+      "admitted_player_source": false
+    },
+    "phase_two_activated": false,
+    "paper_trading": false,
+    "keyed_schedule_state": "needs_observation",
+    "prior_schedule_check_receipt": "3a7b66e9d43437d03fe5c532f808745744142e3669b8be26a0b1e10c38dbdbfe"
+  },
+  "primary_forward_window": {
+    "qualified": false,
+    "reasons": [
+      "fewer_than_14_game_days"
+    ],
+    "first_warm_game_day": "2026-11-28",
+    "observed_game_days": 7,
+    "counted_game_days": 7,
+    "primary_horizon": "T-60m",
+    "target_rate": 0.9,
+    "calendar_gaps": [],
+    "listing_days_without_warm_seal": [],
+    "days_without_eligible_win_quotes": [],
+    "totals": {
+      "due": 46,
+      "sealed": 43,
+      "warm_sealed": 43,
+      "eligible_win_quotes": 39,
+      "paired_win": 39,
+      "unassessed_warm": 0
+    },
+    "warm_seal_rate": 0.9347826086956522,
+    "eligible_win_pairing_rate": 1,
+    "required_completed_game_days": 14,
+    "additional_completed_game_days_needed": 7,
+    "per_day": [
+      {
+        "date_et": "2026-11-28",
+        "kind": "game_day",
+        "in_scope_listings": 5,
+        "report_revision": 18,
+        "primary": {
+          "due": 5,
+          "sealed": 2,
+          "warm_sealed": 2,
+          "eligible_win_quotes": 2,
+          "paired_win": 2,
+          "unassessed_warm": 0,
+          "unmatched_listings": 0,
+          "missed_by_reason": {
+            "incomplete_schedule_proof": 2,
+            "window_expired": 1
+          }
+        }
+      },
+      {
+        "date_et": "2026-11-29",
+        "kind": "game_day",
+        "in_scope_listings": 10,
+        "report_revision": 53,
+        "primary": {
+          "due": 10,
+          "sealed": 10,
+          "warm_sealed": 10,
+          "eligible_win_quotes": 9,
+          "paired_win": 9,
+          "unassessed_warm": 0,
+          "unmatched_listings": 0,
+          "missed_by_reason": {}
+        }
+      },
+      {
+        "date_et": "2026-11-30",
+        "kind": "game_day",
+        "in_scope_listings": 7,
+        "report_revision": 39,
+        "primary": {
+          "due": 7,
+          "sealed": 7,
+          "warm_sealed": 7,
+          "eligible_win_quotes": 7,
+          "paired_win": 7,
+          "unassessed_warm": 0,
+          "unmatched_listings": 0,
+          "missed_by_reason": {}
+        }
+      },
+      {
+        "date_et": "2026-12-01",
+        "kind": "game_day",
+        "in_scope_listings": 8,
+        "report_revision": 61,
+        "primary": {
+          "due": 8,
+          "sealed": 8,
+          "warm_sealed": 8,
+          "eligible_win_quotes": 6,
+          "paired_win": 6,
+          "unassessed_warm": 0,
+          "unmatched_listings": 0,
+          "missed_by_reason": {}
+        }
+      },
+      {
+        "date_et": "2026-12-02",
+        "kind": "game_day",
+        "in_scope_listings": 11,
+        "report_revision": 46,
+        "primary": {
+          "due": 11,
+          "sealed": 11,
+          "warm_sealed": 11,
+          "eligible_win_quotes": 11,
+          "paired_win": 11,
+          "unassessed_warm": 0,
+          "unmatched_listings": 0,
+          "missed_by_reason": {}
+        }
+      },
+      {
+        "date_et": "2026-12-03",
+        "kind": "game_day",
+        "in_scope_listings": 3,
+        "report_revision": 27,
+        "primary": {
+          "due": 3,
+          "sealed": 3,
+          "warm_sealed": 3,
+          "eligible_win_quotes": 3,
+          "paired_win": 3,
+          "unassessed_warm": 0,
+          "unmatched_listings": 0,
+          "missed_by_reason": {}
+        }
+      },
+      {
+        "date_et": "2026-12-04",
+        "kind": "game_day",
+        "in_scope_listings": 2,
+        "report_revision": 20,
+        "primary": {
+          "due": 2,
+          "sealed": 2,
+          "warm_sealed": 2,
+          "eligible_win_quotes": 1,
+          "paired_win": 1,
+          "unassessed_warm": 0,
+          "unmatched_listings": 0,
+          "missed_by_reason": {}
+        }
+      }
+    ]
+  },
+  "archived_measurements": {
+    "players": {
+      "bigballs": {
+        "game_days": 7,
+        "t60_fresh_days": 7,
+        "seven_day_coverage": true,
+        "seven_day_all_windows": true,
+        "seven_day_same_day_status": false,
+        "terms_approved": false,
+        "upstream_verified": false,
+        "source_verified": false
+      },
+      "dunkapi": {
+        "game_days": 7,
+        "t60_fresh_days": 7,
+        "seven_day_coverage": true,
+        "seven_day_all_windows": true,
+        "seven_day_same_day_status": false,
+        "terms_approved": false,
+        "upstream_verified": false,
+        "source_verified": false
+      }
+    },
+    "natural": {
+      "reschedule_observed": {
+        "state": "pass",
+        "events": 2
+      },
+      "postponement_observed": {
+        "state": "not_observed",
+        "events": 0
+      }
+    },
+    "ranges": [
+      {
+        "range": "recent",
+        "state": "ok",
+        "checks": {
+          "authenticated_pages": "pass",
+          "complete_pagination_and_disjoint_phases": "pass",
+          "regular_home_court_coverage": "pass",
+          "scheduled_kickoffs": "pass",
+          "three_recent_game_days": "pass",
+          "venue_field_inventory": "pass",
+          "zero_quarantine": "pass"
+        }
+      },
+      {
+        "range": "october",
+        "state": "ok",
+        "checks": {
+          "authenticated_pages": "pass",
+          "complete_pagination_and_disjoint_phases": "pass",
+          "preseason_excluded_from_training": "pass",
+          "scheduled_kickoffs": "pass",
+          "venue_field_inventory": "pass",
+          "zero_quarantine": "pass"
+        }
+      },
+      {
+        "range": "previous_cup",
+        "state": "ok",
+        "checks": {
+          "authenticated_pages": "pass",
+          "complete_pagination_and_disjoint_phases": "pass",
+          "cup_knockout_observed": "pass",
+          "scheduled_kickoffs": "pass",
+          "venue_field_inventory": "pass",
+          "zero_quarantine": "pass"
+        }
+      }
+    ],
+    "report_windows": {
+      "T-15m": {
+        "archived_report_due": 46,
+        "sealed": 43,
+        "warm_sealed": 43,
+        "qualifying_win_quote": 39,
+        "paired_win": 39
+      },
+      "T-24h": {
+        "archived_report_due": 46,
+        "sealed": 37,
+        "warm_sealed": 37,
+        "qualifying_win_quote": 33,
+        "paired_win": 33
+      },
+      "T-60m": {
+        "archived_report_due": 46,
+        "sealed": 43,
+        "warm_sealed": 43,
+        "qualifying_win_quote": 39,
+        "paired_win": 39
+      }
+    },
+    "report_revisions": {
+      "2026-11-28": 18,
+      "2026-11-29": 53,
+      "2026-11-30": 39,
+      "2026-12-01": 61,
+      "2026-12-02": 46,
+      "2026-12-03": 27,
+      "2026-12-04": 20
+    },
+    "NBA_ledger_tables_by_name": [],
+    "source_cutoff": "2026-12-05T04:59:59.999999Z",
+    "read_at": "2026-12-05T10:11:34.186590+00:00"
+  },
+  "ordinary_publication_and_cross_check": {
+    "at": "2026-12-05T10:11:33.832993+00:00",
+    "feed_at": "2026-12-05T10:10:54.166643+00:00",
+    "feed_sha256": "e8fd2f1c72748ec940d6efcd7b3184efe8bbabbb2b9c625ad3eb05d7c6708252",
+    "fixtures": [
+      {
+        "home": "DET",
+        "away": "BOS",
+        "kickoff_utc": "2026-12-06T00:30:00.000000Z",
+        "forecast": "registered_model",
+        "model": "N1",
+        "input_cutoff": "2026-12-05T00:28:58.643286Z",
+        "horizon": "T-24h",
+        "model_seal": "432a8ff4a6fbbcf1db9bbbab6c275791b479409e4aa796f40e5ee844f953d5c5",
+        "team_checks_verified_of_ten": 0,
+        "team_probabilities_adjusted": "none",
+        "news_facts_applied": 0,
+        "team_news_unique_leads": 1,
+        "team_news_teams": [
+          1,
+          1
+        ],
+        "complete_rotation": false,
+        "rotation_team_reasons": {
+          "home": "no_match_specific_rotation",
+          "away": "no_match_specific_rotation"
+        },
+        "sealed_cutoff_complete_rotation": false,
+        "sealed_cutoff_rotation_team_reasons": {
+          "home": "no_match_specific_rotation",
+          "away": "no_match_specific_rotation"
+        },
+        "handicap_distribution_bound": true,
+        "direction_rows": 0,
+        "direction_families": {},
+        "pregame_eligible": false
+      },
+      {
+        "home": "POR",
+        "away": "MEM",
+        "kickoff_utc": "2026-12-06T03:00:00.000000Z",
+        "forecast": "registered_model",
+        "model": "N1",
+        "input_cutoff": "2026-12-05T02:56:37.267881Z",
+        "horizon": "T-24h",
+        "model_seal": "6821188b0db3e789b1a748a8aaaee8fca2f070f1c690e159edc7ab76b907d038",
+        "team_checks_verified_of_ten": 0,
+        "team_probabilities_adjusted": "none",
+        "news_facts_applied": 0,
+        "team_news_unique_leads": 5,
+        "team_news_teams": [
+          4,
+          2
+        ],
+        "complete_rotation": false,
+        "rotation_team_reasons": {
+          "home": "no_match_specific_rotation",
+          "away": "no_match_specific_rotation"
+        },
+        "sealed_cutoff_complete_rotation": false,
+        "sealed_cutoff_rotation_team_reasons": {
+          "home": "no_match_specific_rotation",
+          "away": "no_match_specific_rotation"
+        },
+        "handicap_distribution_bound": true,
+        "direction_rows": 4,
+        "direction_families": {
+          "total": 2,
+          "win": 2
+        },
+        "pregame_eligible": false
+      }
+    ],
+    "feed_direction_count": 4,
+    "two_direction_market_count": 2,
+    "sample_counts": {
+      "bigballs": {
+        "state": "sample_received",
+        "ingested_at": "2026-12-04T23:40:09.146468Z",
+        "player_status_rows": 424
+      },
+      "dunkapi": {
+        "state": "sample_received",
+        "ingested_at": "2026-12-04T22:55:09.136327Z",
+        "player_status_rows": 100
+      }
+    },
+    "ledger": {
+      "publication": "2026-12-05T10:08:53.555748Z",
+      "public_cache_sha256": "ac81929f30d877cac574ceb1fd67a1f7b642fcf086b0456d0009b76c07637b7b",
+      "position_rows": 6,
+      "NBA_position_rows": 0,
+      "NBA_decision_rows": 0
+    }
+  },
+  "next_qualifying_evidence": [
+    "Accumulate seven additional completed Eastern game days on the registered T-60m protocol. Count only qualified seals and same-window win pairings.",
+    "Await an explicit prospective postponed schedule record in the normal archive. The two observed reschedules already establish the separate rescheduling check.",
+    "For each candidate player source verify permitted prediction and retention uses, identify the upstream and authenticate the date semantics for the seven consecutive game days. Then obtain per-team, per-fixture original evidence for injuries and status, rotations, named starters and minutes.",
+    "Validate N3 player effect and scenario weights before applying them. Register/validate the NBA research strategy, model versus market, costs, capacity, settlement and the dedicated NBA paper account before any simulated opening."
+  ],
+  "blueprint": [
+    "docs/nba-plan/REVIEWED-DEVELOPMENT.md",
+    "docs/nba-plan/SOURCE-ACCEPTANCE.md",
+    "docs/PREGAME-DECISION-EVIDENCE.md"
+  ],
+  "completed_day_boundary_fix": {
+    "revision": "a2f94e995ac06fabec69f664fd2147668f0313bb",
+    "installed_pre_fix_dual_gate_cutoff": "2026-12-05T05:00:00.000000Z",
+    "change": "Compare receipts strictly before midnight ET while allowing the immediately preceding Eastern date to qualify as complete. The ad-hoc as_of query retains inclusive cutoff semantics.",
+    "candidate_project_source_on_production_readonly_database": {
+      "read_completed_utc": "2026-12-05T10:13:52.552283+00:00",
+      "cutoff": "2026-12-05T04:59:59.999999Z",
+      "qualified_dual_schedule_days": [
+        "2026-11-28",
+        "2026-11-29",
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-04"
+      ],
+      "source_cutoff": "2026-12-05T04:59:59.999999Z",
+      "gates": {
+        "forward_coverage": false,
+        "keyed_schedule": false,
+        "three_paired_schedule_days": true,
+        "admitted_player_source": false
+      },
+      "calendar_totals": {
+        "due": 46,
+        "sealed": 43,
+        "warm_sealed": 43,
+        "eligible_win_quotes": 39,
+        "paired_win": 39,
+        "unassessed_warm": 0
+      },
+      "state": "collecting",
+      "NBA_paper": false
+    },
+    "installed_release_changed": false,
+    "regression": {
+      "suites": [
+        "test_nba_readiness",
+        "test_nba_markets_review",
+        "test_nba_data_admission"
+      ],
+      "passed": 38,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 73.521
+    }
+  }
+}
