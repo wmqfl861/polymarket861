@@ -4,12 +4,13 @@ from decimal import Decimal
 import json
 import re
 
-from .. import ledger_rules as rules
+from .. import ledger_rules as rules, pregame_evidence
 from ..store import canonical, digest, instant, iso
 from .forecast_priors import HISTORICAL_GOALS
 from .markets import PILOT_GROSS_SHARES
 
-POLICY = "football11-forward-handicap-paper-v1"
+LEGACY_POLICY = "football11-forward-handicap-paper-v1"
+POLICY = "football11-forward-handicap-paper-v2"
 LINES = (Decimal("-1.5"), Decimal("-0.5"), Decimal("0.5"), Decimal("1.5"))
 EDGE = Decimal(".03")
 SHA = re.compile(r"[a-f0-9]{64}")
@@ -124,6 +125,7 @@ def seal(db, meta, listing, at, *, prepared=False):
     document = {"state": "sealed", "policy": POLICY, "model": "M1", "league": code,
                 "fixture_key": meta["key"], "venue_game_id": str(listing["game_id"]), "fixture": listing["fixture"],
                 "kickoff": iso(meta["kickoff"]), "home": listing["home"], "away": listing["away"],
+                "schedule_home": str(meta["home"]), "schedule_away": str(meta["away"]),
                 "home_id": str(listing["home_id"]), "away_id": str(listing["away_id"]),
                 "bsd_event_id": meta.get("bsd_event_id"), "schedule_origin": meta["source"],
                 "bsd_team_ids": [str(meta.get(k)) for k in ("bsd_home_id", "bsd_away_id")]
@@ -133,6 +135,8 @@ def seal(db, meta, listing, at, *, prepared=False):
                 "evidence_sha256": forecast["evidence_sha256"], "home_cover": home_probabilities}
     if code == "kor":
         document.update(history_scope="k1_pre_split", history_sha256=K1_REPLAY_ROWS_SHA)
+    document["pregame_review"] = fixture_forecasts.pregame_review(
+        db, meta, checked, forecast["evidence_sha256"], schedule_sha=schedule_sha, schedule_received=received)
     return {**document, "seal_sha256": digest(document)}
 
 
@@ -199,7 +203,7 @@ def _rank(rows, model, start, end, evaluation):
 
 def record(db, fixture_id, window, model, quote_rows, evaluated_at, *, clock=None):
     """Record at most the first qualifying live observation per game, even across schedule sources."""
-    from . import pilot
+    from . import fixture_forecasts, pilot
 
     if window not in ("T-180m", "T-30m"):
         return {"state": "closing_comparison_only"}
@@ -212,6 +216,11 @@ def record(db, fixture_id, window, model, quote_rows, evaluated_at, *, clock=Non
     if (model.get("policy") != POLICY or model.get("model") != "M1" or not history_ok
             or digest(original) != model.get("seal_sha256")):
         return {"state": "invalid_seal"}
+    first = model.get("pregame_review")
+    if not isinstance(first, dict):
+        return {"state": "pregame_evidence_hold", "reasons": ["missing_match_evidence"]}
+    if first.get("eligible") is not True:
+        return {"state": "pregame_evidence_hold", "reasons": first.get("reasons") or ["missing_match_evidence"]}
     if not quote_rows:
         return {"state": "no_qualified_same_batch_books"}
     evaluated = instant(evaluated_at)
@@ -260,6 +269,23 @@ def record(db, fixture_id, window, model, quote_rows, evaluated_at, *, clock=Non
                        "home_id": model["home_id"], "away_id": model["away_id"]}
             if not pilot.same_schedule(db, model["league"], meta, listing, model["as_of"], iso(locked_at)):
                 return {"state": "schedule_or_binding_changed"}
+        # Replay the archived cutoff too. A caller cannot qualify by presenting
+        # a self-consistent seal made from a team review received after pricing.
+        replay = fixture_forecasts.pregame_review(db, meta, model["as_of"], model["evidence_sha256"],
+                                                schedule_sha=model["schedule_sha256"],
+                                                schedule_received=model["schedule_received_at"])
+        if replay != first:
+            return {"state": "pregame_evidence_hold", "reasons": ["frozen_match_evidence_not_reproducible"]}
+        # The write lock covers the native second read and the insert. A queued
+        # injury revision can only be visible wholly before or after the decision.
+        final = fixture_forecasts.pregame_review(db, meta, locked_at, model["evidence_sha256"])
+        if not final["eligible"]:
+            return {"state": "pregame_evidence_hold", "reasons": final["reasons"], "pregame_review": final}
+        change = pregame_evidence.recheck(first, final, locked_at)
+        if change:
+            return {"state": "pregame_evidence_hold", "reasons": [change], "pregame_review": final}
+        position.update(pregame_review=final, pregame_reviewed_at=iso(locked_at), valid_until=iso(min(
+            instant(position["valid_until"]), instant(first["valid_until"]), instant(final["valid_until"]))))
         decided_at = instant(clock()) if clock else locked_at
         if not locked_at <= decided_at < instant(position["valid_until"]):
             return {"state": "decision_window_or_price_expired"}
@@ -275,6 +301,30 @@ def record(db, fixture_id, window, model, quote_rows, evaluated_at, *, clock=Non
             db.rollback()
             return {"state": "decision_window_or_price_expired"}
     return {"state": "research_paper_fill_recorded" if inserted else "already_held"}
+
+
+def opening_deadline(position, end, book):
+    """Check both archived review receipts when reading a new-policy opening."""
+    deadline = min(end, book + timedelta(seconds=90))
+    if position["policy"] == LEGACY_POLICY:
+        return deadline
+    model = position["model_seal"]
+    first, final = model["pregame_review"], position["pregame_review"]
+    checked, decided = instant(position["pregame_reviewed_at"]), instant(position["decided_at"])
+    identity = {"schema": "fixture-pregame-review-v1", "sport": "football", "stage": "paper",
+                "game_id": model["fixture_key"], "kickoff": model["kickoff"], "seal": model["evidence_sha256"],
+                "home": model["schedule_home"], "away": model["schedule_away"], "evidence_binding": "team_model"}
+    if (position["policy"] != POLICY or model["policy"] != POLICY
+            or not instant(model["as_of"]) <= book <= checked <= decided
+            or first.get("evaluated_at") != model["as_of"] or final.get("evaluated_at") != position["pregame_reviewed_at"]
+            or any(not identity[side].strip() for side in ("home", "away")) or identity["home"] == identity["away"]
+            or any(any(review.get(k) != v for k, v in identity.items())
+                   or review.get("eligible") is not True or review.get("reasons") != []
+                   or not SHA.fullmatch(review.get("evidence_sha256") or "")
+                   or not SHA.fullmatch(review.get("decision_sha256") or "") for review in (first, final))
+            or pregame_evidence.recheck(first, final, checked)):
+        raise ValueError("invalid pregame review for the handicap opening")
+    return min(deadline, instant(first["valid_until"]), instant(final["valid_until"]))
 
 
 def positions(db, league, at):
@@ -294,7 +344,7 @@ def positions(db, league, at):
 
 def live_positions(db, at):
     """Read newly committed, still valid positions for the fast public research view."""
-    from . import pilot
+    from . import fixture_forecasts, pilot
 
     now = instant(at)
     rows = db.execute("SELECT sha,document FROM handicap_paper_positions WHERE decided_at>? AND decided_at<=? "
@@ -304,7 +354,7 @@ def live_positions(db, at):
         p = json.loads(data)
         if digest(p) != sha:
             raise ValueError("handicap research position fingerprint mismatch")
-        if now >= instant(p["valid_until"]):
+        if p.get("policy") != POLICY or now >= instant(p["valid_until"]):
             continue
         seal = p["model_seal"]
         current = db.execute("SELECT document FROM pilot_fixtures WHERE league=? AND key=? AND kickoff=? AND active=1",
@@ -315,7 +365,13 @@ def live_positions(db, at):
             continue
         listing = {"fixture": p["fixture"], "kickoff": p["kickoff"], "game_id": seal["venue_game_id"],
                    "home_id": seal["home_id"], "away_id": seal["away_id"]}
-        if pilot.same_schedule(db, p["league"], meta, listing, seal["as_of"], iso(now)):
+        if not pilot.same_schedule(db, p["league"], meta, listing, seal["as_of"], iso(now)):
+            continue
+        review = fixture_forecasts.pregame_review(db, meta, now, seal["evidence_sha256"])
+        # The fast index carries the immutable opening verbatim. A shortened
+        # review lifetime must not be advertised using the original longer TTL.
+        if (review["eligible"] and instant(review["valid_until"]) >= instant(p["valid_until"])
+                and not pregame_evidence.recheck(p.get("pregame_review"), review, now)):
             result.append({**p, "position_sha256": sha})
     return result
 
@@ -364,7 +420,11 @@ def fixture_state(db, league, forecasts, at):
                 str(f.get(field)) == str(holding["model_seal"][native]) for field, native in
                 (("venue_home", "home"), ("venue_away", "away"), ("venue_game_id", "venue_game_id"),
                  ("venue_home_id", "home_id"), ("venue_away_id", "away_id")))):
-            live = (not f.get("handicap_history_gap") and now < instant(holding["valid_until"])
+            review = f.get("pregame_review") or {}
+            live = (holding.get("policy") == POLICY and review.get("eligible") is True
+                    and now < instant(review["valid_until"])
+                    and not pregame_evidence.recheck(holding.get("pregame_review"), review, now)
+                    and not f.get("handicap_history_gap") and now < instant(holding["valid_until"])
                     and f.get("model") == "M1" and f["game_id"] == holding["fixture_key"]
                     and f.get("evidence_sha256") == holding["model_seal"]["evidence_sha256"])
             result = {**holding, "position_sha256": digest(holding),
@@ -377,6 +437,9 @@ def fixture_state(db, league, forecasts, at):
             result["state"] = "missing_team_margin_forecast"
         elif f.get("schedule_source") not in ("official_calendar_receipt", "bsd_fixture_receipt"):
             result["state"] = "independent_fixture_unverified"
+        elif (f.get("pregame_review") or {}).get("eligible") is not True:
+            result.update(state="pregame_evidence_hold",
+                          reasons=(f.get("pregame_review") or {}).get("reasons") or ["missing_match_evidence"])
         else:
             bounds = [pilot.bounds(f["kickoff"], win) for win in ("T-180m", "T-30m")]
             if any(start <= now <= end for start, end in bounds):

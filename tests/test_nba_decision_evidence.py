@@ -10,14 +10,17 @@ import sqlite3
 import sys
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from polymarket861 import pregame_evidence as policy, store
-from polymarket861.nba import model
+from polymarket861.nba import data, model, operations
 
 TOOLS = Path(__file__).resolve().parents[1] / "deploy/paper-automation/research"
 sys.path.insert(0, str(TOOLS))
 try:
+    import export_nba
+    import nba_fixture_forecasts as fixture_forecasts
     import nba_evidence as ev
     import nba_news_index as index
 finally:
@@ -214,3 +217,104 @@ class NBADecisions(unittest.TestCase):
         self.assertEqual(ctx["checks"]["team_news"]["away"]["reason"],"interim_head_coach")
         self.assertFalse(result["eligible"])
         self.assertEqual(ctx["checks"]["schedule"]["home"]["state"],"applied")
+
+    def _schedule(self):
+        """An archived game version and 32 prior NBA finals with real receipt cutoffs."""
+        sports = sqlite3.connect(":memory:")
+        self.addCleanup(sports.close)
+        sports.row_factory = sqlite3.Row
+        sports.executescript(data.SCHEMA + operations._SCHEMA)
+        game = dict(self.game, home_name="Home team", away_name="Away team", season=2026,
+                    neutral=False, source="balldontlie", home_score=None, away_score=None)
+        def insert(row, at):
+            sports.execute("INSERT INTO nba_game_versions VALUES(?,?,?,?,?,?,?)",
+                           ("balldontlie", row["game_id"], 1, store.iso(at), store.iso(at),
+                            store.digest(row), store.canonical(row)))
+        for i in range(32):
+            at = self.now - timedelta(days=i+1)
+            prior = dict(game, game_id=f"past{i}", kickoff=store.iso(at-timedelta(hours=3)),
+                         game_date=at.date().isoformat(), status="final", home_score=100+i%3, away_score=96-i%5)
+            insert(prior, at)
+        insert(game, self.now-timedelta(hours=3))
+        sports.commit()
+        return sports, game
+
+    def test_no_market_unsealed_or_no_model_retains_team_evidence_offline(self):
+        sports, game = self._schedule()
+        late = self.now+timedelta(minutes=10)
+        ev.ingest(self.db, game, self.review("CHA", "availability", "unassessed", reason="injury_requires_review"), self.now)
+        ev.ingest(self.db, game, self.review("CHA", "lineups", "confirmed"), self.now, self.raw)
+        ev.ingest(self.db, game, self.review("CHA", "availability", "unassessed", reason="later_injury_revision",
+                  observed_at=store.iso(late)), late)
+        self.db.execute("PRAGMA query_only=ON")
+        with patch.object(ev, "source_batch", side_effect=AssertionError("offline read attempted a request")):
+            for trained in (True, False):
+                if not trained:
+                    sports.execute("DELETE FROM nba_game_versions WHERE game_id LIKE 'past%'")
+                    sports.commit()
+                feed = export_nba.snapshot(sports, self.now, archive=self.db, refresh_sources=False)
+                sports.rollback()
+                row, = feed["fixture_forecasts"]
+                self.assertEqual(bool(row["probabilities"]), trained)
+                review = row["pregame_review"]
+                self.assertFalse(review["eligible"])
+                self.assertEqual(review["evidence_binding"], "unsigned_model" if trained else "schedule_only")
+                self.assertEqual(review["seal"], row.get("evidence_sha256") or row["schedule_receipt_sha256"])
+                self.assertEqual(review["teams"]["home"]["availability"]["reason"], "injury_requires_review")
+                self.assertEqual(review["teams"]["away"]["availability"]["reason"], "no_match_specific_review")
+                self.assertEqual(review["teams"]["home"]["lineups"]["player_count"], 5)
+                self.assertEqual(review["teams"]["home"]["schedule"]["reason"], "no_registered_forecast_for_schedule_review")
+                self.assertEqual(feed["markets"], [])
+                self.assertEqual(review["probability_adjustment"], "none")
+                self.assertNotIn("CHA0", json.dumps(row))
+        self.assertEqual(self.db.execute("SELECT count(*) FROM nba_decision_versions").fetchone()[0], 0)
+
+    def test_sealed_fixture_and_multiple_markets_share_one_private_context(self):
+        sports, game = self._schedule()
+        made = self.now-timedelta(hours=1)
+        stamp = store.iso(made)
+        history = fixture_forecasts._snapshot_games(sports, made)
+        target = next(row for row in history if row["game_id"] == game["game_id"])
+        forecast = model.predict(history, target, as_of=made)
+        payload = dict(game=game, forecast=forecast, scope="nba_pregame_research", paper_positions=False,
+                       horizon="T-24h", deadline=stamp, input_cutoff=stamp, schedule_epoch=1)
+        sha = store.digest(payload)
+        payload.update(candidate_sha256=sha, sealed_at=stamp)
+        sha = store.digest(payload)
+        with sports:
+            sports.execute("INSERT INTO nba_ops_games VALUES(?,?,?,?,?,?)", (game["game_id"],1,game["game_date"],
+                           "regular","scheduled",store.canonical(game)))
+            sports.execute("INSERT INTO nba_windows VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (game["game_id"],1,"T-24h",
+                           game["kickoff"],game["game_date"],stamp,1,"sealed","test",stamp,store.canonical(payload),sha))
+        self.digest = sha
+        for side in ("CHA", "WAS"):
+            for field in ev.DIMENSIONS:
+                ev.ingest(self.db, game, self.review(side, field, "confirmed" if field == "lineups" else "clear"),
+                          self.now, self.raw)
+        # Both sides of the already-tested market lookup consume one native context.
+        with (
+            patch.object(ev, "source_batch", return_value=({"state": "ok"}, {}, {})) as external,
+            patch.object(export_nba, "sealed_markets", return_value=[{"token": "one"}, {"token": "two"}]),
+        ):
+            feed = export_nba.snapshot(sports, self.now, archive=self.db, clock=lambda: self.now)
+        external.assert_called_once()
+        row, = feed["fixture_forecasts"]
+        review = row["pregame_review"]
+        self.assertTrue(review["eligible"], review["reasons"])
+        self.assertEqual(review["evidence_binding"], "registered_model")
+        self.assertEqual(review["team_checks_verified"], 10)
+        self.assertTrue(row["research_only"])
+        self.assertEqual(row["probabilities"]["home"], forecast["models"]["N1"]["p_home_win"])
+        self.assertEqual([store.digest(m["decision_evidence"]) for m in feed["markets"]],
+                         [review["evidence_sha256"]]*2)
+        self.assertEqual([r[0] for r in self.db.execute("SELECT sha FROM nba_decision_versions")],
+                         [review["evidence_sha256"]])
+        sports.rollback()
+        with (
+            patch.object(ev, "source_batch", side_effect=AssertionError("offline read attempted a request")),
+            patch.object(export_nba, "sealed_markets", return_value=[]),
+        ):
+            self.db.execute("PRAGMA query_only=ON")
+            offline = export_nba.snapshot(sports, self.now, archive=self.db, refresh_sources=False)
+        self.assertEqual(offline["fixture_forecasts"][0]["pregame_review"], review)
+        self.assertEqual(offline["markets"], [])

@@ -5,6 +5,7 @@ import os
 import sqlite3
 import threading
 import unittest
+from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import timedelta
@@ -95,6 +96,59 @@ class OpeningsPublication(unittest.TestCase):
         self.publisher.publish_fills(self.native.db)
         self.assertEqual(self.path.stat().st_ino, original)
         self.assertEqual(json.loads((self.public / "handicap-forward-latest.json").read_bytes())["positions"], [])
+
+    def test_original_v1_opening_stays_readable_and_cannot_reenter_live_recommendations(self):
+        holding = self.fill()
+        model = holding["model_seal"]
+        model.pop("pregame_review")
+        model.pop("seal_sha256")
+        model["policy"] = handicap_paper.LEGACY_POLICY
+        model["seal_sha256"] = store.digest(model)
+        holding.pop("pregame_review")
+        holding.pop("pregame_reviewed_at")
+        holding["policy"] = handicap_paper.LEGACY_POLICY
+        with self.native.db as db:
+            db.execute("UPDATE handicap_paper_positions SET document=?,sha=?", (store.canonical(holding), store.digest(holding)))
+        self.publisher.publish_fills(self.native.db)
+        self.assertEqual(self.read()["positions"], [{"position": holding, "position_sha256": store.digest(holding)}])
+        live = json.loads((self.public / "handicap-forward-latest.json").read_bytes())
+        self.assertEqual(live["positions"], [])
+        self.assertEqual(self.native.apply([self.native.quote()], model=model), "invalid_seal")
+        self.assertEqual(self.native.apply([self.native.quote()]), "already_held")
+
+    def test_new_opening_expires_at_the_earliest_evidence_receipt_and_rechecks_its_time(self):
+        deadline = native.NOW + timedelta(seconds=10)
+        def short_review(db, meta, at, **options):
+            ctx = self.native.covered(db, meta, at, **options)
+            ctx["checks"]["team_news"]["away"]["valid_until"] = store.iso(deadline)
+            return ctx
+        self.native.test_receipts.side_effect = short_review
+        self.native.seal = handicap_paper.seal(self.native.db, self.native.meta, self.native.listing, native.NOW)
+        holding = self.fill()
+        self.assertEqual(holding["valid_until"], store.iso(deadline))
+        self.publisher.publish_openings()
+        original = self.path.read_bytes()
+        damaged = dict(holding, pregame_reviewed_at=store.iso(native.NOW))
+        with self.native.db as db:
+            db.execute("UPDATE handicap_paper_positions SET document=?,sha=?", (store.canonical(damaged), store.digest(damaged)))
+        with self.assertRaises(ValueError):
+            self.publisher.publish_openings()
+        self.assertEqual(self.path.read_bytes(), original)
+
+    def test_v2_opening_rejects_rehashed_review_from_another_fixture_stage_or_clock(self):
+        holding = self.fill()
+        stored = list(self.native.db.execute("SELECT * FROM handicap_paper_positions").fetchone())
+        checked = self.clock.now.return_value
+        for field in ("schema", "stage", "sport", "game_id", "kickoff", "home", "away", "seal", "evaluated_at"):
+            for first in (True, False):
+                with self.subTest(field=field, first=first):
+                    changed = deepcopy(holding)
+                    model = changed["model_seal"]
+                    (model if first else changed)["pregame_review"][field] = "wrong"
+                    model["seal_sha256"] = store.digest({k: v for k, v in model.items() if k != "seal_sha256"})
+                    stored[-2:] = [store.digest(changed), store.canonical(changed)]
+                    with self.assertRaises(ValueError):
+                        self.publisher._opening(stored, checked)
 
     def test_missing_or_damaged_publication_recovers_and_a_failed_live_view_still_publishes(self):
         holding = self.fill()

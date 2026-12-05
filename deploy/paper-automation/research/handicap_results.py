@@ -227,6 +227,8 @@ def _evaluate(row, venue, markets, picks, detail, checked_at, models, gap):
 
 def _forward_decision(row, now, *, publication=None):
     """Display the independent window collector with the clock of this scan."""
+    from polymarket861 import pregame_evidence
+    import polymarket861.football11.handicap_paper as handicap_paper
     from polymarket861.store import digest
 
     held = "research_paper_position_open"
@@ -236,7 +238,7 @@ def _forward_decision(row, now, *, publication=None):
             or not isinstance(observed.get("state"), str) or not observed["state"]):
         return unavailable
     if observed.get("state") not in ("research_pick", held):
-        return {k: observed[k] for k in ("mode", "state", "latest_window_attempt") if k in observed}
+        return {k: observed[k] for k in ("mode", "state", "reasons", "latest_window_attempt") if k in observed}
     try:
         payload = {k: v for k, v in observed.items() if k not in
                    ("state", "mode", "position_sha256", "latest_window_attempt")}
@@ -267,21 +269,30 @@ def _forward_decision(row, now, *, publication=None):
                 or observed["team"] != model[side] or
                 rules.number(observed["team_handicap"]) != (line if side == "home" else -line) or
                 probability != (cover if side == "home" else 1-cover) or
-                model["policy"] != "football11-forward-handicap-paper-v1" or model["policy"] != observed["policy"] or
+                model["policy"] not in (handicap_paper.LEGACY_POLICY, handicap_paper.POLICY) or
+                model["policy"] != observed["policy"] or
                 digest(seal) != model["seal_sha256"] or not SHA.fullmatch(observed["book_sha256"]) or
                 not CONDITION.fullmatch(observed["condition_id"]) or not SHA.fullmatch(observed["rule_sha256"]) or
                 not end-timedelta(minutes=2) <= rules.instant(model["as_of"]) <= rules.instant(observed["gamma_requested_at"])
                 <= gamma <= rules.instant(observed["book_requested_at"]) <= book <= decided <= until <= end or
-                until > book+timedelta(seconds=90) or not decided <= cutoff <= now or not 0 < cost < 1 or not 0 <= probability <= 1 or
+                until != handicap_paper.opening_deadline(payload, end, book) or
+                not decided <= cutoff <= now or not 0 < cost < 1 or not 0 <= probability <= 1 or
                 edge != probability - cost or edge < Decimal(".03")):
             return unavailable
-        live = (now < until and observed["state"] == "research_pick" and row.get("schedule_status") == "published"
+        review = row.get("pregame_review") or {}
+        live = (model["policy"] == handicap_paper.POLICY and review.get("eligible") is True
+                and now < rules.instant(review["valid_until"])
+                and not pregame_evidence.recheck(observed.get("pregame_review"), review, now)
+                and now < until and observed["state"] == "research_pick" and row.get("schedule_status") == "published"
                 and not row.get("recovered_from_archive") and row.get("model") == "M1"
                 and row["game_id"] == observed["fixture_key"] and row.get("evidence_sha256") == model["evidence_sha256"])
         fields = ("direction", "team", "team_handicap", "window", "probability", "net_edge", "cost_per_net_share",
                   "spent", "gross_shares", "net_shares", "fees_paid", "fee_policy", "research_fee_assumption",
                   "decided_at", "valid_until", "condition_id", "book_sha256", "position_sha256")
-        return {**{k: observed[k] for k in fields}, "mode": "research_only", "state": "research_pick" if live else held}
+        result = {**{k: observed[k] for k in fields}, "mode": "research_only", "state": "research_pick" if live else held}
+        if live:
+            result["valid_until"] = rules.iso(min(until, rules.instant(review["valid_until"])))
+        return result
     except (AttributeError, KeyError, ValueError, TypeError, ArithmeticError):
         return unavailable
 

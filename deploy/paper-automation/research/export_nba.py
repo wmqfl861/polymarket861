@@ -1,7 +1,7 @@
 """Read verified pregame NBA seals and print their eligible markets as JSON."""
 import argparse
 from collections import defaultdict
-from contextlib import closing
+from contextlib import ExitStack, closing
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 import json
@@ -13,6 +13,8 @@ import tempfile
 
 if sys.flags.isolated:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+from polymarket861 import pregame_evidence, store
+
 import nba_evidence
 import nba_fixture_forecasts
 
@@ -91,48 +93,84 @@ def sealed_markets(db, row, until):
     return items
 
 
-def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC), include_markets=True):
+def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC), include_markets=True,
+             refresh_sources=True):
     db.row_factory = sqlite3.Row
-    groups, market_groups = defaultdict(list), defaultdict(list)
-    news, team_leads, probes = {}, {}, {}
-    recent, histories = {}, {}
-    if archive is not None:
-        news, team_leads, probes = nba_evidence.source_batch(db, archive, now, get=get, clock=clock)
+    groups = defaultdict(list)
+    if archive is not None and refresh_sources:
+        news, team_leads, sampled = nba_evidence.source_batch(db, archive, now, get=get, clock=clock)
         now = clock()
-    # Read the current schedule, sealed windows and venue mapping together after the HTTP observation.
+    else:
+        sampled = nba_evidence.probes(db, now)
+    # All fixture and market consumers below use the same as-of snapshot of reviews.
+    opened_review_snapshot = archive is not None and not archive.in_transaction
+    if opened_review_snapshot:
+        archive.execute("BEGIN")
+    if archive is None or not refresh_sources:
+        news, team_leads = nba_evidence.archived_news(archive, now)
     db.execute("BEGIN")
     day_end = now + timedelta(days=1)
-    # The public reader accepts a feed up to five minutes old.
     horizon = timedelta(days=1, minutes=5)
-    if archive is not None:
-        recent = nba_evidence.team_history(db, now)
     for row in db.execute("""
-        SELECT w.*, g.game, julianday(w.kickoff)<=julianday(?) AS within_day
-        FROM nba_windows w JOIN nba_ops_games g USING(game_id)
+        SELECT w.*, g.game FROM nba_windows w JOIN nba_ops_games g USING(game_id)
         WHERE w.active=1 AND g.status='scheduled' AND julianday(w.kickoff)>julianday(?)
           AND julianday(w.kickoff)<=julianday(?) ORDER BY w.game_id, w.deadline
-    """, (day_end.isoformat(), now.isoformat(), (now + horizon).isoformat())):
+    """, (now.isoformat(), (now + horizon).isoformat())):
         groups[row["game_id"]].append(row)
-        if row["within_day"]:
-            market_groups[row["game_id"]].append(row)
+
+    contexts, histories = {}, {}
+
+    def history(at):
+        stamp = store.iso(at)
+        if stamp not in histories:
+            histories[stamp] = nba_evidence.team_history(db, at)
+        return histories[stamp]
+
+    def assess(fixture, game, active, until):
+        until = min(until, store.instant(game["kickoff"]))
+        if active is None:
+            reference = fixture.get("evidence_sha256") or fixture["schedule_receipt_sha256"]
+            binding = "unsigned_model" if fixture.get("evidence_sha256") else "schedule_only"
+            context = nba_evidence.unsealed_context(archive, game, reference, now, until, team_leads, news)
+        else:
+            reference = active["sha256"]
+            binding = "registered_model"
+            cutoff = store.instant(fixture["input_cutoff"])
+            context = nba_evidence.context(archive, active, now, until, team_leads, news, history(cutoff), history(now),
+                                           persist=False)
+        contexts[game["game_id"], reference] = context
+        review = pregame_evidence.fixture_review(context, sport="nba", game_id=game["game_id"],
+            kickoff=game["kickoff"], home=game.get("home_abbr") or game["home"],
+            away=game.get("away_abbr") or game["away"], seal=reference, now=now)
+        return dict(review, evidence_binding=binding)
+
+    all_fixtures = nba_fixture_forecasts.snapshot(db, groups, due_window, now, horizon=horizon, assess=assess)
+    if opened_review_snapshot:
+        archive.rollback()
+    # All fixture reviews are reproducible, including pre-seal reviews and games without contracts.
+    if archive is not None and refresh_sources:
+        with archive:
+            archive.executemany("INSERT OR IGNORE INTO nba_decision_versions VALUES(?,?,?,?)",
+                                [(store.digest(ctx), game_id, seal, store.canonical(ctx))
+                                 for (game_id, seal), ctx in contexts.items()])
+
     markets, market_gaps = [], []
-    for windows in market_groups.values() if include_markets else ():
+    for windows in groups.values() if include_markets else ():
+        if store.instant(windows[0]["kickoff"]) > day_end:
+            continue
         try:
             row, until = due_window(windows, now)
             if not row or row["state"] != "sealed" or datetime.fromisoformat(row["sealed_at"]) > now:
                 continue
             matched = sealed_markets(db, row, until)
-            if matched and archive is not None:
-                cutoff = json.loads(row["payload"])["input_cutoff"]
-                if cutoff not in histories:
-                    histories[cutoff] = nba_evidence.team_history(db, datetime.fromisoformat(cutoff))
-                evidence = nba_evidence.context(archive, row, now, until, team_leads, news, histories[cutoff], recent)
-                for candidate in matched:
-                    candidate["decision_evidence"] = evidence
+            context = contexts.get((row["game_id"], row["sha256"]))
+            if matched and context is None:
+                raise ValueError("market lacks its current reviewed fixture")
+            for candidate in matched:
+                candidate["decision_evidence"] = context
             markets.extend(matched)
         except (ValueError, KeyError, TypeError, ArithmeticError):
             market_gaps.append({"game_id": windows[0]["game_id"], "reason": "invalid_market_or_seal"})
-    all_fixtures = nba_fixture_forecasts.snapshot(db, groups, due_window, now, horizon=horizon)
     fixture_rows = [r for r in all_fixtures if datetime.fromisoformat(r["kickoff"]) <= day_end]
     lookahead = [r for r in all_fixtures if datetime.fromisoformat(r["kickoff"]) > day_end]
     coverage = nba_fixture_forecasts.coverage(db, now, fixture_rows)
@@ -140,7 +178,7 @@ def snapshot(db, now, *, archive=None, get=None, clock=lambda: datetime.now(UTC)
               "fixture_forecasts": fixture_rows, "fixture_forecasts_lookahead": lookahead, "market_export_gaps": market_gaps,
               "fixture_forecast_coverage": {"leagues": {"nba": coverage}}}
     if archive is not None:
-        result["evidence_sources"] = {"gdelt": news, "injury_sampling": probes, "scheduled_fixtures": len(fixture_rows)}
+        result["evidence_sources"] = {"gdelt": news, "injury_sampling": sampled, "scheduled_fixtures": len(fixture_rows)}
     return result
 
 
@@ -161,7 +199,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=Path.home()/".local/share/polymarket861-nba/state/nba.sqlite3")
     parser.add_argument("--evidence-db", type=Path, help="private evidence archive, defaults to a sibling of nba.sqlite3")
-    parser.add_argument("--coverage-only", action="store_true", help="read existing schedules/seals only; no external sources or evidence writes")
+    parser.add_argument("--coverage-only", action="store_true", help="read archived schedules, forecasts and match reviews without network requests or writes")
     parser.add_argument("--output", type=Path, help="atomically publish the export to this path")
     parser.add_argument("--review", type=Path, help="register a match-specific decision review instead of exporting")
     parser.add_argument("--original", type=Path, help="positive check's reviewed source record")
@@ -175,9 +213,16 @@ def main():
     if args.coverage_only:
         if args.review or args.output or args.original or args.permission:
             parser.error("--coverage-only prints a read-only snapshot")
-        with closing(sqlite3.connect(uri, uri=True, timeout=8)) as db:
+        with ExitStack() as stack:
+            db = stack.enter_context(closing(sqlite3.connect(uri, uri=True, timeout=8)))
             db.execute("PRAGMA query_only=ON")
-            print(json.dumps(snapshot(db, datetime.now(UTC), include_markets=False), ensure_ascii=False, allow_nan=False))
+            archive = None
+            if evidence_path.is_file():
+                evidence_uri = evidence_path.resolve().as_uri() + "?mode=ro"
+                archive = stack.enter_context(closing(sqlite3.connect(evidence_uri, uri=True, timeout=8)))
+                archive.execute("PRAGMA query_only=ON")
+            print(json.dumps(snapshot(db, datetime.now(UTC), archive=archive, include_markets=False,
+                                      refresh_sources=False), ensure_ascii=False, allow_nan=False))
         return
     with closing(sqlite3.connect(uri, uri=True, timeout=8)) as db, closing(sqlite3.connect(evidence_path, timeout=8)) as archive:
         archive.executescript(nba_evidence.SCHEMA)

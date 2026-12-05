@@ -22,6 +22,7 @@ ORIGINS = {
     "resolution": "https://data-api.polymarket.com",
     "wiki_score": "https://en.wikipedia.org",
 }
+GDELT_ARTICLE_LIST = "https://data.gdeltproject.org/gdeltv3/gal/feed.rss"
 MAX_BYTES = 32 * 1024 * 1024
 
 
@@ -62,7 +63,7 @@ def client():
     proxies = getproxies()
     verify = ssl.create_default_context()
     mounts = {}
-    for origin in ORIGINS.values():
+    for origin in (*ORIGINS.values(), "https://" + urlsplit(GDELT_ARTICLE_LIST).netloc):
         host = urlsplit(origin).hostname
         proxy = (
             None if proxy_bypass(host) else proxies.get("https") or proxies.get("all")

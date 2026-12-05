@@ -181,11 +181,18 @@ def run(args):
 
         with ThreadPoolExecutor(max_workers=min(4, len(profiles))) as pool:
             reports = list(pool.map(run_one, profiles))
+        news = {}
+        if args.action == "lineups":
+            from . import news_discovery
+
+            with storage.database(args.data_dir, write=True) as db:
+                news["team_news_discovery"] = news_discovery.collect(db, client, [profile.code for profile in profiles])
     return {
         "schema": "football11-observations-v1",
         "started_at": iso(now),
         "finished_at": iso(datetime.now(UTC)),
         "mode": "research_only",
+        **news,
         "leagues": [r for r in reports if r["league"] != CONTROL.code],
         **({"market_control": reports[-1]} if profiles[-1] == CONTROL else {}),
     }
@@ -277,6 +284,16 @@ def register(commands):
     fit = actions.add_parser("fit-results", help="从核准的定日常规比分发布本联赛研究拟合")
     fit.add_argument("--file", required=True, type=Path)
     fit.set_defaults(func=regulation_fits.command)
+    from . import news_discovery, team_reviews
+
+    reviews = actions.add_parser("team-review-import", help="按比赛和来源许可登记伤停、球员状态或球队新闻复核")
+    reviews.add_argument("--file", type=Path, required=True)
+    reviews.add_argument("--original", type=Path, required=True)
+    reviews.set_defaults(func=team_reviews.command)
+    leads = actions.add_parser("team-news-leads", help="按比赛读取现有球队新闻索引、实际收到时间和待核指纹")
+    leads.add_argument("--league", choices=LEAGUES, required=True)
+    leads.add_argument("--fixture", required=True)
+    leads.set_defaults(func=news_discovery.command)
     for name, title in (
         ("calendar-import", "导入官方完整阶段赛程"),
         ("rights-import", "登记逐队来源许可"),

@@ -70,6 +70,20 @@ CREATE TABLE IF NOT EXISTS club_rights(
  league TEXT NOT NULL, season TEXT NOT NULL, club TEXT NOT NULL, domain TEXT NOT NULL,
  received_at TEXT NOT NULL, sha TEXT NOT NULL, document TEXT NOT NULL,
  UNIQUE(league,season,club,domain,received_at,sha));
+CREATE TABLE IF NOT EXISTS team_pregame_reviews(
+ sha TEXT PRIMARY KEY, league TEXT NOT NULL, fixture_key TEXT NOT NULL, kickoff TEXT NOT NULL,
+ reviewed_at TEXT NOT NULL, received_at TEXT NOT NULL, grant_sha TEXT, document TEXT NOT NULL,
+ original_sha TEXT NOT NULL REFERENCES bodies);
+CREATE INDEX IF NOT EXISTS pregame_reviews_by_fixture ON team_pregame_reviews(league,fixture_key,kickoff,received_at);
+CREATE TABLE IF NOT EXISTS team_news_scans(
+ leagues TEXT NOT NULL, slot TEXT NOT NULL, requested_at TEXT NOT NULL, received_at TEXT,
+ completed_at TEXT NOT NULL, edition TEXT, index_sha TEXT, scanned INTEGER NOT NULL, report TEXT NOT NULL,
+ PRIMARY KEY(leagues,slot));
+CREATE INDEX IF NOT EXISTS team_news_scans_by_time ON team_news_scans(completed_at);
+CREATE TABLE IF NOT EXISTS team_news_leads(
+ league TEXT NOT NULL, team INTEGER NOT NULL, key TEXT NOT NULL, edition TEXT NOT NULL,
+ known_at TEXT NOT NULL, index_sha TEXT NOT NULL, document TEXT NOT NULL, PRIMARY KEY(league,team,key));
+CREATE INDEX IF NOT EXISTS team_news_by_team ON team_news_leads(league,team,known_at);
 CREATE TABLE IF NOT EXISTS regulation_fits(
  league TEXT NOT NULL, known_at TEXT NOT NULL, sha TEXT NOT NULL, document TEXT NOT NULL,
  PRIMARY KEY(league,known_at), UNIQUE(league,sha));

@@ -3,9 +3,10 @@ from collections import defaultdict
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 import json
+import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from polymarket861 import ledger_rules as rules
+from polymarket861 import ledger_rules as rules, pregame_evidence
 from polymarket861.football11.registry import LEAGUES as ELEVEN
 
 DAY = timedelta(days=1)
@@ -118,6 +119,109 @@ def validated_model(raw, sport, published, earliest):
             raise ValueError("primary model differs from its published vector")
         result["model_probabilities"] = arms
     return result
+
+
+def _public_team_checks(review, assessed, kickoff, sport, now):
+    """Recount the ten native checks, allowing only decision metadata into the scan."""
+    summary, verified = {}, 0
+    valid_to = kickoff
+    for side in pregame_evidence.SIDES:
+        summary[side] = {}
+        for field in pregame_evidence.DIMENSIONS:
+            src = review["teams"][side][field]
+            state, passed = src["state"], src["verified"]
+            if not isinstance(state, str) or not re.fullmatch(r"[a-z_]{1,60}", state) or type(passed) is not bool:
+                raise ValueError("unrecognized team review")
+            item = {"state": state, "verified": passed}
+            why = src.get("reason")
+            if why is not None:
+                item["reason"] = pregame_evidence._public_reason(why)
+            for key in ("observed_at", "published_at", "valid_until"):
+                if key in src:
+                    item[key] = rules.iso(rules.instant(src[key]))
+            if src.get("sha256") is not None:
+                if not re.fullmatch(r"[a-f0-9]{64}", src["sha256"]):
+                    raise ValueError("invalid team evidence digest")
+                item["sha256"] = src["sha256"]
+            for key in {"lineups": ("player_count",), "availability": ("reported_players",)}.get(field, ()):
+                if key in src:
+                    if type(src[key]) != int or src[key] < 0:
+                        raise ValueError("invalid team evidence count")
+                    item[key] = src[key]
+            if passed:
+                states = {"confirmed", "projected"} if field == "lineups" else {"clear", "applied"}
+                n = 5 if sport == "nba" else 11
+                received = rules.instant(item["observed_at"])
+                expires = rules.instant(item["valid_until"])
+                if (state not in states or not item.get("sha256") or not received <= assessed < expires
+                        or rules.instant(item.get("published_at", item["observed_at"])) > received
+                        or field == "lineups" and item.get("player_count") != n):
+                    raise ValueError("team review contradicts its evidence")
+                if state == "projected":
+                    expires = min(expires, kickoff - timedelta(minutes=30 if sport == "nba" else 60))
+                valid_to = min(valid_to, expires)
+                if now >= expires:
+                    item.update(verified=False, reason="pregame_review_expired")
+                verified += passed
+            summary[side][field] = item
+    return summary, verified, valid_to
+
+
+def published_review(row, review, now):
+    """Bind the producer's personnel verdict to this exact fixture and live forecast."""
+    nba = row["sport"] == "nba"
+    identity = {"sport": row["sport"], "game_id": row["game_id"], "kickoff": row.get("kickoff"),
+                "home": row.get("home_abbr") if nba else row.get("home"),
+                "away": row.get("away_abbr") if nba else row.get("away"),
+                "seal": row.get("evidence_sha256") or row.get("schedule_receipt_sha256"),
+                "stage": "research" if nba else "paper"}
+    if nba:
+        for side in ("home", "away"):
+            identity[side] = identity[side] or row.get(side)
+    reason = "missing_match_evidence"
+    try:
+        if row["schedule_status"] != "published" or row.get("recovered_from_archive"):
+            reason = "current_fixture_evidence_required"
+        elif isinstance(review, dict):
+            reason = "invalid_pregame_review"
+            kickoff, at = rules.instant(row["kickoff"]), rules.instant(review["evaluated_at"])
+            ok = review["eligible"]
+            if (review.get("schema") != "fixture-pregame-review-v1" or type(ok) is not bool
+                    or any(review.get(k) != v for k, v in identity.items() if k != "kickoff")
+                    or rules.instant(review["kickoff"]) != kickoff
+                    or not at <= rules.instant(row["schedule_publication_at"]) <= now
+                    or review["evidence_status"] != ("eligible" if ok else "held")
+                    or not isinstance(review["reasons"], list) or ok == bool(review["reasons"])
+                    or review["probability_adjustment"] != "none" or review["news_facts_applied"] != 0
+                    or not all(re.fullmatch(r"[a-f0-9]{64}", review[k]) for k in ("evidence_sha256", "decision_sha256"))):
+                raise ValueError("inconsistent fixture review")
+            teams, checked, limit = _public_team_checks(review, at, kickoff, row["sport"], now)
+            if type(review["team_checks_verified"]) != int or checked != review["team_checks_verified"]:
+                raise ValueError("inconsistent fixture check count")
+            reasons = [pregame_evidence._public_reason(r) for r in review["reasons"]]
+            until = None
+            if ok:
+                until = rules.instant(review["valid_until"])
+                if checked != 10 or not row.get("probabilities") or not at < until <= limit:
+                    raise ValueError("ineligible fixture review")
+                if now >= until:
+                    ok, until, reasons = False, None, ["pregame_review_expired"]
+            result = {**identity, "schema": review["schema"], "eligible": ok, "reasons": reasons,
+                "evidence_status": "eligible" if ok else "held", "evaluated_at": rules.iso(at),
+                "evidence_sha256": review["evidence_sha256"], "decision_sha256": review["decision_sha256"],
+                "team_checks_verified": sum(v["verified"] for team in teams.values() for v in team.values()),
+                "valid_until": rules.iso(until) if until else None, "probability_adjustment": "none",
+                "news_facts_applied": 0, "teams": teams}
+            if review.get("evidence_binding") in ("schedule_only", "registered_model", "team_model", "unsigned_model"):
+                result["evidence_binding"] = review["evidence_binding"]
+            return result
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+        reason = "invalid_pregame_review"
+    return {"schema": "fixture-pregame-review-v1", **identity, "eligible": False, "evidence_status": "held",
+            "reasons": [reason], "evaluated_at": None, "valid_until": None, "evidence_sha256": None,
+            "decision_sha256": None, "probability_adjustment": "none", "team_checks_verified": 0,
+            "news_facts_applied": 0, "teams": {s: {d: {"state": "unknown", "verified": False, "reason": reason}
+            for d in pregame_evidence.DIMENSIONS} for s in pregame_evidence.SIDES}}
 
 
 def previous_results(directory, now, wanted):
@@ -253,6 +357,8 @@ def project_rows(now, snapshots, output, archive=None):
                     row["kickoff"] = rules.iso(earliest)
                 if group == "eleven" and current and isinstance(raw.get("handicap_research_decision"), dict):
                     row["handicap_research_decision"] = raw["handicap_research_decision"]
+                if group in ("eleven", "nba"):
+                    row["pregame_review"] = raw.get("pregame_review")
                 key = game_key(row)
                 if isinstance(raw.get("reasons"), list):
                     reasons[key].update(v for v in raw["reasons"] if isinstance(v, str))
@@ -271,7 +377,8 @@ def project_rows(now, snapshots, output, archive=None):
                     if isinstance(detail, str):
                         reasons[key].add(detail)
                 if key in forecasts and any(forecasts[key].get(k) != row.get(k) for k in
-                                            ("probabilities", "handicap_model", "venue_event_id", "venue_home", "venue_away")):
+                                            ("probabilities", "handicap_model", "venue_event_id", "venue_home", "venue_away",
+                                             "pregame_review")):
                     conflicts.add(key)
                 forecasts[key] = row
             except (KeyError, ValueError, TypeError, OverflowError, ZoneInfoNotFoundError):
@@ -293,6 +400,7 @@ def project_rows(now, snapshots, output, archive=None):
         forecasts[key].pop("model_probabilities", None)
         forecasts[key].pop("handicap_model", None)
         forecasts[key].pop("handicap_research_decision", None)
+        forecasts[key].pop("pregame_review", None)
         reasons[key].add("conflicting_fixture_or_forecast")
 
     recover_leagues = {league for league, status in coverage.items() if status["schedule_status"] != "ok"}
@@ -335,8 +443,12 @@ def project_rows(now, snapshots, output, archive=None):
                 reasons[key].update(hold.get("reasons", []))
     for key, row in forecasts.items():
         group = coverage[row["league"]]["expected_source"]
+        if group in ("eleven", "nba"):
+            review = published_review(row, row.get("pregame_review"), now)
+            row["pregame_review"] = review
+            reasons[key].update(review["reasons"])
         pick = picks.get((*key, row.get("kickoff")))
-        if (pick and row.get("probabilities") and row.get("schedule_status") == "published"
+        if (group == "five" and pick and row.get("probabilities") and row.get("schedule_status") == "published"
                 and not row.get("recovered_from_archive") and row["forecast_status"] == "registered_model"
                 and all(not pick.get(k) or row.get(k) == pick[k] for k in ("home", "away"))
                 and (not row.get("seal_sha256") or row["seal_sha256"] == pick.get("seal"))):
@@ -364,6 +476,12 @@ def project_rows(now, snapshots, output, archive=None):
         games = [r for r in rows if r["league"] == league]
         status.update(known_fixtures=len(games), with_probability=sum(bool(r["probabilities"]) for r in games),
                       date_only=sum(r["league"] == league for r in dates))
+        if status["expected_source"] in ("eleven", "nba"):
+            reviews = [r["pregame_review"] for r in games]
+            status["pregame_reviews"] = {"scheduled": len(games),
+                "with_fixture_review": sum(bool(v["evidence_sha256"]) for v in reviews),
+                "eligible": sum(v["eligible"] for v in reviews),
+                "held": sum(not v["eligible"] for v in reviews)}
     repair = {}
     for league, status in coverage.items():
         missing = [r["game_id"] for r in rows if r["league"] == league and not r["probabilities"]]

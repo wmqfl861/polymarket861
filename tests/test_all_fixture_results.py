@@ -25,6 +25,44 @@ class FixtureResultsTests(unittest.TestCase):
         feed = {"checked_at": checked or self.stamp, "fixture_forecasts": rows, "fixture_forecast_coverage": self.coverage}
         return results.project_rows(self.now, {"five": feed}, self.public, archive)
 
+    def test_scanner_keeps_the_forecast_and_rejects_stale_or_wrong_team_reviews(self):
+        from test_pregame_evidence import verified_context
+        from polymarket861 import pregame_evidence as policy
+
+        seal = "9" * 64
+        ctx = verified_context("football", now=self.now, game_id="f", home="A", away="B", seal=seal)
+        review = policy.fixture_review(ctx, sport="football", game_id="f", home="A", away="B",
+            seal=seal, kickoff=ctx["kickoff"], now=self.now, stage="paper")
+        for label, change in (("current", {}), ("expired", {"valid_until": self.stamp}),
+                              ("wrong_team", {"home": "C"}), ("wrong_model", {"seal": "0"*64})):
+            with self.subTest(case=label):
+                data = dict(self.game, league="por", game_id="f", kickoff=ctx["kickoff"], evidence_sha256=seal,
+                            pregame_review=dict(review, **change))
+                output = results.project_rows(self.now, {"eleven": {"fixture_forecasts": [data],
+                    "checked_at": self.stamp}}, self.public)
+                row, = output["fixture_results"]
+                self.assertEqual(row["probabilities"]["home"], "0.46")
+                self.assertEqual(row["recommendation"], "not_recommended")
+                self.assertEqual(row["pregame_review"]["eligible"], label == "current")
+                if label != "current":
+                    self.assertTrue(row["pregame_review"]["reasons"])
+                self.assertEqual(output["fixture_result_coverage"]["leagues"]["por"]["pregame_reviews"]["held"],
+                                 int(label != "current"))
+
+        from copy import deepcopy
+        bad = deepcopy(review)
+        bad["teams"]["home"]["availability"]["verified"] = False
+        short = dict(review, eligible=False, reasons=["missing_receipt"])
+        del short["evidence_sha256"]
+        private = dict(review, unused_note="private original")
+        for value, expected in ((short, False), (bad, False), (private, True)):
+            output = results.project_rows(self.now, {"eleven": {"fixture_forecasts": [dict(data, pregame_review=value)],
+                      "checked_at": self.stamp}}, self.public)
+            actual = output["fixture_results"][0]["pregame_review"]
+            self.assertEqual(actual["eligible"], expected)
+            self.assertNotIn("unused_note", actual)
+            self.assertIn("evidence_sha256", actual)
+
     def test_no_quote_and_no_edge_still_publish_probability_and_explicit_verdict(self):
         for kind in ("registered_model", "research_baseline"):
             game = dict(self.game, forecast_status=kind)

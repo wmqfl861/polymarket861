@@ -10,8 +10,9 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from polymarket861 import pregame_evidence
 from polymarket861.store import iso
-from polymarket861.football11 import handicap_paper as paper, handicap_settlements as settlement, pilot, pilot_handicaps, registry, storage
+from polymarket861.football11 import handicap_paper as paper, handicap_settlements as settlement, pilot, pilot_handicaps, pregame, registry, storage
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "deploy/paper-automation/research"))
 from handicap_results import _forward_decision
@@ -35,8 +36,26 @@ class ForwardPaper(unittest.TestCase):
                          calendar_sha256="d" * 64, calendar_received_at=iso(NOW-timedelta(hours=1)),
                          gamma_slug=self.listing["fixture"], home="FC Porto", away="Rio Ave FC")
         self.fid = self.fixture(self.meta)
+        # The pricing/clock tests below exercise an otherwise fully covered
+        # fixture. Only the native source adapter is replaced.
+        self.native_context = pregame.context
+        self.test_receipts = self.enterContext(patch.object(pregame, "context", side_effect=self.covered))
         self.seal = paper.seal(self.db, self.meta, self.listing, NOW)
         self.assertEqual(self.seal["state"], "sealed")
+
+    def covered(self, db, meta, at, *, seal, **_):
+        checks = {}
+        for kind in pregame_evidence.DIMENSIONS:
+            checks[kind] = {}
+            for side in pregame_evidence.SIDES:
+                source = "test-original/" + side + "/" + kind
+                row = dict(state="clear", source=source, sha256=paper.digest(source),
+                           observed_at=iso(NOW-timedelta(minutes=10)), valid_until=meta["kickoff"])
+                if kind == "lineups":
+                    row.update(state="confirmed", players=[f"{side}-{p}" for p in range(11)])
+                checks[kind][side] = row
+        return pregame_evidence.make_context(sport="football", game_id=meta["key"], kickoff=meta["kickoff"],
+                    home=meta["home"], away=meta["away"], seal=seal, as_of=at, valid_until=meta["kickoff"], checks=checks)
 
     def fixture(self, meta):
         with self.db:
@@ -280,7 +299,7 @@ class ForwardPaper(unittest.TestCase):
         row = dict(game_id=self.meta["key"], league="por", fixture=p["fixture"], kickoff=KICK, binding_state="bound",
                    venue_home=p["team"], venue_away=self.listing["away"], schedule_status="published",
                    venue_game_id="120", venue_home_id="191", venue_away_id="187",
-                   model="M1", evidence_sha256=self.seal["evidence_sha256"])
+                   model="M1", evidence_sha256=self.seal["evidence_sha256"], pregame_review=self.seal["pregame_review"])
         status = paper.fixture_state(self.db, "por", [row], NOW+timedelta(seconds=5))
         self.assertEqual((status["current_research_picks"],status["realized_pnl"]), (1,None))
         self.assertEqual(_forward_decision(row,NOW+timedelta(seconds=5))["state"], "research_pick")
@@ -322,6 +341,84 @@ class ForwardPaper(unittest.TestCase):
                          "decision_window_or_price_expired")
         self.assertEqual(self.apply([],model=dict(self.seal,home_cover={})), "invalid_seal")
         self.assertEqual(paper.positions(self.db,"por",NOW+timedelta(days=1)), [])
+
+    def test_uncovered_fixture_retains_model_but_even_a_qualifying_price_cannot_open(self):
+        self.test_receipts.side_effect = self.native_context
+        model = paper.seal(self.db, self.meta, self.listing, NOW)
+        self.assertEqual(model["home_cover"], self.seal["home_cover"])
+        result = paper.record(self.db, self.fid, "T-180m", model, [self.quote()], NOW + timedelta(seconds=4))
+        self.assertEqual(result["state"], "pregame_evidence_hold")
+        self.assertTrue(any(reason.startswith("availability.away.") for reason in result["reasons"]))
+        # A correctly rehashed client-supplied first review cannot stand in for
+        # the point-in-time source record read by the real writer.
+        self.assertEqual(self.apply([self.quote()]), "pregame_evidence_hold")
+        self.assertEqual(paper.positions(self.db, "por", NOW + timedelta(days=1)), [])
+
+    def test_schedule_only_checks_both_teams_without_qualifying_a_missing_model(self):
+        from polymarket861.football11 import fixture_forecasts
+
+        schedule = self.meta["calendar_sha256"]
+        report = fixture_forecasts.pregame_review(self.db, self.meta, NOW, None, schedule_sha=schedule,
+                                                 schedule_received=self.meta["calendar_received_at"])
+        self.assertEqual(self.test_receipts.call_args.kwargs["seal"], schedule)
+        self.assertEqual(report["teams"]["away"]["lineups"]["player_count"], 11)
+        self.assertEqual(report["evidence_binding"], "schedule_only")
+        self.assertFalse(report["eligible"])
+        self.assertIsNone(report["valid_until"])
+        self.assertIn("missing_match_forecast", report["reasons"])
+
+    def test_replacement_starter_at_execution_and_an_expired_first_review_block_the_fill(self):
+        def changed(db, meta, at, **options):
+            ctx = self.covered(db, meta, at, **options)
+            if at > iso(NOW):
+                ctx["checks"]["lineups"]["away"]["players"][0] = "new-away-starter"
+            return ctx
+        self.test_receipts.side_effect = changed
+        result = paper.record(self.db, self.fid, "T-180m", self.seal, [self.quote()], NOW + timedelta(seconds=4))
+        self.assertEqual(result["reasons"], ["match_evidence_changed_since_freeze"])
+        def expiring(db, meta, at, **options):
+            ctx = self.covered(db, meta, at, **options)
+            if at == iso(NOW):
+                ctx["checks"]["team_news"]["home"]["valid_until"] = iso(NOW + timedelta(seconds=4))
+            return ctx
+        self.test_receipts.side_effect = expiring
+        model = paper.seal(self.db, self.meta, self.listing, NOW)
+        result = paper.record(self.db, self.fid, "T-180m", model, [self.quote()], NOW + timedelta(seconds=4))
+        self.assertEqual(result["reasons"], ["frozen_match_evidence_expired"])
+        self.assertEqual(paper.positions(self.db, "por", NOW + timedelta(days=1)), [])
+
+    def test_fresh_material_hold_after_fill_ends_pick_and_retains_the_original_opening(self):
+        self.assertEqual(self.apply([self.quote()]), "research_paper_fill_recorded")
+        later = NOW + timedelta(seconds=8)
+        def shortened(db, meta, at, **options):
+            ctx = self.covered(db, meta, at, **options)
+            ctx["checks"]["team_news"]["away"]["valid_until"] = iso(later + timedelta(seconds=1))
+            return ctx
+        self.test_receipts.side_effect = shortened
+        self.assertEqual(paper.live_positions(self.db, later), [])
+        self.test_receipts.side_effect = self.native_context
+        self.assertEqual(paper.live_positions(self.db, later), [])
+        holding, = paper.positions(self.db, "por", later)
+        self.assertTrue(holding["pregame_review"]["eligible"])
+        self.assertEqual(holding["model_seal"]["pregame_review"]["decision_sha256"],
+                         holding["pregame_review"]["decision_sha256"])
+
+    def test_evidence_deadline_crossed_while_rereading_held_under_lock(self):
+        end = NOW + timedelta(seconds=6)
+        tick = NOW + timedelta(seconds=4)
+        def advance_while_reading(db, meta, at, **options):
+            nonlocal tick
+            ctx = self.covered(db, meta, at, **options)
+            ctx["checks"]["availability"]["away"]["valid_until"] = iso(end)
+            if at > iso(NOW):
+                self.assertTrue(db.in_transaction)
+                tick = end
+            return ctx
+        self.test_receipts.side_effect = advance_while_reading
+        seal = paper.seal(self.db, self.meta, self.listing, NOW)
+        result = paper.record(self.db, self.fid, "T-180m", seal, [self.quote()], tick, clock=lambda: tick)
+        self.assertEqual(result["state"], "decision_window_or_price_expired")
+        self.assertEqual(paper.positions(self.db, "por", NOW + timedelta(days=1)), [])
 
     def test_stage_change_after_seal_drops_live_status_and_prevents_fills(self):
         now = NOW + timedelta(seconds=4)

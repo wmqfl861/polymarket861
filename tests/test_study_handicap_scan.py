@@ -33,7 +33,8 @@ class StudyHandicapScan(unittest.TestCase):
                    schedule_received_at=harness.seal["schedule_received_at"], schedule_receipt_sha256=harness.seal["schedule_sha256"],
                    forecast_status="research_baseline", probability_source="verified_regulation_team_Dixon_Coles",
                    as_of=iso(fixture.NOW), probabilities={"home": ".5", "draw": ".3", "away": ".2"},
-                   model="M1", evidence_sha256=harness.seal["evidence_sha256"])
+                   model="M1", evidence_sha256=harness.seal["evidence_sha256"],
+                   pregame_review=harness.seal["pregame_review"])
         handicap_paper.fixture_state(harness.db, "por", [raw], self.at)
         self.assertEqual(raw["handicap_research_decision"]["state"], "research_pick")
         self.data = {"schema": "football11-observations-v1", "mode": "research_only", "checked_at": iso(self.at),

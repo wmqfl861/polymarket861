@@ -216,21 +216,27 @@ def team_history(db, cutoff):
     return history
 
 
-def context(archive, row, now, until, leads, news_status, before, after):
-    seal = json.loads(row["payload"])
-    game = seal["game"]
-    forecast = seal["forecast"]
-    records = load_reviews(archive, game, now)
+def _team_checks(archive, game, now, leads, news_status, model_sha):
     checks = {field: {} for field in (*DIMENSIONS, "schedule")}
-    # Other teams' finals change the league scoring environment and the N1/N2 residual distributions.
-    league_before = {k: v for k, v in before[ALL_FINALS].items() if v[0] < game["game_date"]}
-    league_after = {k: v for k, v in after[ALL_FINALS].items() if v[0] < game["game_date"]}
+    home, away = (game.get(side + "_abbr") for side in ("home", "away"))
+    identified = bool(home and away and home != away)
+    records = load_reviews(archive, game, now) if archive is not None and identified else defaultdict(list)
     for side in ("home", "away"):
-        team = game[side + "_abbr"]
+        team = game.get(side + "_abbr")
         for field in DIMENSIONS:
+            if not identified or archive is None:
+                reason = "missing_schedule_team_identity" if not identified else "team_evidence_archive_unavailable"
+                checks[field][side] = unknown(reason)
+                continue
             entry, acknowledged = review_check(records[team, field], now)
-            if entry.get("assessed_forecast") and entry["assessed_forecast"] != row["sha256"]:
-                entry, acknowledged = unknown("review_for_different_forecast"), set()
+            if entry.get("assessed_forecast") and entry["assessed_forecast"] != model_sha:
+                # A signed team assessment is model-specific. A witnessed starting five is
+                # still a match fact on the unsealed view, whose schedule gate remains held.
+                if model_sha is not None or field != "lineups":
+                    entry = {k: v for k, v in entry.items()
+                             if k in ("source", "sha256", "source_sha256", "observed_at", "published_at", "valid_until")}
+                    entry.update(state="unassessed", reason="review_for_different_forecast")
+                    acknowledged = set()
             relevant = [item for item in leads.get(team, []) if field in item["topics"] and (
                 item["key"] not in acknowledged or store.instant(item["observed_at"]) > store.instant(entry["published_at"]))]
             if relevant:
@@ -252,6 +258,37 @@ def context(archive, row, now, until, leads, news_status, before, after):
             for entry in (availability, rotation):
                 if entry.get("expected_starters_sha256") and entry["expected_starters_sha256"] != id_digest(id_set(starters)):
                     entry.update(state="unassessed", reason="changed_starting_five_requires_new_team_review")
+    return checks
+
+
+def _context(game, model_sha, first_known, until, checks):
+    # Re-exporting an unchanged source must not renew its clock.
+    times = [store.instant(entry["observed_at"]) for by_side in checks.values() for entry in by_side.values()
+             if entry.get("observed_at")]
+    times.extend(store.instant(item["observed_at"]) for pair in checks.values() for entry in pair.values()
+                 for item in entry.get("unreviewed_leads", []))
+    return pregame_evidence.make_context(
+        sport="nba", game_id=game["game_id"], kickoff=game["kickoff"],
+        home=game.get("home_abbr") or game["home"], away=game.get("away_abbr") or game["away"],
+        seal=model_sha, as_of=max([store.instant(first_known), *times]), valid_until=until, checks=checks)
+
+
+def unsealed_context(archive, game, reference, now, until, leads, news_status):
+    """A team forecast may have no seal. Keep fixture-specific observations and flag that limitation."""
+    checks = _team_checks(archive, game, now, leads, news_status, None)
+    for side in ("home", "away"):
+        checks["schedule"][side] = unknown("no_registered_forecast_for_schedule_review")
+    return _context(game, reference, max(game["received_at"], game["available_at"]), until, checks)
+
+
+def context(archive, row, now, until, leads, news_status, before, after, *, persist=True):
+    seal = json.loads(row["payload"])
+    game, forecast = seal["game"], seal["forecast"]
+    checks = _team_checks(archive, game, now, leads, news_status, row["sha256"])
+    # Other teams' finals also affect the N1/N2 score distribution.
+    league_before = {k: v for k, v in before[ALL_FINALS].items() if v[0] < game["game_date"]}
+    league_after = {k: v for k, v in after[ALL_FINALS].items() if v[0] < game["game_date"]}
+    for side in ("home", "away"):
         team_id = game[side]
         former = {k: v for k, v in before[team_id].items() if v[0] < game["game_date"]}
         present = {k: v for k, v in after[team_id].items() if v[0] < game["game_date"]}
@@ -270,20 +307,32 @@ def context(archive, row, now, until, leads, news_status, before, after):
                 "reason": "team_strength_rest_venue_in_sealed_N1_N2"}
         else:
             checks["schedule"][side] = unknown("signed_form_and_schedule_evidence_unavailable")
-    # Use the evidence change time. Merely republishing this feed never renews a source receipt.
-    times = [store.instant(entry["observed_at"]) for by_side in checks.values() for entry in by_side.values()
-             if entry.get("observed_at")]
-    times.extend(store.instant(item["observed_at"]) for pair in checks.values() for entry in pair.values()
-                 for item in entry.get("unreviewed_leads", []))
-    as_of = max([store.instant(row["sealed_at"]), *times])
-    result = pregame_evidence.make_context(
-        sport="nba", game_id=game["game_id"], kickoff=game["kickoff"], home=game["home_abbr"],
-        away=game["away_abbr"], seal=row["sha256"], as_of=store.iso(as_of), valid_until=store.iso(until), checks=checks)
-    raw = store.canonical(result)
-    with archive:
-        archive.execute("INSERT OR IGNORE INTO nba_decision_versions VALUES(?,?,?,?)",
-                        (sha256(raw.encode()).hexdigest(), game["game_id"], row["sha256"], raw))
+    result = _context(game, row["sha256"], row["sealed_at"], until, checks)
+    if persist and archive is not None:
+        raw = store.canonical(result)
+        with archive:
+            archive.execute("INSERT OR IGNORE INTO nba_decision_versions VALUES(?,?,?,?)",
+                            (sha256(raw.encode()).hexdigest(), game["game_id"], row["sha256"], raw))
     return result
+
+
+def archived_news(archive, now):
+    """Use the index and team leads available at this cutoff, including on a disconnected replay."""
+    if archive is None:
+        return {}, {}
+    names = {r[0] for r in archive.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    leads = nba_news_index.visible(archive, now) if "nba_news_leads" in names else {}
+    if "nba_news_run" not in names:
+        return {}, leads
+    run = archive.execute("SELECT checked,result FROM nba_news_run WHERE id=1 AND checked<=?", (store.iso(now),)).fetchone()
+    if not run:
+        return {}, leads
+    status = json.loads(run[1])
+    if status.get("state") == "ok":
+        seen = status.get("observed_at")
+        if not seen or not timedelta(0) <= now - store.instant(seen) <= timedelta(minutes=90):
+            return {"state": "stale"}, leads
+    return status, leads
 
 
 def probes(db, now):

@@ -39,7 +39,7 @@ def _seal(row, game, now):
     if (seal.get("scope") != "nba_pregame_research" or seal.get("paper_positions") is not False
             or not store.instant(seal["input_cutoff"]) <= store.instant(seal["sealed_at"]) < store.instant(game["kickoff"])
             or any(game.get(k) != frozen.get(k) for k in
-                   ("game_id", "home", "away", "kickoff", "game_date", "stage", "season", "neutral"))):
+                   ("game_id", "home", "away", "home_abbr", "away_abbr", "kickoff", "game_date", "stage", "season", "neutral"))):
         return None
     return seal
 
@@ -107,7 +107,7 @@ def _historical_home_frequency(history, game, now):
                 [[r["game_id"], r["version"], r["receipt_sha256"]] for r in usable])}
 
 
-def snapshot(db, groups, due_window, now, *, horizon=timedelta(days=1)):
+def snapshot(db, groups, due_window, now, *, horizon=timedelta(days=1), assess=None):
     history = _snapshot_games(db, now)
     fixtures = []
     for game in history:
@@ -122,9 +122,11 @@ def snapshot(db, groups, due_window, now, *, horizon=timedelta(days=1)):
                "schedule_received_at": game["received_at"], "schedule_known_at": max(game["received_at"], game["available_at"]),
                "schedule_receipt_sha256": game["receipt_sha256"], "schedule_source": "balldontlie"}
         windows = groups.get(game["game_id"], [])
-        seal = None
+        active, seal = None, None
+        until = store.instant(game["kickoff"])
         try:
-            active = due_window(windows, now)[0] if windows else None
+            if windows:
+                active, until = due_window(windows, now)
             seal = _seal(active, game, now)
             if seal:
                 arms = _arms(seal["forecast"], game)
@@ -172,6 +174,8 @@ def snapshot(db, groups, due_window, now, *, horizon=timedelta(days=1)):
             else:
                 row.update(model=None, probabilities=None, forecast_status="unavailable", probability_source=None,
                            unavailable_reason=str(exc))
+        if assess is not None:
+            row["pregame_review"] = assess(row, game, active if seal and row.get("forecast_status") == "registered_model" else None, until)
         fixtures.append(row)
     return sorted(fixtures, key=lambda r: (r["kickoff"], r["game_id"]))
 

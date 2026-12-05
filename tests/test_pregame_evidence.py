@@ -105,3 +105,34 @@ class PregameEvidence(unittest.TestCase):
         self.assertTrue(self.decide(ctx)["eligible"])
         ctx["as_of"] = (NOW + timedelta(minutes=1)).isoformat()
         self.assertFalse(self.decide(ctx, now=NOW + timedelta(minutes=1))["eligible"])
+
+    def test_fixture_review_exposes_only_redacted_team_summary_and_keeps_probability_neutral(self):
+        ctx = verified_context("football")
+        for side in policy.SIDES:
+            ctx["checks"]["team_news"][side]["facts_applied"] = 2
+            ctx["checks"]["lineups"][side]["source"] = "private source that must not be published"
+        result = policy.fixture_review(
+            ctx, sport="football", game_id="game", kickoff=ctx["kickoff"],
+            home="home", away="away", seal=SEAL, now=NOW,
+        )
+        self.assertTrue(result["eligible"])
+        self.assertEqual(result["evidence_status"], "eligible")
+        self.assertEqual(result["probability_adjustment"], "none")
+        self.assertEqual(result["team_checks_verified"], 10)
+        self.assertEqual(result["news_facts_applied"], 0)
+        summary = result["teams"]["home"]["lineups"]
+        self.assertEqual(summary["player_count"], 11)
+        self.assertNotIn("players", summary)
+        self.assertNotIn("source", summary)
+
+    def test_fixture_review_preserves_specific_hold_reasons(self):
+        ctx = verified_context("nba")
+        ctx["checks"]["availability"]["away"]["state"] = "unknown"
+        result = policy.fixture_review(
+            ctx, sport="nba", game_id="game", kickoff=ctx["kickoff"],
+            home="home", away="away", seal=SEAL, now=NOW,
+        )
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["evidence_status"], "held")
+        self.assertIn("availability.away.unknown", result["reasons"])
+        self.assertEqual(result["probability_adjustment"], "none")

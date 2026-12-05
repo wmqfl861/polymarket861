@@ -181,3 +181,56 @@ def evaluate(context, *, sport, game_id, kickoff, home, away, seal, now, stage="
         else:
             result.update(eligible=True, valid_until=_stamp(expires))
     return result
+
+def _public_reason(value):
+    """Imported reviews may contain free text. Publish only diagnostic codes."""
+    return value if isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9_.]{0,139}", value) else "review_required"
+
+
+def fixture_review(context, *, sport, game_id, kickoff, home, away, seal, now, stage="research"):
+    """Publish the evidence gate used for these team-only forecasts, without source texts or player IDs."""
+    report = evaluate(context, sport=sport, game_id=game_id, kickoff=kickoff,
+                      home=home, away=away, seal=seal, now=now, stage=stage)
+    report["reasons"] = [".".join(_public_reason(part) for part in reason.split(".", 2)) for reason in report["reasons"]]
+    checks = context.get("checks") if isinstance(context, dict) else {}
+    identity_gap = any(reason in report["reasons"] for reason in
+                       ("malformed_match_evidence", "fixture_or_forecast_changed", "unsupported_sport_or_stage"))
+    teams = {side: {} for side in SIDES}
+    verified = 0
+    for side in SIDES:
+        for dimension in DIMENSIONS:
+            by_side = checks.get(dimension) if isinstance(checks, dict) and not identity_gap else None
+            native = by_side.get(side) if isinstance(by_side, dict) else None
+            row = native if isinstance(native, dict) else {}
+            item = {"state": _public_reason(row.get("state", "unknown"))}
+            if row.get("reason"):
+                item["reason"] = _public_reason(row["reason"])
+            for key in ("observed_at", "published_at", "valid_until"):
+                if row.get(key):
+                    try:
+                        item[key] = _stamp(row[key])
+                    except (ValueError, TypeError, OverflowError):
+                        pass
+            if _sha(row.get("sha256")):
+                item["sha256"] = row["sha256"]
+            count = row.get("reported_players")
+            if dimension == "availability" and type(count) is int and count >= 0:
+                item["reported_players"] = count
+            if dimension == "lineups":
+                item["player_count"] = len(_players(row, sport)) if sport in _PLAYERS else 0
+            prefix = f"{dimension}.{side}."
+            issues = [code.removeprefix(prefix) for code in report["reasons"] if code.startswith(prefix)]
+            checked = isinstance(native, dict) and not issues and not identity_gap and not any(
+                reason in report["reasons"] for reason in ("expired_or_future_context", "missing_match_evidence"))
+            if dimension == "lineups" and "lineups.player_on_both_teams" in report["reasons"]:
+                issues.append("player_on_both_teams")
+                checked = False
+            item["verified"] = checked
+            if issues:
+                item["reason"] = issues[0]
+            verified += checked
+            teams[side][dimension] = item
+    return {**report, "schema": "fixture-pregame-review-v1", "sport": sport, "game_id": game_id,
+            "kickoff": _stamp(kickoff), "home": home, "away": away, "seal": seal, "stage": stage,
+            "evaluated_at": _stamp(now), "evidence_status": "eligible" if report["eligible"] else "held",
+            "team_checks_verified": verified, "news_facts_applied": 0, "probability_adjustment": "none", "teams": teams}

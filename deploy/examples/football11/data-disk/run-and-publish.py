@@ -9,7 +9,7 @@ import re
 import sqlite3
 import sys
 import tempfile
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 from polymarket861 import football11, ledger_rules
@@ -42,7 +42,7 @@ def _opening(row, checked):
     if digest(position) != sha:
         raise ValueError("handicap paper opening fingerprint mismatch")
     model = position["model_seal"]
-    if (league not in football11.LEAGUES or position["policy"] != handicap_paper.POLICY
+    if (league not in football11.LEAGUES or position["policy"] not in (handicap_paper.LEGACY_POLICY, handicap_paper.POLICY)
             or tuple(position[k] for k in ("league", "venue_game_id", "fixture_key", "fixture", "decided_at"))
             != (league, venue, key, fixture, decided_at)
             or any(model[k] != position[k] for k in ("policy", "league", "venue_game_id", "fixture_key", "fixture", "kickoff"))
@@ -63,7 +63,7 @@ def _opening(row, checked):
     cover = ledger_rules.unit(model["home_cover"][str(line)])
     edge = ledger_rules.number(position["net_edge"])
     if (not start <= instant(model["as_of"]) <= gamma_request <= gamma <= book_request <= book <= decided < until
-            or decided > checked or until != min(end, book + timedelta(seconds=90))
+            or decided > checked or until != handicap_paper.opening_deadline(position, end, book)
             or max(instant(model["schedule_received_at"]), instant(model["input_cutoff"])) > instant(model["as_of"])
             or position["team"] != model[side] or ledger_rules.number(position["team_handicap"]) != (line if side == "home" else -line)
             or probability != (cover if side == "home" else 1 - cover) or edge != probability - cost or edge < handicap_paper.EDGE

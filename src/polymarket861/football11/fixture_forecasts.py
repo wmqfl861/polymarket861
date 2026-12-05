@@ -219,6 +219,22 @@ def _league_forecast(code, checked, bsd, edition, *, include_margins=False):
                               0.0, "M0", edition["sha256"], include_margins)}
 
 
+def pregame_review(db, meta, at, seal, *, schedule_sha=None, schedule_received=None):
+    """Use the same paper-stage checks for a published fixture and both sides of repricing."""
+    from .. import pregame_evidence
+    from . import pregame
+
+    reference = seal or schedule_sha
+    context = pregame.context(db, meta, iso(at), seal=reference, schedule_sha=schedule_sha, schedule_received=schedule_received)
+    review = pregame_evidence.fixture_review(
+        context, sport="football", game_id=meta["key"], kickoff=meta["kickoff"],
+        home=str(meta["home"]), away=str(meta["away"]), seal=reference, now=at, stage="paper")
+    if not seal:
+        review.update(eligible=False, evidence_status="held", valid_until=None,
+                      reasons=[*review["reasons"], "missing_match_forecast"])
+    return dict(review, evidence_binding="team_model" if seal else "schedule_only")
+
+
 def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
     now = instant(checked)
     bsd = storage.latest_fixtures(db, code, checked)
@@ -250,5 +266,7 @@ def fixtures(db, code, checked, *, horizon=timedelta(days=1)):
                        unavailable_reason="no_as_of_regulation_training_sample" if forecast is None else "missing_schedule_receipt")
         else:
             row.update(forecast)
+        row["pregame_review"] = pregame_review(db, meta, checked, row.get("evidence_sha256"),
+                                             schedule_sha=sha, schedule_received=clock)
         result.append(row)
     return sorted(result, key=lambda r: (r["kickoff"], r["game_id"])), overlaps
