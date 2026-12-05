@@ -78,6 +78,34 @@ class OfficialRoundEvidence(unittest.TestCase):
         later = rounds.register(self.db,batch,lambda:first+timedelta(hours=1))
         self.assertEqual((0, ere), (later["new_versions"],later["leagues"]["ere"]))
 
+    def test_a_second_official_source_must_be_archived_and_available_at_the_round_clock(self):
+        bundle = json.loads(self.archive(validate=False))
+        league = bundle["leagues"]["ere"]
+        bundle["leagues"] = {"ere": league}
+        row = league["all_exact_time_round_candidates"][0]
+        doc = row["normalized_document"]
+        doc["supporting_source_keys"] = ["clubs"]
+        league["required_source_keys"] = ["ere", "clubs"]
+        row["sha256"] = hashlib.sha256((store.canonical(doc)+"\n").encode()).hexdigest()
+        reference = dict(league["source_inputs"]["ere"], source_url="https://eredivisie.com/clubs")
+        league["source_inputs"]["clubs"] = reference
+        (self.root/"clubs.body").write_bytes((self.root/"ere.body").read_bytes())
+
+        def verify():
+            (self.root/"clubs.receipt.json").write_text(json.dumps(reference))
+            raw = store.canonical(bundle).encode()
+            self.pins.add(hashlib.sha256(raw).hexdigest())
+            return rounds.verified_rounds(raw, self.root)
+
+        self.assertEqual(len(verify()[1]), 1)
+        reference["actual_received_at"] = store.iso(self.source+timedelta(seconds=1))
+        with self.assertRaisesRegex(ValueError, "predates"):
+            verify()
+        reference["actual_received_at"] = doc["source_received_at"]
+        (self.root/"clubs.body").write_bytes(b"corrupt supporting original")
+        with self.assertRaisesRegex(ValueError, "source bytes"):
+            verify()
+
     def test_revisions_are_visible_only_as_registered_with_conflicts_atomic(self):
         at = self.source + timedelta(minutes=2)
         original = self.archive()

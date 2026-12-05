@@ -1,4 +1,4 @@
-"""Register the verified Eredivisie and Pro League round archive separately from full stages."""
+"""Register receipt-verified official rounds separately from full stages."""
 
 import hashlib
 import json
@@ -11,26 +11,19 @@ from . import calendar, storage
 # exact clocks. A fresh upstream edition has its own normalization and receipt.
 REGISTERED_BUNDLES = {
     "df53a4cb589f4afdc1222d05d484dbb040e8a7ccd1889bcdf6061020c4ace365",
+    "ae1107676823b5b861d69ee1e5272fe8c863fa080e7d27b723a50dcf9318ede5",
 }
-LEAGUES = ("ere", "bel1")
 
 
 def _digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def _verify_receipt(directory, sources, document):
-    matches = [(key, value) for key, value in sources.items()
-               if value.get("sha256") == document["source_sha256"]
-               and value.get("source_url") == document["source_url"]
-               and value.get("actual_received_at") and iso(value["actual_received_at"]) == document["source_received_at"]]
-    if len(matches) != 1:
-        raise ValueError("official round lacks a unique source receipt")
-    key, expected = matches[0]
+def _verify_receipt(directory, key, expected):
     actual = json.loads((directory / (key + ".receipt.json")).read_bytes())
     body = (directory / (key + ".body")).read_bytes()
     if (actual != expected or actual["http"] != 200 or _digest(body) != expected["sha256"]
-            or len(body) != actual["bytes"] or len(body) != document["source_bytes"]
+            or len(body) != actual["bytes"]
             or iso(actual["requested_at"]) > iso(actual["actual_received_at"])):
         raise ValueError("official round source bytes or receipt differ")
 
@@ -43,8 +36,7 @@ def verified_rounds(raw, originals):
     if bundle["format"] != "pm861-football11-public-round-candidates-v1":
         raise ValueError("invalid official round evidence format")
     verified, receipts = [], set()
-    for code in LEAGUES:
-        league = bundle["leagues"][code]
+    for code, league in bundle["leagues"].items():
         for row in league["all_exact_time_round_candidates"]:
             doc = row["normalized_document"]
             normalized = (canonical(doc) + "\n").encode()
@@ -55,10 +47,22 @@ def verified_rounds(raw, originals):
                     or len(keys) != row["fixtures"] or len(clubs) != 2 * len(keys)
                     or _digest(normalized) != row["sha256"] or row["source_received_at"] != doc["source_received_at"]):
                 raise ValueError("official round identity, cardinality or digest differs")
-            receipt_key = (code, doc["source_sha256"], doc["source_url"], doc["source_received_at"])
-            if receipt_key not in receipts:
-                _verify_receipt(originals, league["source_inputs"], doc)
-                receipts.add(receipt_key)
+            sources = league["source_inputs"]
+            primary = [key for key, v in sources.items() if v.get("sha256") == doc["source_sha256"]
+                       and v.get("source_url") == doc["source_url"] and v.get("bytes") == doc["source_bytes"]
+                       and v.get("actual_received_at") and iso(v["actual_received_at"]) == doc["source_received_at"]]
+            if len(primary) != 1:
+                raise ValueError("official round lacks a unique primary source receipt")
+            required = {*primary, *doc.get("supporting_source_keys", [])}
+            if required != set(league.get("required_source_keys", required)) or not required <= sources.keys():
+                raise ValueError("official round is missing a required supporting source")
+            for name in sorted(required):
+                source = sources[name]
+                if iso(source["actual_received_at"]) > doc["source_received_at"]:
+                    raise ValueError("official round predates a supporting source")
+                if (code, name) not in receipts:
+                    _verify_receipt(originals, name, source)
+                    receipts.add((code, name))
             key = (code, season, stage, doc["round"], doc["source_received_at"])
             verified.append((key, row["sha256"], normalized))
     return bundle_sha, verified
@@ -102,7 +106,7 @@ def register(db, batch, clock=now_utc):
             AND stage=? AND round=? AND source_received_at=? AND registered_at IS NULL""",
             [(registered, *key) for key, _, _ in rounds])
     return {"scope": "verified_official_rounds", "bundle_sha256": bundle_sha, "new_versions": inserted,
-            "leagues": {code: coverage(db, code, registered) for code in LEAGUES}}
+            "leagues": {code: coverage(db, code, registered) for code in sorted({key[0] for key, _, _ in rounds})}}
 
 
 def coverage(db, code, at):
