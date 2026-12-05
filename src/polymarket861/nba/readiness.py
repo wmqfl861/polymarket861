@@ -310,9 +310,7 @@ def readiness(root, through=None, *, now=None):
         )
     coverage = _coverage(days, first)
     sources = admission_summary(root, end)
-    differences = markets.kickoff_differences(
-        root, as_of=_stamp(_midnight(end + timedelta(days=1)))
-    )
+    differences = markets.kickoff_differences(root, before=_midnight(end + timedelta(days=1)))
     gates = {
         "forward_coverage": coverage["qualified"],
         "keyed_schedule": sources["schedule_verified"],

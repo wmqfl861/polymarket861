@@ -324,7 +324,7 @@ def _pregame_receipt(db, match, before):
     return r[0] if r else None
 
 
-def _regular_day_proof(db, root, day, fixtures, end):
+def _regular_day_proof(db, root, day, fixtures, end, study_day_et):
     from .data import schedule_proof
 
     regular = [f for f in fixtures if f["stage"] == "regular"]
@@ -366,7 +366,7 @@ def _regular_day_proof(db, root, day, fixtures, end):
     )
     paired = sum(f["status"] in MATCHED for f in regular)
     complete = bool(
-        day < _day(end)
+        day < study_day_et
         and not unresolved
         and paired == len(regular)
         and catalogue
@@ -449,9 +449,14 @@ def _score_proof(versions, tip, home, away, before):
     return None, None, sha, stage
 
 
-def kickoff_differences(root, *, as_of=None):
+def kickoff_differences(root, *, as_of=None, before=None):
     """Compare only versions independently known before both starts; no postgame schedule reconstruction."""
-    end = stamp(_as_of(as_of))
+    if before is not None and as_of is not None:
+        raise ValueError("select one study cutoff")
+    boundary = _as_of(before if before is not None else as_of)
+    # At ET midnight the previous game date is complete. Its receipts stop one tick earlier.
+    end = stamp(boundary - timedelta(microseconds=1) if before is not None else boundary)
+    study_day_et = _day(boundary)
     result = {
         "as_of": end,
         "threshold_seconds": int(PAIR_TOLERANCE.total_seconds()),
@@ -591,7 +596,7 @@ def kickoff_differences(root, *, as_of=None):
             counts.update(items)
             paired = sum(items[k] for k in MATCHED)
             regular_paired, complete, proof, catalogue = _regular_day_proof(
-                db, root, day, fixtures, end
+                db, root, day, fixtures, end, study_day_et
             )
             result["days"].append(
                 dict(

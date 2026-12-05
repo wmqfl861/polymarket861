@@ -149,6 +149,23 @@ class NBAReadiness(unittest.TestCase):
         self.assertFalse(actual["gates"]["admitted_player_source"])
         self.assertFalse(actual["phase_two_activated"])
 
+    def test_public_readiness_excludes_a_receipt_at_next_eastern_midnight(self):
+        db = self.build()
+        midnight = "2026-11-24T05:00:00.000000Z"
+        row = json.loads(db.execute("SELECT payload FROM nba_game_versions LIMIT 1").fetchone()[0])
+        row.update(game_id="next-midnight", game_date="2026-11-24", kickoff="2026-11-24T22:00:00.000000Z")
+        db.execute("INSERT INTO nba_game_versions VALUES('balldontlie',?,1,?,?,?,?)",
+                   (row["game_id"], midnight, midnight, digest(row), json.dumps(row)))
+        db.commit()
+
+        def visible(study):
+            return {f.get("source_game_id") for day in study["days"] for f in day["fixtures"]}
+
+        result = readiness.readiness(self.root, self.last, now=self.now)
+        self.assertEqual(result["kickoff_differences"]["as_of"], result["sources"]["as_of"])
+        self.assertNotIn("next-midnight", visible(result["kickoff_differences"]))
+        self.assertIn("next-midnight", visible(markets.kickoff_differences(self.root, as_of=midnight)))
+
     def test_missing_calendar_day_market_only_and_unknown_history_stay_visible(self):
         db = self.build(ignore=self.last - timedelta(days=10))
         day = str(self.last - timedelta(days=2))

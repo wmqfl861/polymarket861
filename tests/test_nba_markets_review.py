@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from contextlib import closing
 from copy import deepcopy
-from datetime import timedelta
+from datetime import UTC, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -297,6 +297,10 @@ class MarketReviewChecks(unittest.TestCase):
         self.assertEqual(study["paired_days"], 3)
         self.assertEqual(study["counts"], {"exact": 4})
         self.assertFalse(study["days"][-1]["complete_day"])
+        next_midnight = tip.astimezone(m.EAST).replace(hour=0, minute=0, second=0, microsecond=0)
+        previous_three = m.kickoff_differences(self.root, before=next_midnight)
+        self.assertEqual(previous_three["paired_days"], 3)
+        self.assertEqual(previous_three["as_of"], stamp(next_midnight.astimezone(UTC) - timedelta(microseconds=1)))
         first = study["days"][0]
         self.assertTrue(first["score_scan_sha256"])
         self.assertEqual(len(first["catalogue_proof"]["page_sha256"]), 1)
