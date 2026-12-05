@@ -130,6 +130,13 @@ def _application_id(db):
     return db.execute("PRAGMA application_id").fetchone()[0]
 
 
+def enable_collection_wal(db):
+    """Allow hourly collection and scan commits during the publisher's read snapshot."""
+    if db.execute("PRAGMA journal_mode").fetchone()[0] != "wal":
+        if db.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+            raise sqlite3.OperationalError("football11 collection could not enable WAL")
+
+
 def _prepare(db):
     app = _application_id(db)
     if app == APP_ID:
@@ -178,8 +185,8 @@ def check_root(path):
         entry = root / name
         try:
             st = entry.lstat()
-            if name == DATABASE + "-journal" and stat.S_ISREG(st.st_mode) and st.st_nlink == 0:
-                # A concurrent SQLite commit may have unlinked this rollback journal.
+            if name != DATABASE and stat.S_ISREG(st.st_mode) and st.st_nlink == 0:
+                # SQLite can retire a journal, WAL or shared-memory file during lstat.
                 st = entry.lstat()
         except FileNotFoundError:
             continue

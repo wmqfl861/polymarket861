@@ -134,8 +134,9 @@ def run(args):
     if args.action == "scan" and not args.no_control:
         profiles.append(CONTROL)
     key = os.environ.get("BZZOIRO_API_TOKEN")
-    with storage.database(args.data_dir, write=True):
-        pass
+    with storage.database(args.data_dir, write=True) as db:
+        if args.action in {"collect", "scan"}:
+            storage.retry_local("open collection WAL", storage.enable_collection_wal, db)
     with http_client() as client:
         if args.action == "pilot-markets":
             return {"mode": "research_only", "started_at": iso(now),
@@ -163,17 +164,11 @@ def run(args):
                     result = markets.scan(
                         reader, profile, now, end, probe_books=profile == CONTROL and not args.catalog_only
                     )
-                    with db:
-                        db.execute(
-                            "INSERT INTO scans(league,started,finished,window_end,report) VALUES(?,?,?,?,?)",
-                            (
-                                profile.code,
-                                iso(now),
-                                iso(reader.clock()),
-                                iso(end),
-                                json.dumps(result),
-                            ),
-                        )
+                    storage.store_rows(
+                        db, f"{profile.code}:market scan report",
+                        "INSERT INTO scans(league,started,finished,window_end,report) VALUES(?,?,?,?,?)",
+                        [(profile.code, iso(now), iso(reader.clock()), iso(end), json.dumps(result))],
+                    )
                     result.pop("fixtures")
                     result.pop("book_probe")
                 else:
