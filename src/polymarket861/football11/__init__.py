@@ -235,6 +235,12 @@ def _k1_handicap_replay(args):
     return command(args)
 
 
+def _historical_personnel(args):
+    from .historical_personnel import command
+
+    return command(args)
+
+
 def register(commands):
     parser = commands.add_parser("football11", help="十一联赛赛程、首发与只读盘口观测")
     actions = parser.add_subparsers(dest="action", required=True)
@@ -245,6 +251,11 @@ def register(commands):
     sample.add_argument("--season", required=True)
     sample.add_argument("--stage", nargs="+", required=True)
     sample.set_defaults(func=calendar.sample_command)
+    fields = actions.add_parser("history-fields", help="用已收原件复核荷甲两季固定抽样的四项球员与 xG 覆盖")
+    fields.add_argument("--official", type=Path, required=True, help="两季官方抽样的固定比赛与比分附件")
+    fields.add_argument("--as-of", help="仅读取截至此 UTC 时刻的来源回执")
+    fields.add_argument("--detail", action="store_true", help="列出每场匹配、覆盖状态和回执摘要")
+    fields.set_defaults(func=_historical_personnel)
     replay = actions.add_parser("backtest", help="用固定版本的公开档案回放 M0/M1")
     sources = replay.add_mutually_exclusive_group()
     sources.add_argument(
@@ -272,9 +283,8 @@ def register(commands):
     asa.add_argument("--start-date", required=True)
     asa.add_argument("--end-date", required=True)
     asa_source = asa.add_mutually_exclusive_group(required=True)
-    asa_source.add_argument("--collect", action="store_true", help="读取 ASA 许可、赛事及球员三份当期原件")
-    asa_source.add_argument("--receipts", nargs=3, type=int, metavar=("LICENSE", "GAMES", "PLAYERS"),
-                            help="用三个原收件编号离线复算")
+    asa_source.add_argument("--collect", action="store_true", help="读取 ASA 许可、赛事及球员原件，满页时按日期拆分")
+    asa_source.add_argument("--receipts", nargs="+", type=int, metavar="ID", help="按原采集顺序用全部收件编号离线复算")
     asa.add_argument("--as-of", help="本地可用的最晚时刻")
     asa.add_argument("--replacement", nargs=6, metavar=("SEASON", "STAGE", "TEAM", "ROLE", "OUT", "IN"))
     asa.add_argument("--minutes", type=int, help="两位球员等量转移的情景分钟")
